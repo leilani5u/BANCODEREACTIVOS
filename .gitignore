@@ -1,0 +1,22 @@
+bin/
+obj/
+.vs/
+*.user
+# Llaves de desarrollo del proveedor local: nunca se versionan
+.llaves-dev/
+*.key
+
+# Salida de compilacion del front (cd web; npm run build)
+src/BancoReactivos.Api/wwwroot/
+web/node_modules/
+
+# Resultados de pruebas y registros locales
+TestResults/
+*.log
+cookies.txt
+
+# Configuración local del editor y de Claude Code (launch.json apunta a rutas de cada equipo)
+.vscode/
+.idea/
+.claude/launch.json
+.claude/settings.local.json

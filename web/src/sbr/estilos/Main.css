@@ -1,0 +1,5 @@
+.sbr-fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:#3A3648}
+.sbr-fld input,.sbr-fld select,.sbr-fld textarea{font:inherit;font-weight:400;font-size:15px;color:#1D1B26;border:1px solid #C9C5D6;border-radius:8px;padding:11px 12px;background:#fff;min-height:44px;box-sizing:border-box}
+.sbr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:8px;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.sbr-btn-p{background:#24008A;color:#fff;border:1px solid #24008A}
+.sbr-btn-p:hover{background:#3A1BA6;color:#fff}

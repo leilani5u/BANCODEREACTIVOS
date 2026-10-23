@@ -1,0 +1,49 @@
+import { useState, type FormEvent } from 'react'
+import { Navigate } from 'react-router-dom'
+import { useAuth } from '../auth'
+
+export default function Login() {
+  const { sesion, sesionExpirada, iniciarSesion } = useAuth()
+  const [usuario, setUsuario] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  if (sesion) return <Navigate to="/" replace />
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    setEnviando(true)
+    try {
+      await iniciarSesion(usuario.trim(), password)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <main className="centrado">
+      <form className="tarjeta formulario" onSubmit={enviar}>
+        <h1>Banco de Reactivos</h1>
+        {sesionExpirada
+          ? <p className="aviso" role="status">Su sesión expiró o se cerró. Inicie sesión de nuevo para continuar.</p>
+          : <p className="suave">Inicie sesión para continuar.</p>}
+
+        <label>
+          Usuario
+          <input value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="username" autoFocus required />
+        </label>
+        <label>
+          Contraseña
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        </label>
+
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
+      </form>
+    </main>
+  )
+}

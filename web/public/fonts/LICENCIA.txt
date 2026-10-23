@@ -1,0 +1,3 @@
+﻿Vollkorn - Copyright 2017 The Vollkorn Project Authors (https://github.com/FAlthausen/Vollkorn-Typeface)
+Licencia: SIL Open Font License 1.1 (https://openfontlicense.org)
+Archivo: subconjunto latin, fuente variable (peso 500 a 800), obtenido de Google Fonts.

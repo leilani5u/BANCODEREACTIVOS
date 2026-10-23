@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BancoReactivos.Api/BancoReactivos.Api.csproj" />
+    <Project Path="src/BancoReactivos.Cifrado/BancoReactivos.Cifrado.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BancoReactivos.Api.Tests/BancoReactivos.Api.Tests.csproj" />
+    <Project Path="tests/BancoReactivos.Cifrado.Tests/BancoReactivos.Cifrado.Tests.csproj" />
+  </Folder>
+</Solution>

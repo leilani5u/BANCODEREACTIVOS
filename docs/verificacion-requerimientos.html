@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificación de requerimientos</title>
+<style>
+  :root { --fondo:#fff; --texto:#1a1b1f; --suave:#555a66; --borde:#c9ccd6; --cab:#dae2f9; --ok:#1e5e2c; --okf:#e3f1e6; --par:#7a4d00; --parf:#fff1d6; --val:#00458f; --valf:#d7e3ff; --acento:#005cbb; }
+  @media (prefers-color-scheme: dark) { :root { --fondo:#14101d; --texto:#f3eefb; --suave:#a99fba; --borde:#2c2639; --cab:#251e35; --ok:#9be2ad; --okf:#12301c; --par:#ffd37a; --parf:#33270c; --val:#a9c7ff; --valf:#12284a; --acento:#a9c7ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:16px/1.5 system-ui, 'Segoe UI', Arial, sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h1 { margin:.2rem 0; } h2 { margin:2rem 0 .5rem; border-bottom:2px solid var(--acento); padding-bottom:.25rem; }
+  .suave { color: var(--suave); }
+  .resumen { display:grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap:.75rem; margin:1rem 0; }
+  .tarjeta { border:1px solid var(--borde); border-radius:10px; padding:.75rem 1rem; }
+  .tarjeta b { display:block; font-size:1.8rem; }
+  .filtros { display:flex; flex-wrap:wrap; gap:.5rem; margin:.5rem 0 1rem; }
+  .filtros button { border:1px solid var(--borde); background:none; color:var(--texto); border-radius:999px; padding:.3rem .9rem; cursor:pointer; font:inherit; }
+  .filtros button[aria-pressed="true"] { background:var(--acento); color:var(--fondo); border-color:var(--acento); }
+  .tabla { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  th, td { text-align:left; padding:.45rem .6rem; border-bottom:1px solid var(--borde); vertical-align:top; }
+  th { background:var(--cab); }
+  td.id { white-space:nowrap; font-weight:600; }
+  .e { display:inline-block; padding:.1rem .6rem; border-radius:999px; font-size:.85rem; white-space:nowrap; font-weight:600; }
+  .e.ok { background:var(--okf); color:var(--ok); } .e.par { background:var(--parf); color:var(--par); } .e.val { background:var(--valf); color:var(--val); }
+  .nota { border-left:4px solid var(--acento); padding:.5rem 1rem; margin:1rem 0; background:var(--valf); color:var(--val); border-radius:0 8px 8px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Verificación de requerimientos</h1>
+  <p class="suave">Sistema de Banco de Reactivos · contra EDT (oct/2026), Diagrama ER y Diccionario de datos · revisión del 22/10/2026</p>
+
+  <div class="nota">
+    <b>Cómo leer las marcas.</b>
+    <span class="e ok">✔ Hecho</span> está implementado y lo comprobé leyendo el código y los scripts.
+    <span class="e par">◐ Por configurar</span> el sistema lo soporta, pero depende de configuración u operación de TI.
+    <span class="e val">○ Por validar</span> está implementado, pero falta verlo funcionando.
+    Las pruebas de integración y de volumen necesitan SQL Server y <b>no se ejecutaron</b>: por eso los criterios de aceptación y el rendimiento quedan como «por validar».
+  </div>
+
+  <section class="resumen" id="resumen" aria-label="Resumen"></section>
+  <div class="filtros" id="filtros" role="group" aria-label="Filtrar por estado"></div>
+  <div id="contenido"></div>
+</main>
+
+<script>
+const OK = 'ok', PAR = 'par', VAL = 'val';
+const SECCIONES = [
+  ['Requerimientos funcionales (EDT 3.1)', [
+    ['RF-01','Inicio de sesión con usuario y contraseña; menú y acciones según el rol',OK,'AutenticacionEndpoints, roles.ts'],
+    ['RF-02','Catálogo de usuarios: alta, edición, baja lógica, rol y restablecer contraseña',OK,'UsuarioAdminServicio, pages/admin/Usuarios'],
+    ['RF-03','Catálogo de roles (ADMIN, CAPT, JUEZ, DISEÑADOR): consulta, alta y edición',OK,'CatalogoAdminServicio'],
+    ['RF-04','Catálogos de áreas, dificultad y llaves (metadatos); estatus solo consulta',OK,'CatalogoAdminServicio, LlaveServicio'],
+    ['RF-05','Registrar reactivo con clave única, área y descripción',OK,'ReactivoServicio.CrearAsync'],
+    ['RF-06','Imagen opcional por reactivo (PNG/JPG/GIF, 5 MB) con vista previa',OK,'ImagenValidador, SelectorImagen'],
+    ['RF-07','Varias respuestas (mín. 2), al menos 1 correcta; texto, imagen o ambos',OK,'ValidadorReactivo, CK_Respuesta_*'],
+    ['RF-08','Consultar y filtrar por clave, área, estatus y uso, con paginación; búsqueda de texto en la aplicación',OK,'ReactivoRepositorio.ListarAsync'],
+    ['RF-09','Editar y dar de baja lógica según estatus; reactivo en evaluación vigente no se edita',OK,'ActualizarAsync, trg_Reactivo_Reglas'],
+    ['RF-10','Enviar reactivos a uno o varios jueces, con fecha límite opcional',OK,'usp_AsignarReactivo'],
+    ['RF-11','El juez ve solo los reactivos que le asignaron, con su estatus',OK,'MisReactivosAsync'],
+    ['RF-12','El juez modifica descripción e imagen',OK,'ModificarContenidoComoJuezAsync'],
+    ['RF-13','El juez captura observaciones, dificultad y puntuación',OK,'usp_GuardarEvaluacion'],
+    ['RF-14','El juez guarda avances sin concluir',OK,'EvaluacionServicio.GuardarAsync'],
+    ['RF-15','El juez concluye; se valida dificultad y puntuación',OK,'usp_ConcluirEvaluacion'],
+    ['RF-16','El reactivo pasa a «Evaluado» cuando todos los jueces concluyen',OK,'usp_RecalcularEstatusReactivo'],
+    ['RF-17','Resultado por reactivo: detalle por juez, puntuación y dificultad promedio',OK,'ResultadosAsync, vw_EvaluacionPorJuez'],
+    ['RF-18','Selección: solo reactivos Evaluados y no utilizados',OK,'vw_ReactivosDisponibles'],
+    ['RF-19','Crear, editar, cancelar evaluaciones; agregar, quitar y ordenar reactivos (ADMIN solo consulta)',OK,'ExamenServicio, usp_*Examen'],
+    ['RF-20','Contador VecesUtilizado automático',OK,'trg_ExamenReactivo_Uso'],
+    ['RF-21','Bitácora de reactivos, respuestas, asignaciones, evaluaciones y selecciones',OK,'triggers *_Bitacora'],
+    ['RF-22','Consulta con filtros y exportación CSV/Excel; descifrado solo con permiso',OK,'BitacoraServicio'],
+    ['RF-23','Reportes: por estatus, por área, utilizados/disponibles, avance por juez',OK,'ReporteServicio'],
+    ['RF-24','Cifrado de texto e imágenes antes de guardar; descifrado solo a autorizados',OK,'ServicioCifrado (AES-256-GCM)'],
+    ['RF-25','Excluir reactivos usados en evaluación vigente; si se cancela, se liberan',OK,'trg_ExamenReactivo_Uso, usp_CancelarExamen'],
+    ['RF-26','Catálogo de llaves y rotación de la KEK',OK,'LlaveServicio, usp_RotarLlaveCifrado'],
+  ]],
+  ['Reglas de negocio (EDT 3.2)', [
+    ['RN-01','Clave de reactivo única en todo el banco',OK,'UQ_Reactivo_Clave'],
+    ['RN-02','Mínimo 2 respuestas y 1 correcta antes de asignar',OK,'usp_AsignarReactivo (50011)'],
+    ['RN-03','Solo se asignan reactivos Registrados o En evaluación',OK,'usp_AsignarReactivo, trg_Asignacion_Reglas'],
+    ['RN-04','Un juez, una asignación por reactivo y ciclo; solo jueces activos',OK,'UQ_Asignacion_Juez'],
+    ['RN-05','El juez solo ve y modifica lo asignado y no concluido',OK,'CargarPropiaAsync, PuedeVerAsync'],
+    ['RN-06','Concluir exige dificultad y puntuación (0–10); observación opcional',OK,'CK_Evaluacion_Puntuacion, trg_Asignacion_Reglas'],
+    ['RN-07','Una evaluación concluida no se modifica',OK,'trg_Evaluacion_Reglas'],
+    ['RN-08','Evaluado cuando no hay pendientes y hay al menos una concluida',OK,'usp_RecalcularEstatusReactivo'],
+    ['RN-09','Solo DISEÑADOR crea evaluaciones y selecciona; solo reactivos Evaluados',OK,'trg_Examen_Reglas (50001, 50031)'],
+    ['RN-10','Reactivo en evaluación vigente no se reutiliza; cancelada no se reactiva',OK,'error 50033 y 50036'],
+    ['RN-11','VecesUtilizado +1 al agregar y −1 al quitar',OK,'trg_ExamenReactivo_Uso'],
+    ['RN-12','Reactivo utilizado es solo lectura; Evaluado modificado vuelve a Registrado (nuevo ciclo)',OK,'trg_Reactivo_Reglas, trg_Respuesta_Reglas'],
+    ['RN-13','No se eliminan reactivos: baja lógica',OK,'trg_Reactivo_NoEliminar (50041)'],
+    ['RN-14','Bitácora de solo inserción',OK,'trg_Bitacora_Inmutable + DENY'],
+    ['RN-15','Contenido siempre cifrado; la base no recibe texto en claro',OK,'columnas *Cifrada'],
+    ['RN-16','Una imagen por reactivo y por respuesta; respuesta con texto, imagen o ambos',OK,'CK_Reactivo_Imagen, CK_Respuesta_TextoOImagen'],
+  ]],
+  ['Requerimientos no funcionales (EDT 3.3)', [
+    ['Seguridad','HTTPS, hash con sal, control por rol, bloqueo por intentos, sesión con expiración',OK,'Program.cs, ServicioAutenticacion'],
+    ['Confidencialidad','AES-256-GCM con cifrado de sobre y llaves en almacén',OK,'ServicioCifrado, Azure Key Vault'],
+    ['Confidencialidad (2.ª capa)','TDE y TLS hacia SQL Server',PAR,'docs/operacion.md §2 y §3: lo configura TI'],
+    ['Auditoría','Bitácora por triggers, independiente de la app e inmutable',OK,'004_funciones_triggers.sql'],
+    ['Integridad','FK, CHECK, transacciones, rowversion, etiqueta GCM',OK,'002_tablas.sql, ServicioCifrado'],
+    ['Rendimiento','Selección en menos de 3 s con 50,000 reactivos',VAL,'Existe database/009_prueba_volumen.sql; no se ejecutó'],
+    ['Usabilidad','Interfaz responsive; el juez evalúa desde una sola pantalla',VAL,'Una sola pantalla: sí. Responsive: falta revisarlo en navegador'],
+    ['Disponibilidad y respaldo','Respaldos diarios y de log; llaves respaldadas; plan de recuperación',PAR,'docs/operacion.md §4 y §5: lo ejecuta TI'],
+    ['Mantenibilidad','Catálogos parametrizables, scripts versionados, nomenclatura uniforme',OK,'database/001–014, tabla Parametro'],
+  ]],
+  ['Diseño técnico (EDT 4)', [
+    ['4.1','Arquitectura en capas (presentación, API, cifrado, datos, BD, seguridad)',OK,'src/, web/'],
+    ['4.2','Módulos y pantallas por rol (sesión, usuarios, catálogos, reactivos, asignación, juez, evaluaciones, utilizados, bitácora)',OK,'web/src/pages/*'],
+    ['4.3','Matriz de permisos aplicada en el servidor',OK,'ExigirRol, PuedeVerAsync'],
+    ['4.4','Cifrado: qué se cifra, HMAC, bitácora cifrada, pérdida de llaves',OK,'ServicioCifrado, docs/operacion.md'],
+    ['4.5','Bitácora: usuario por SESSION_CONTEXT, contenido cifrado, inmutable',OK,'FabricaConexiones, triggers'],
+    ['4.6','Contador de uso, error 50033, vista de disponibles, cancelación libera',OK,'trg_ExamenReactivo_Uso'],
+    ['4.7','Imágenes: tipo real, 5 MB, sin nombre de archivo, columnas juntas o nulas',OK,'ImagenValidador'],
+    ['4.8','Seguridad: hash, autorización en servidor, consultas parametrizadas, cuenta con permisos mínimos',OK,'014_cuenta_aplicacion.sql'],
+    ['4.8 (cuenta)','Asociar la cuenta real de servicio al rol sbr_aplicacion',PAR,'Lo hace TI con el nombre real de la cuenta'],
+  ]],
+  ['Casos de uso (EDT 5)', [
+    ['CU-01','Registrar reactivo (ADMIN/CAPT)',OK,'Formulario.tsx'],
+    ['CU-02','Enviar a jueces (ADMIN)',OK,'asignaciones/Enviar.tsx'],
+    ['CU-03','Evaluar reactivo (JUEZ)',OK,'juez/Evaluar.tsx'],
+    ['CU-04','Concluir evaluación (JUEZ)',OK,'juez/Evaluar.tsx'],
+    ['CU-05','Seleccionar reactivos para una evaluación (DISEÑADOR)',OK,'examenes/Seleccionar.tsx'],
+    ['CU-06','Cancelar evaluación no aplicada (DISEÑADOR)',OK,'Parámetro EXAMEN_CANCELAR_APLICADO = 0'],
+    ['CU-07','Consultar bitácora (ADMIN)',OK,'bitacora/Bitacora.tsx'],
+  ]],
+  ['Criterios de aceptación (EDT 6)', [
+    ['CA-01','Clave repetida: se rechaza el alta',VAL,'UQ_Reactivo_Clave; prueba no ejecutada'],
+    ['CA-02','Asignar sin respuesta correcta: se rechaza',VAL,'error 50011; prueba no ejecutada'],
+    ['CA-03','Juez abre reactivo no asignado: acceso denegado',VAL,'403; prueba no ejecutada'],
+    ['CA-04','Juez concluye sin puntuación: no permite',VAL,'error 50020; prueba no ejecutada'],
+    ['CA-05','Dos jueces, concluye uno: sigue En evaluación',VAL,'RecalcularEstatus; prueba no ejecutada'],
+    ['CA-06','Concluye el segundo: pasa a Evaluado',VAL,'RecalcularEstatus; prueba no ejecutada'],
+    ['CA-07','ADMIN intenta crear evaluación: se rechaza',VAL,'error 50001; prueba no ejecutada'],
+    ['CA-08','Seleccionar reactivo no Evaluado: se rechaza, contador sin cambio',VAL,'error 50031; prueba no ejecutada'],
+    ['CA-09','Reactivo en evaluación A no se usa en B; VecesUtilizado = 1',VAL,'error 50033; prueba no ejecutada'],
+    ['CA-10','Cancelar evaluación A: reactivos vuelven a selección',VAL,'usp_CancelarExamen; prueba no ejecutada'],
+    ['CA-11','SELECT a Reactivo y ReactivoRespuesta muestra binarios ilegibles',VAL,'columnas varbinary cifradas; prueba no ejecutada'],
+    ['CA-12','Alterar un byte: la app detecta la alteración y no muestra el contenido',VAL,'Prueba de ServicioCifrado sí corre; la de extremo a extremo no'],
+    ['CA-13','Respuesta solo con imagen se acepta; sin texto ni imagen se rechaza',VAL,'CK_Respuesta_TextoOImagen; prueba no ejecutada'],
+    ['CA-14','Modificar descripción: una fila en bitácora con valores cifrados',VAL,'trg_Reactivo_Bitacora; prueba no ejecutada'],
+    ['CA-15','UPDATE o DELETE sobre Bitacora: la base lo rechaza',VAL,'error 50040; prueba no ejecutada'],
+  ]],
+  ['Diagrama ER y diccionario de datos', [
+    ['ER','Tablas, llaves y relaciones del diagrama (incluye CatLlaveCifrado y columnas cifradas)',OK,'002_tablas.sql'],
+    ['ER','Una imagen por reactivo y por respuesta, con tipo MIME y HMAC',OK,'002_tablas.sql'],
+    ['Diccionario','Versión actualizada al modelo cifrado, con rol DISEÑADOR',OK,'docs/diccionario-de-datos.md (v2.0)'],
+    ['Diccionario','Valores iniciales de catálogos (roles, estatus, dificultad, área)',OK,'003_indices_catalogos.sql'],
+    ['Scripts','Ejecución en orden, creación idempotente de objetos',OK,'database/001–014'],
+  ]],
+];
+const NOMBRE = { ok:'✔ Hecho', par:'◐ Por configurar', val:'○ Por validar' };
+const total = {ok:0, par:0, val:0};
+SECCIONES.forEach(s => s[1].forEach(f => total[f[2]]++));
+const n = total.ok + total.par + total.val;
+
+document.getElementById('resumen').innerHTML =
+  `<div class="tarjeta"><b>${n}</b>puntos revisados</div>` +
+  Object.keys(NOMBRE).map(k => `<div class="tarjeta"><b>${total[k]}</b><span class="e ${k}">${NOMBRE[k]}</span></div>`).join('') +
+  `<div class="tarjeta"><b>${Math.round(100 * total.ok / n)}%</b>hecho y verificado en código</div>`;
+
+let filtro = 'todos';
+const filtros = document.getElementById('filtros');
+function pintarFiltros() {
+  filtros.innerHTML = ['todos', 'ok', 'par', 'val'].map(k =>
+    `<button type="button" data-k="${k}" aria-pressed="${filtro === k}">${k === 'todos' ? 'Todos' : NOMBRE[k]}</button>`).join('');
+}
+filtros.addEventListener('click', e => { const k = e.target.dataset.k; if (k) { filtro = k; pintarFiltros(); pintar(); } });
+
+function esc(s) { return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function pintar() {
+  document.getElementById('contenido').innerHTML = SECCIONES.map(([titulo, filas]) => {
+    const vis = filas.filter(f => filtro === 'todos' || f[2] === filtro);
+    if (!vis.length) return '';
+    return `<h2>${esc(titulo)}</h2><div class="tabla"><table><thead><tr><th>Punto</th><th>Descripción</th><th>Estado</th><th>Evidencia / nota</th></tr></thead><tbody>` +
+      vis.map(f => `<tr><td class="id">${esc(f[0])}</td><td>${esc(f[1])}</td><td><span class="e ${f[2]}">${NOMBRE[f[2]]}</span></td><td class="suave">${esc(f[3])}</td></tr>`).join('') +
+      `</tbody></table></div>`;
+  }).join('');
+}
+pintarFiltros(); pintar();
+</script>
+</body>
+</html>
