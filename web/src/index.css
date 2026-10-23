@@ -533,3 +533,7 @@ td .insignia + .insignia { margin-left: .4rem; }
 .guia-cerrar:hover { background: none; color: var(--texto); }
 .guia-contador { font-size: .85rem; }
 .guia-progreso { width: 100%; height: .4rem; accent-color: var(--acento); }
+
+/* Logo en la tarjeta de inicio de sesión (sustituye al título y al texto de bienvenida) */
+.logo-acceso { margin: 0 0 .25rem; text-align: center; line-height: 0; }
+.logo-acceso img { max-width: 160px; width: 100%; height: auto; }

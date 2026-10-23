@@ -101,7 +101,7 @@ function Encabezado() {
       <Link to="/" className="logo" aria-label="Secretaría de Educación de Guanajuato: ir al inicio">
         <img src="/logo-educacion.png" alt="Educación, Secretaría de Educación de Guanajuato" width={208} height={66} />
       </Link>
-      <p className="titulo-sitio">Información <strong>Educativa de Guanajuato</strong></p>
+      <p className="titulo-sitio"><strong>Sistema de Banco de Reactivos</strong></p>
       <MenuUsuario />
     </header>
   )
@@ -110,7 +110,7 @@ function Encabezado() {
 function Pie() {
   return (
     <footer className="pie-sitio">
-      <p>© {ANIO} Secretaría de Educación de Guanajuato, Derechos Reservados.</p>
+      <p>SEG · Dirección de Ingeniería de Software · {ANIO}</p>
       <p>
         <a href={URL_AVISO_PRIVACIDAD} target="_blank" rel="noopener noreferrer">Aviso de Privacidad.</a>
       </p>

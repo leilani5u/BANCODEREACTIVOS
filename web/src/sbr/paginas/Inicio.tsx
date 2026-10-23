@@ -60,8 +60,8 @@ export default function Inicio() {
       <title>Inicio · Banco de Reactivos</title>
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '28px' }}>
-<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '13px', color: 'rgb(94, 90, 110)', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sistema de Banco de Reactivos</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'rgb(36, 0, 138)' }}>{saludo()}, {nombre}</h2></div>
+<section style={{ background: '#1ea1db', color: 'rgb(255, 255, 255)', borderRadius: '14px', padding: '24px 32px', display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}><img alt="Banco de Reactivos · Guanajuato" src="/img/logo-banco-reactivos.png" style={{ width: '96px', height: '96px', display: 'block' }} /><div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '13px', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sistema de Banco de Reactivos</p><h2 style={{ margin: '0px', fontSize: '30px' }}>{saludo()}, {nombre}</h2></div></section>
+<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-end', gap: '16px' }}>
 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><Link className="sbr-btn sbr-btn-s" to="/sbr/asignaciones">Enviar a jueces</Link><Link className="sbr-btn sbr-btn-p" to="/sbr/reactivos/nuevo"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 24 24" width="18"><path d="M12 5v14M5 12h14" /></svg>Registrar reactivo</Link></div>
 </div>
 {error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: '#A01B1B' }}>{error}</p>}

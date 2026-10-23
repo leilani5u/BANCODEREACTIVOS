@@ -27,10 +27,10 @@ export default function Login() {
   return (
     <main className="centrado">
       <form className="tarjeta formulario" onSubmit={enviar}>
-        <h1>Banco de Reactivos</h1>
-        {sesionExpirada
-          ? <p className="aviso" role="status">Su sesión expiró o se cerró. Inicie sesión de nuevo para continuar.</p>
-          : <p className="suave">Inicie sesión para continuar.</p>}
+        <h1 className="logo-acceso">
+          <img src="/logo-banco-reactivos.png" alt="Banco de Reactivos Guanajuato" width={160} height={146} />
+        </h1>
+        {sesionExpirada && <p className="aviso" role="status">Su sesión expiró o se cerró. Inicie sesión de nuevo para continuar.</p>}
 
         <label>
           Usuario
