@@ -10,12 +10,12 @@ const MAX_OBSERVACION = 2000
 const ROJO = '#A01B1B'
 
 /** Botón de dificultad: el elegido va relleno, los demás en blanco (§3). */
-const SEG_ACTIVO = { background: '#24008A', color: '#fff', borderColor: '#24008A' }
-const SEG_INACTIVO = { background: 'rgb(255, 255, 255)', color: 'rgb(29, 27, 38)' }
+const SEG_ACTIVO = { background: 'var(--sbr-prim)', color: '#fff', borderColor: 'var(--sbr-acento)' }
+const SEG_INACTIVO = { background: 'var(--sbr-sup)', color: 'var(--sbr-texto)' }
 
 /** Aviso con el marcado del diseño (el recuadro azul de "role=status"); `ambar` para el de concurrencia. */
-const AVISO_AZUL = { background: 'rgb(238, 240, 250)', border: '1px solid rgb(200, 206, 238)', color: 'rgb(38, 48, 110)' }
-const AVISO_AMBAR = { background: 'rgb(255, 241, 214)', border: '1px solid rgb(240, 210, 150)', color: 'rgb(138, 75, 0)' }
+const AVISO_AZUL = { background: 'var(--sbr-tinte)', border: '1px solid var(--sbr-borde)', color: 'var(--sbr-az)' }
+const AVISO_AMBAR = { background: 'var(--sbr-av-f)', border: '1px solid var(--sbr-av-b)', color: 'var(--sbr-av)' }
 
 const MensajeError = ({ m }: { m?: string[] }) => m?.length ? <span role="alert" style={{ fontWeight: 400, color: ROJO, fontSize: '12px' }}>{m.join(' ')}</span> : null
 
@@ -168,8 +168,8 @@ export default function JuezEvaluar() {
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}>
 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'rgb(94, 90, 110)' }}><Link to={volver}>Mis reactivos</Link> / {reactivo.clave}</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'rgb(36, 0, 138)' }}>Evaluar reactivo {reactivo.clave}</h2></div>
-<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}><span className="sbr-chip" style={{ ...(CHIP_ASIGNACION[datos.estatusAsignacionId] ?? CHIP.gris), fontSize: '13px', padding: '6px 12px' }}><span className="sc-interp">{datos.estatusAsignacion}</span></span><span style={{ fontSize: '13px', color: 'rgb(94, 90, 110)' }}>Límite: <strong style={{ color: 'rgb(58, 54, 72)' }}>{datos.fechaLimite ? fecha(datos.fechaLimite) : 'Sin fecha'}</strong> · Ciclo {reactivo.cicloActual}</span></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to={volver}>Mis reactivos</Link> / {reactivo.clave}</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'var(--sbr-acento)' }}>Evaluar reactivo {reactivo.clave}</h2></div>
+<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}><span className="sbr-chip" style={{ ...(CHIP_ASIGNACION[datos.estatusAsignacionId] ?? CHIP.gris), fontSize: '13px', padding: '6px 12px' }}><span className="sc-interp">{datos.estatusAsignacion}</span></span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Límite: <strong style={{ color: 'var(--sbr-t2)' }}>{datos.fechaLimite ? fecha(datos.fechaLimite) : 'Sin fecha'}</strong> · Ciclo {reactivo.cicloActual}</span></div>
 </div>
 {datos.indicaciones && <Aviso colores={AVISO_AZUL}><strong>Indicaciones del administrador:</strong> {datos.indicaciones}</Aviso>}
 {editable && datos.otrosJueces > 0 && <Aviso colores={AVISO_AZUL}>Este reactivo también está asignado a {datos.otrosJueces === 1 ? 'otro juez' : `${datos.otrosJueces} jueces más`}. Si alguien guarda cambios antes que tú, el sistema te avisará para que revises la versión más reciente.</Aviso>}
@@ -177,45 +177,45 @@ export default function JuezEvaluar() {
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'flex-start' }}>
 <div style={{ flex: '999 1 600px', minWidth: '0px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
 <section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)' }}>Contenido del reactivo</h3><span style={{ fontSize: '14px', color: 'rgb(94, 90, 110)' }}>{reactivo.area}</span></div>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>Contenido del reactivo</h3><span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>{reactivo.area}</span></div>
 <label className="sbr-fld">Descripción (puedes modificarla)<textarea rows={4} style={{ resize: 'vertical' }} value={descripcion} disabled={!editable} onChange={(e) => setDescripcion(e.target.value)} /><MensajeError m={errores.descripcion} /></label>
 <input ref={entrada} type="file" accept="image/png,image/jpeg,image/gif" hidden onChange={(e) => { elegirImagen(e.target.files?.[0]); e.target.value = '' }} />
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
-<div style={{ width: '260px', height: '170px', borderRadius: '10px', background: 'rgb(236, 233, 244)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(94, 90, 110)', fontSize: '13px', border: '1px solid rgb(220, 215, 232)', overflow: 'hidden' }}>{imagen ? <img alt={`Imagen del reactivo ${reactivo.clave}`} src={urlImagen(imagen)} style={{ maxWidth: '100%', maxHeight: '100%', display: 'block' }} /> : 'Sin imagen'}</div>
-{editable && <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}><button className="sbr-btn sbr-btn-s" style={{ minHeight: '40px' }} type="button" onClick={() => entrada.current?.click()}>{imagen ? 'Reemplazar imagen' : 'Agregar imagen'}</button>{imagen && <button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button" onClick={() => setImagen(null)}>Quitar imagen</button>}<span style={{ fontSize: '12px', color: 'rgb(94, 90, 110)' }}>PNG, JPG o GIF · máx. 5 MB</span><MensajeError m={errores.imagen} /></div>}
+<div style={{ width: '260px', height: '170px', borderRadius: '10px', background: 'var(--sbr-chip)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--sbr-suave)', fontSize: '13px', border: '1px solid var(--sbr-borde)', overflow: 'hidden' }}>{imagen ? <img alt={`Imagen del reactivo ${reactivo.clave}`} src={urlImagen(imagen)} style={{ maxWidth: '100%', maxHeight: '100%', display: 'block' }} /> : 'Sin imagen'}</div>
+{editable && <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}><button className="sbr-btn sbr-btn-s" style={{ minHeight: '40px' }} type="button" onClick={() => entrada.current?.click()}>{imagen ? 'Reemplazar imagen' : 'Agregar imagen'}</button>{imagen && <button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button" onClick={() => setImagen(null)}>Quitar imagen</button>}<span style={{ fontSize: '12px', color: 'var(--sbr-suave)' }}>PNG, JPG o GIF · máx. 5 MB</span><MensajeError m={errores.imagen} /></div>}
 </div>
 </section>
-<section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)' }}>Respuestas</h3>
+<section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>Respuestas</h3>
 {reactivo.respuestas.map((r, i) => {
   const letra = String.fromCharCode(65 + i)
   const contenido = (
-<>{r.texto && <span style={{ flex: '1 1 0%' }}>{r.texto}</span>}{r.imagen && <div style={{ width: '120px', height: '70px', borderRadius: '8px', background: 'rgb(236, 233, 244)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(94, 90, 110)', fontSize: '12px', border: '1px solid rgb(220, 215, 232)', overflow: 'hidden' }}><img alt={`Imagen de la respuesta ${letra}`} src={urlImagen(r.imagen)} style={{ maxWidth: '100%', maxHeight: '100%', display: 'block' }} /></div>}</>
+<>{r.texto && <span style={{ flex: '1 1 0%' }}>{r.texto}</span>}{r.imagen && <div style={{ width: '120px', height: '70px', borderRadius: '8px', background: 'var(--sbr-chip)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--sbr-suave)', fontSize: '12px', border: '1px solid var(--sbr-borde)', overflow: 'hidden' }}><img alt={`Imagen de la respuesta ${letra}`} src={urlImagen(r.imagen)} style={{ maxWidth: '100%', maxHeight: '100%', display: 'block' }} /></div>}</>
   )
   return r.esCorrecta
-    ? <div key={r.orden} style={{ display: 'flex', gap: '14px', alignItems: 'center', padding: '12px 14px', border: '2px solid rgb(27, 122, 67)', borderRadius: '10px', background: 'rgb(241, 250, 244)' }}><span style={{ width: '32px', height: '32px', borderRadius: '16px', background: 'rgb(27, 122, 67)', color: 'rgb(255, 255, 255)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', flex: '0 0 auto' }}>{letra}</span>{contenido}<span className="sbr-chip" style={{ background: 'rgb(221, 243, 228)', color: 'rgb(27, 107, 58)' }}>Correcta</span></div>
-    : <div key={r.orden} style={{ display: 'flex', gap: '14px', alignItems: 'center', padding: '12px 14px', border: '1px solid rgb(226, 223, 234)', borderRadius: '10px' }}><span style={{ width: '32px', height: '32px', borderRadius: '16px', background: 'rgb(236, 233, 244)', color: 'rgb(36, 0, 138)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', flex: '0 0 auto' }}>{letra}</span>{contenido}</div>
+    ? <div key={r.orden} style={{ display: 'flex', gap: '14px', alignItems: 'center', padding: '12px 14px', border: '2px solid rgb(27, 122, 67)', borderRadius: '10px', background: 'var(--sbr-ok-f)' }}><span style={{ width: '32px', height: '32px', borderRadius: '16px', background: 'rgb(27, 122, 67)', color: 'rgb(255, 255, 255)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', flex: '0 0 auto' }}>{letra}</span>{contenido}<span className="sbr-chip" style={{ background: 'var(--sbr-ok-f)', color: 'var(--sbr-ok)' }}>Correcta</span></div>
+    : <div key={r.orden} style={{ display: 'flex', gap: '14px', alignItems: 'center', padding: '12px 14px', border: '1px solid var(--sbr-borde)', borderRadius: '10px' }}><span style={{ width: '32px', height: '32px', borderRadius: '16px', background: 'var(--sbr-chip)', color: 'var(--sbr-acento)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', flex: '0 0 auto' }}>{letra}</span>{contenido}</div>
 })}
 </section>
 </div>
 <aside style={{ flex: '1 1 360px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-<section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)' }}>Tu evaluación</h3>
-<fieldset style={{ border: '0px', padding: '0px', margin: '0px', display: 'flex', flexDirection: 'column', gap: '10px' }}><legend style={{ fontSize: '13px', fontWeight: '700', color: 'rgb(58, 54, 72)', padding: '0px', marginBottom: '10px' }}>Grado de dificultad *</legend>
+<section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>Tu evaluación</h3>
+<fieldset style={{ border: '0px', padding: '0px', margin: '0px', display: 'flex', flexDirection: 'column', gap: '10px' }}><legend style={{ fontSize: '13px', fontWeight: '700', color: 'var(--sbr-t2)', padding: '0px', marginBottom: '10px' }}>Grado de dificultad *</legend>
 <div role="radiogroup" aria-label="Grado de dificultad" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{grados.map((g) => (
 <button key={g.gradoDificultadId} aria-pressed={gradoId === g.gradoDificultadId} className="sbr-seg" style={{ minWidth: '84px', ...(gradoId === g.gradoDificultadId ? SEG_ACTIVO : SEG_INACTIVO) }} type="button" disabled={!editable} onClick={() => setGradoId(g.gradoDificultadId)}><strong style={{ fontSize: '18px' }}><span className="sc-interp">{g.valor}</span></strong><span style={{ fontSize: '12px' }}><span className="sc-interp">{g.nombre}</span></span></button>
 ))}</div>
 <MensajeError m={errores.gradoDificultadId} />
 </fieldset>
 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-<label htmlFor="punt" style={{ fontSize: '13px', fontWeight: '700', color: 'rgb(58, 54, 72)' }}>Puntuación (0.00 a 10.00) *</label>
-<div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}><input id="punt" max="10" min="0" step="0.5" style={{ flex: '1 1 0%', accentColor: 'rgb(36, 0, 138)', minHeight: '44px' }} type="range" value={puntuacion ?? 5} disabled={!editable} onChange={(e) => setPuntuacion(Number(e.target.value))} /><output htmlFor="punt" style={{ minWidth: '72px', textAlign: 'center', fontSize: '22px', fontWeight: '700', color: 'rgb(36, 0, 138)', padding: '6px 0px', border: '1px solid rgb(220, 215, 232)', borderRadius: '8px' }}><span className="sc-interp">{puntuacion === null ? '—' : puntuacion.toFixed(2)}</span></output></div>
+<label htmlFor="punt" style={{ fontSize: '13px', fontWeight: '700', color: 'var(--sbr-t2)' }}>Puntuación (0.00 a 10.00) *</label>
+<div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}><input id="punt" max="10" min="0" step="0.5" style={{ flex: '1 1 0%', accentColor: '#004a8a', minHeight: '44px' }} type="range" value={puntuacion ?? 5} disabled={!editable} onChange={(e) => setPuntuacion(Number(e.target.value))} /><output htmlFor="punt" style={{ minWidth: '72px', textAlign: 'center', fontSize: '22px', fontWeight: '700', color: 'var(--sbr-acento)', padding: '6px 0px', border: '1px solid var(--sbr-borde)', borderRadius: '8px' }}><span className="sc-interp">{puntuacion === null ? '—' : puntuacion.toFixed(2)}</span></output></div>
 <MensajeError m={errores.puntuacion} />
 </div>
 <label className="sbr-fld">Observaciones (opcional)<textarea placeholder="Comentarios sobre redacción, pertinencia o distractores" rows={5} maxLength={MAX_OBSERVACION} value={observacion} disabled={!editable} onChange={(e) => setObservacion(e.target.value)} /><MensajeError m={errores.observacion} /></label>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}><button className="sbr-btn sbr-btn-s" type="button" disabled={!editable || enviando} onClick={() => enviar(false)}>{enviando ? 'Guardando…' : 'Guardar avance'}</button><button className="sbr-btn sbr-btn-p" disabled={!puedeConcluir} type="button" onClick={() => enviar(true)}>Concluir y enviar</button><span style={{ fontSize: '13px', color: 'rgb(94, 90, 110)', lineHeight: '1.5' }}><span className="sc-interp">{ayuda}</span></span></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}><button className="sbr-btn sbr-btn-s" type="button" disabled={!editable || enviando} onClick={() => enviar(false)}>{enviando ? 'Guardando…' : 'Guardar avance'}</button><button className="sbr-btn sbr-btn-p" disabled={!puedeConcluir} type="button" onClick={() => enviar(true)}>Concluir y enviar</button><span style={{ fontSize: '13px', color: 'var(--sbr-suave)', lineHeight: '1.5' }}><span className="sc-interp">{ayuda}</span></span></div>
 {error && <span role="alert" style={{ fontSize: '14px', color: ROJO }}>{error}</span>}
-{aviso && <span role="status" style={{ fontSize: '14px', color: 'rgb(27, 107, 58)', fontWeight: '700' }}>{aviso}</span>}
+{aviso && <span role="status" style={{ fontSize: '14px', color: 'var(--sbr-ok)', fontWeight: '700' }}>{aviso}</span>}
 </section>
-<p style={{ margin: '0px', fontSize: '13px', color: 'rgb(94, 90, 110)' }}>{datos.evaluacion.ultimoGuardado ? `Último avance guardado ${cuando(datos.evaluacion.ultimoGuardado)}.` : 'Aún no has guardado avances.'}</p></aside>
+<p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)' }}>{datos.evaluacion.ultimoGuardado ? `Último avance guardado ${cuando(datos.evaluacion.ultimoGuardado)}.` : 'Aún no has guardado avances.'}</p></aside>
 </div>
 </main>
     </>

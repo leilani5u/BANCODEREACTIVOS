@@ -5,6 +5,7 @@ import { useAuth } from '../../auth'
 import { puedeEditar, puedeEnviarAJueces } from '../../pages/reactivos/reglas'
 import { ESTATUS, estatusReactivo, type Area, type Pagina, type ReactivoResumen } from '../../tipos'
 import css from '../estilos/Reactivos.css?inline'
+import { descargarCsvReactivos } from '../exportarReactivos'
 import { CHIP_ESTATUS, fecha, num, paginasVisibles } from '../formato'
 
 const TAMANO = 20
@@ -12,8 +13,10 @@ const TAMANO = 20
 interface Filtros { clave: string; areaId: string; estatusId: string; usado: string; texto: string }
 const vacios: Filtros = { clave: '', areaId: '', estatusId: '', usado: '', texto: '' }
 
-function consulta(f: Filtros, pagina: number) {
-  const p = new URLSearchParams({ pagina: String(pagina), tamano: String(TAMANO) })
+const MAX_EXPORTAR = 5000   // filas por exportación
+
+function consulta(f: Filtros, pagina: number, tamano = TAMANO) {
+  const p = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) })
   if (f.clave.trim()) p.set('clave', f.clave.trim())
   if (f.areaId) p.set('areaId', f.areaId)
   if (f.estatusId) p.set('estatusId', f.estatusId)
@@ -33,6 +36,7 @@ export default function Reactivos() {
   const [pagina, setPagina] = useState(1)
   const [datos, setDatos] = useState<Pagina<ReactivoResumen> | null>(null)
   const [error, setError] = useState('')
+  const [exportando, setExportando] = useState(false)
   /** Reactivos marcados para enviar a jueces (solo el administrador asigna). Se conservan al cambiar de página. */
   // Puede llegar ya armada desde Asignaciones ("Agregar desde el listado").
   const { state } = useLocation() as { state: { reactivos?: [number, string][] } | null }
@@ -52,6 +56,26 @@ export default function Reactivos() {
       vigente = false
     }
   }, [aplicados, pagina])
+
+  /** Exporta a CSV todo lo que cumple los filtros aplicados (no solo la página visible). */
+  async function exportar() {
+    setExportando(true)
+    setError('')
+    try {
+      const filas: ReactivoResumen[] = []
+      for (let pag = 1; ; pag++) {
+        const d = await api.get<Pagina<ReactivoResumen>>(`/api/reactivos?${consulta(aplicados, pag, 100)}`)
+        filas.push(...d.items)
+        if (d.items.length === 0 || filas.length >= d.total || filas.length >= MAX_EXPORTAR) break
+      }
+      if (filas.length === 0) setError('No hay reactivos que exportar con esos filtros.')
+      else descargarCsvReactivos(filas.slice(0, MAX_EXPORTAR))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo exportar el listado.')
+    } finally {
+      setExportando(false)
+    }
+  }
 
   function filtrar() {
     setPagina(1)
@@ -97,7 +121,7 @@ export default function Reactivos() {
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}>
 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'rgb(94, 90, 110)' }}><Link to="/sbr">Inicio</Link> / Reactivos</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'rgb(36, 0, 138)' }}>Banco de reactivos</h2></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/sbr">Inicio</Link> / Reactivos</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'var(--sbr-acento)' }}>Banco de reactivos</h2></div>
 <Link className="sbr-btn sbr-btn-p" to="/sbr/reactivos/nuevo"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 24 24" width="18"><path d="M12 5v14M5 12h14" /></svg>Registrar reactivo</Link></div>
 <section aria-label="Filtros" className="sbr-card" style={{ padding: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '16px', alignItems: 'end' }}>
 <label className="sbr-fld">Clave<input placeholder="Ej. MAT-0142" type="text" value={borrador.clave} onChange={campo('clave')} /></label>
@@ -107,10 +131,10 @@ export default function Reactivos() {
 <label className="sbr-fld">Texto del reactivo<input placeholder="Buscar en contenido" type="search" value={borrador.texto} onChange={campo('texto')} /></label>
 <div style={{ display: 'flex', gap: '8px' }}><button className="sbr-btn sbr-btn-p" style={{ flex: '1 1 0%' }} type="button" onClick={filtrar}>Filtrar</button><button className="sbr-btn sbr-btn-g" type="button" onClick={limpiar}>Limpiar</button></div>
 </section>
-{error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: '#A01B1B' }}>{error}</p>}
+{error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-err)' }}>{error}</p>}
 <section className="sbr-card" style={{ overflow: 'hidden' }}>
-<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '12px 16px', background: 'rgb(243, 241, 248)', borderBottom: '1px solid rgb(226, 223, 234)' }}><span style={{ fontSize: '14px', color: 'rgb(58, 54, 72)' }}>{esAdmin && <><strong>{seleccion.size === 1 ? '1 reactivo seleccionado' : `${num(seleccion.size)} reactivos seleccionados`}</strong> · </>}{datos ? `${num(datos.total)} en total` : 'Cargando…'}</span>
-<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{esAdmin && <Link className="sbr-btn sbr-btn-s" to="/sbr/asignaciones" state={{ reactivos: [...seleccion] }} style={{ minHeight: '40px' }}>Enviar a jueces</Link>}<button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button">Exportar</button></div>
+<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '12px 16px', background: 'var(--sbr-tinte)', borderBottom: '1px solid var(--sbr-borde)' }}><span style={{ fontSize: '14px', color: 'var(--sbr-t2)' }}>{esAdmin && <><strong>{seleccion.size === 1 ? '1 reactivo seleccionado' : `${num(seleccion.size)} reactivos seleccionados`}</strong> · </>}{datos ? `${num(datos.total)} en total` : 'Cargando…'}</span>
+<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{esAdmin && <Link className="sbr-btn sbr-btn-s" to="/sbr/asignaciones" state={{ reactivos: [...seleccion] }} style={{ minHeight: '40px' }}>Enviar a jueces</Link>}<button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button" disabled={exportando || !datos || datos.total === 0} onClick={exportar}>{exportando ? 'Exportando…' : 'Exportar'}</button></div>
 </div>
 <div style={{ overflowX: 'auto' }}>
 <table className="sbr-tbl">
@@ -119,26 +143,26 @@ export default function Reactivos() {
 </thead>
 <tbody>
 {datos?.items.map((r) => (
-<tr key={r.reactivoId}>{esAdmin && <td><input aria-label={`Seleccionar ${r.clave}`} style={{ width: '18px', height: '18px' }} type="checkbox" checked={seleccion.has(r.reactivoId)} disabled={!puedeEnviarAJueces(r)} onChange={(e) => marcar(r, e.target.checked)} /></td>}<td><strong>{r.clave}</strong></td><td>{r.area}</td><td><span className="sbr-chip" style={CHIP_ESTATUS[r.estatusId]}>{r.estatus}</span>{r.vecesUtilizado > 0 && <>{' '}<span className="sbr-chip" style={{ background: 'rgb(241, 230, 250)', color: 'rgb(91, 31, 134)' }}>Utilizado</span></>}</td><td>{r.numRespuestas} · {r.numCorrectas} {r.numCorrectas === 1 ? 'correcta' : 'correctas'}</td><td>{r.tieneImagen ? 'Sí' : 'No'}</td><td>{r.vecesUtilizado}</td><td>{r.registro}</td><td>{fecha(r.fechaCreacion)}</td><td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{r.estatusId !== ESTATUS.REGISTRADO && <Link aria-label={`Ver detalle de ${r.clave}`} className="sbr-ico" to={`/reactivos/${r.reactivoId}`}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg></Link>}{r.enExamenVigente
-  ? <span className="sbr-ico" style={{ color: 'rgb(140, 136, 154)', cursor: 'default' }} title="Solo lectura: utilizado en una evaluación vigente"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><rect height="10" rx="2" width="16" x="4" y="11" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
+<tr key={r.reactivoId}>{esAdmin && <td><input aria-label={`Seleccionar ${r.clave}`} style={{ width: '18px', height: '18px' }} type="checkbox" checked={seleccion.has(r.reactivoId)} disabled={!puedeEnviarAJueces(r)} onChange={(e) => marcar(r, e.target.checked)} /></td>}<td><strong>{r.clave}</strong></td><td>{r.area}</td><td><span className="sbr-chip" style={CHIP_ESTATUS[r.estatusId]}>{r.estatus}</span>{r.vecesUtilizado > 0 && <>{' '}<span className="sbr-chip" style={{ background: 'var(--sbr-mor-f)', color: 'var(--sbr-mor)' }}>Utilizado</span></>}</td><td>{r.numRespuestas} · {r.numCorrectas} {r.numCorrectas === 1 ? 'correcta' : 'correctas'}</td><td>{r.tieneImagen ? 'Sí' : 'No'}</td><td>{r.vecesUtilizado}</td><td>{r.registro}</td><td>{fecha(r.fechaCreacion)}</td><td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{r.estatusId !== ESTATUS.REGISTRADO && <Link aria-label={`Ver detalle de ${r.clave}`} className="sbr-ico" to={`/reactivos/${r.reactivoId}`}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg></Link>}{r.enExamenVigente
+  ? <span className="sbr-ico" style={{ color: 'var(--sbr-suave2)', cursor: 'default' }} title="Solo lectura: utilizado en una evaluación vigente"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><rect height="10" rx="2" width="16" x="4" y="11" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
   : sesion && puedeEditar(r, sesion.rol) && <Link aria-label={`Editar ${r.clave}`} className="sbr-ico" to={`/sbr/reactivos/${r.reactivoId}/editar`}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></Link>}{esAdmin && puedeEnviarAJueces(r) && <Link aria-label={r.estatusId === ESTATUS.REGISTRADO ? `Enviar ${r.clave} a jueces` : `Agregar jueces a ${r.clave}`} className="sbr-ico" to="/sbr/asignaciones" state={{ reactivos: [[r.reactivoId, r.clave]] }}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg></Link>}</td></tr>
 ))}
-{datos && datos.items.length === 0 && <tr><td colSpan={esAdmin ? 10 : 9} style={{ color: 'rgb(94, 90, 110)' }}>No hay reactivos con esos filtros.</td></tr>}
+{datos && datos.items.length === 0 && <tr><td colSpan={esAdmin ? 10 : 9} style={{ color: 'var(--sbr-suave)' }}>No hay reactivos con esos filtros.</td></tr>}
 </tbody>
 </table>
 </div>
 {datos && datos.total > 0 && (
-<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '14px 16px' }}><span style={{ fontSize: '14px', color: 'rgb(94, 90, 110)' }}>Mostrando {num(desde)}–{num(hasta)} de {num(datos.total)}</span>
+<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '14px 16px' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>Mostrando {num(desde)}–{num(hasta)} de {num(datos.total)}</span>
 <nav aria-label="Paginación" style={{ display: 'flex', gap: '6px' }}><a aria-label="Página anterior" className="sbr-pg" href="#" onClick={irA(pagina - 1)}>‹</a>{paginasVisibles(pagina, totalPaginas).map((p, i) => p === null
   ? <span key={`salto-${i}`} className="sbr-pg" style={{ border: '0px', background: 'transparent' }}>…</span>
   : p === pagina
-    ? <a key={p} aria-current="page" className="sbr-pg" href="#" onClick={irA(p)} style={{ background: 'rgb(36, 0, 138)', color: 'rgb(255, 255, 255)', borderColor: 'rgb(36, 0, 138)' }}>{p}</a>
+    ? <a key={p} aria-current="page" className="sbr-pg" href="#" onClick={irA(p)} style={{ background: 'var(--sbr-prim)', color: 'rgb(255, 255, 255)', borderColor: 'var(--sbr-prim)' }}>{p}</a>
     : <a key={p} className="sbr-pg" href="#" onClick={irA(p)}>{p}</a>)}<a aria-label="Página siguiente" className="sbr-pg" href="#" onClick={irA(pagina + 1)}>›</a></nav>
 </div>
 )}
 </section>
-{datos?.truncado && <p style={{ margin: '0px', fontSize: '13px', color: 'rgb(138, 75, 0)' }}>La búsqueda por texto se limitó a los primeros candidatos. Refine los filtros para ver todos los resultados.</p>}
-<p style={{ margin: '0px', fontSize: '13px', color: 'rgb(94, 90, 110)' }}>La búsqueda por texto se realiza sobre el contenido descifrado de los reactivos que tu rol puede consultar.</p></main>
+{datos?.truncado && <p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-av)' }}>La búsqueda por texto se limitó a los primeros candidatos. Refine los filtros para ver todos los resultados.</p>}
+<p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)' }}>La búsqueda por texto se realiza sobre el contenido descifrado de los reactivos que tu rol puede consultar.</p></main>
     </>
   )
 }

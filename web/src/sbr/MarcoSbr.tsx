@@ -4,6 +4,7 @@ import { useAuth } from '../auth'
 import type { Rol } from '../roles'
 import { nombreRol } from '../roles'
 import { inicioSbr } from './inicio'
+import MenuCuenta from './MenuCuenta'
 import css from './estilos/sbr.css?inline'
 
 /** Opción de la sub-navegación. `prefijo` marca la opción activa (clase "on"); sin `ruta` el enlace queda en "#". */
@@ -66,13 +67,13 @@ export default function MarcoSbr({ rol, usuario, alCerrarSesion }: { rol?: Rol; 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
 <style>{css}</style>
-<header className="sbr-hdr"><img alt="Educación · Secretaría de Educación de Guanajuato" src="/img/logo-seg.png" style={{ height: '74px', width: 'auto', display: 'block' }} /><h1 className="sbr-hdr-title">Información <strong>Educativa de Guanajuato</strong></h1><button aria-label="Cuenta de usuario" className="sbr-hdr-user" type="button"><svg aria-hidden="true" fill="#3A4DB8" height="36" viewBox="0 0 24 24" width="36"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg></button></header>
+<header className="sbr-hdr"><img alt="Educación · Secretaría de Educación de Guanajuato" src="/img/logo-seg.png" style={{ height: '74px', width: 'auto', display: 'block' }} /><h1 className="sbr-hdr-title">Información <strong>Educativa de Guanajuato</strong></h1><MenuCuenta alCerrarSesion={alCerrarSesion} rol={rol} usuario={usuario} /></header>
 {rol && (
 <div className="sbr-sub">
 <nav aria-label="Menú principal" className="sbr-nav">{opciones[rol].map((o) => o.ruta
   ? <Link key={o.texto} className={activa(o, pathname) ? 'on' : undefined} to={o.ruta}>{o.texto}</Link>
   : <a key={o.texto} href="#">{o.texto}</a>)}</nav>
-<div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: 'rgb(58, 54, 72)', padding: '8px 0px' }}><span><strong>{usuario}</strong> · {nombreRol[rol]}</span><Link to="/sbr/login" onClick={cerrar} style={{ fontWeight: '700' }}>Cerrar sesión</Link></div>
+<div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: 'var(--sbr-t2)', padding: '8px 0px' }}><span><strong>{usuario}</strong> · {nombreRol[rol]}</span><Link to="/sbr/login" onClick={cerrar} style={{ fontWeight: '700' }}>Cerrar sesión</Link></div>
 </div>
 )}
 <Outlet />

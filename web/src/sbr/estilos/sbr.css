@@ -1,38 +1,71 @@
 /* Sistema de Banco de Reactivos — estilos compartidos (header, sub-navegación, footer).
    Extraídos tal cual del diseño. Los estilos de cada pantalla viven en su vista (@section Styles).
    Clases con prefijo sbr- para no chocar con Bootstrap. NO cargar bootstrap.css en este layout. */
-body{margin:0;-webkit-font-smoothing:antialiased;background:#F6F5FA;font-family:Arial,Helvetica,sans-serif;color:#1D1B26}
+body{margin:0;-webkit-font-smoothing:antialiased;background:var(--sbr-fondo);font-family:Arial,Helvetica,sans-serif;color:var(--sbr-texto)}
 
-a{color:#24008A}
+a{color:var(--sbr-acento)}
 
-a:hover{color:#3A4DB8}
+a:hover{color:var(--sbr-acento2)}
 
-.sbr-hdr{background:#fff;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px 40px;box-shadow:0 3px 6px rgba(20,10,60,.14);position:relative;z-index:2}
+.sbr-hdr{background:var(--sbr-sup);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:12px 40px;box-shadow:0 3px 6px rgba(20,10,60,.14);position:relative;z-index:2}
 
-.sbr-hdr-title{color:#24008A;font-size:28px;text-align:center;margin:0;font-weight:400}
+.sbr-hdr-title{color:var(--sbr-acento);font-size:28px;text-align:center;margin:0;font-weight:400}
 
 .sbr-hdr-user{justify-self:end;width:48px;height:48px;border:0;background:transparent;border-radius:24px;display:flex;align-items:center;justify-content:center;cursor:pointer}
 
-.sbr-hdr-user:hover{background:#EEF0FA}
+.sbr-hdr-user:hover{background:var(--sbr-tinte)}
 
-.sbr-sub{background:#ECE9F4;border-bottom:1px solid #DCD7E8;padding:0 40px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px}
+.sbr-sub{background:var(--sbr-chip);border-bottom:1px solid var(--sbr-borde);padding:0 40px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px}
 
 .sbr-nav{display:flex;flex-wrap:wrap;gap:4px}
 
-.sbr-nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 12px;font-size:15px;font-weight:700;color:#3A3648;text-decoration:none;border-bottom:3px solid transparent;box-sizing:border-box}
+.sbr-nav a{display:inline-flex;align-items:center;min-height:48px;padding:0 12px;font-size:15px;font-weight:700;color:var(--sbr-t2);text-decoration:none;border-bottom:3px solid transparent;box-sizing:border-box}
 
-.sbr-nav a:hover{color:#24008A}
+.sbr-nav a:hover{color:var(--sbr-acento)}
 
-.sbr-nav a.on{color:#24008A;border-bottom-color:#24008A}
+.sbr-nav a.on{color:var(--sbr-acento);border-bottom-color:var(--sbr-acento)}
 
-.sbr-ftr{background:#CFCBD9;color:#552A8F;text-align:center;padding:22px 16px;font-size:17px;line-height:1.7}
+.sbr-ftr{background:var(--sbr-pie);color:var(--sbr-pie-t);text-align:center;padding:22px 16px;font-size:17px;line-height:1.7}
 
-.sbr-ftr a{color:#552A8F;font-weight:700}
+.sbr-ftr a{color:var(--sbr-pie-t);font-weight:700}
 
 @media (max-width:720px){.sbr-hdr{grid-template-columns:1fr auto;padding:10px 16px}
 .sbr-hdr-title{grid-column:1 / -1;grid-row:2;font-size:20px}
 .sbr-hdr img{height:52px !important}
 .sbr-sub{padding:0 16px}
 }
-.sbr-linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:#24008A;text-decoration:underline;cursor:pointer}
-.sbr-linkbtn:hover{color:#3A4DB8}
+.sbr-linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--sbr-acento);text-decoration:underline;cursor:pointer}
+.sbr-linkbtn:hover{color:var(--sbr-acento2)}
+
+.sbr-cuenta{position:relative;justify-self:end}
+.sbr-cuenta-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:230px;display:grid;gap:10px;padding:14px;background:var(--sbr-sup);border:1px solid var(--sbr-borde);border-radius:10px;box-shadow:0 8px 24px rgba(20,10,60,.18);text-align:left}
+.sbr-cuenta-quien{display:grid;gap:2px;padding-bottom:10px;border-bottom:1px solid var(--sbr-borde-s)}
+.sbr-cuenta-quien span{color:var(--sbr-suave);font-size:14px}
+.sbr-cuenta-vacio{margin:0;color:var(--sbr-suave);font-size:14px}
+.sbr-cuenta-panel a,.sbr-cuenta-panel .sbr-linkbtn{font-weight:700;font-size:15px;justify-self:start}
+
+/* ---------- Colores del tema (claro por omisión; oscuro con data-tema="oscuro" o, en "sistema", el del equipo) ---------- */
+:root{--sbr-fondo:#F6F5FA;--sbr-sup:#fff;--sbr-texto:#1D1B26;--sbr-t2:#3A3648;--sbr-suave:#5E5A6E;--sbr-suave2:#7A7686;
+--sbr-borde:#E2DFEA;--sbr-borde-c:#C9C5D6;--sbr-borde-s:#EEECF3;--sbr-tinte:#F3F1F8;--sbr-cab:#FAF9FC;--sbr-chip:#ECE9F4;
+--sbr-pie:#CFCBD9;--sbr-pie-t:#552A8F;--sbr-prim:#004A8A;--sbr-prim-h:#0A5FA5;--sbr-acento:#004A8A;--sbr-acento2:#3A4DB8;
+--sbr-err:#A01B1B;--sbr-err-f:#FDE7E7;--sbr-err-b:#E7B4B4;--sbr-ok:#1B6B3A;--sbr-ok-f:#DDF3E4;
+--sbr-av:#8A4B00;--sbr-av-f:#FFF1D6;--sbr-av-b:#F0D296;--sbr-az:#2B3A8F;--sbr-az-f:#E8EAF6;
+--sbr-gris-t:#45424F;--sbr-gris-f:#ECEBEF;--sbr-mor:#5B1F86;--sbr-mor-f:#F1E6FA}
+:root[data-tema='oscuro']{color-scheme:dark;--sbr-fondo:#0B1626;--sbr-sup:#12263F;--sbr-texto:#E8EEF5;--sbr-t2:#C9D6E4;--sbr-suave:#A6B8CC;--sbr-suave2:#8FA4BB;
+--sbr-borde:#28425F;--sbr-borde-c:#3B5B7E;--sbr-borde-s:#1D3452;--sbr-tinte:#1A3352;--sbr-cab:#0F2036;--sbr-chip:#1B3555;
+--sbr-pie:#0A1422;--sbr-pie-t:#8FB8E0;--sbr-prim:#0C73A3;--sbr-prim-h:#0A6291;--sbr-acento:#6CC3EE;--sbr-acento2:#7FB4E8;
+--sbr-err:#FF9A9A;--sbr-err-f:#3B1F26;--sbr-err-b:#7A3A44;--sbr-ok:#86D9A6;--sbr-ok-f:#12301F;
+--sbr-av:#FFD37A;--sbr-av-f:#33270C;--sbr-av-b:#6B5320;--sbr-az:#9CC7F2;--sbr-az-f:#14304F;
+--sbr-gris-t:#B9C6D6;--sbr-gris-f:#1F3047;--sbr-mor:#D1B3F0;--sbr-mor-f:#2D2142}
+@media (prefers-color-scheme:dark){:root:not([data-tema]){color-scheme:dark;--sbr-fondo:#0B1626;--sbr-sup:#12263F;--sbr-texto:#E8EEF5;--sbr-t2:#C9D6E4;--sbr-suave:#A6B8CC;--sbr-suave2:#8FA4BB;
+--sbr-borde:#28425F;--sbr-borde-c:#3B5B7E;--sbr-borde-s:#1D3452;--sbr-tinte:#1A3352;--sbr-cab:#0F2036;--sbr-chip:#1B3555;
+--sbr-pie:#0A1422;--sbr-pie-t:#8FB8E0;--sbr-prim:#0C73A3;--sbr-prim-h:#0A6291;--sbr-acento:#6CC3EE;--sbr-acento2:#7FB4E8;
+--sbr-err:#FF9A9A;--sbr-err-f:#3B1F26;--sbr-err-b:#7A3A44;--sbr-ok:#86D9A6;--sbr-ok-f:#12301F;
+--sbr-av:#FFD37A;--sbr-av-f:#33270C;--sbr-av-b:#6B5320;--sbr-az:#9CC7F2;--sbr-az-f:#14304F;
+--sbr-gris-t:#B9C6D6;--sbr-gris-f:#1F3047;--sbr-mor:#D1B3F0;--sbr-mor-f:#2D2142}}
+/* El logo de la Secretaría es para fondo claro: en oscuro va sobre una placa blanca */
+:root[data-tema='oscuro'] .sbr-hdr>img{background:var(--sbr-sup);border-radius:8px;padding:4px;box-sizing:content-box}
+@media (prefers-color-scheme:dark){:root:not([data-tema]) .sbr-hdr>img{background:var(--sbr-sup);border-radius:8px;padding:4px;box-sizing:content-box}}
+.sbr-cuenta-tema{border:0;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.sbr-cuenta-tema legend{padding:0;margin-bottom:6px;font-size:13px;color:var(--sbr-suave)}
+.sbr-cuenta-tema label{display:inline-flex;align-items:center;gap:4px;font-size:14px;cursor:pointer;color:var(--sbr-texto)}

@@ -61,19 +61,19 @@ function TarjetaRespuesta({ i, r, errores, cambiar, eliminar }: {
   const [errorImagen, setErrorImagen] = useState('')
   const selector = useSelectorImagen((img) => { setErrorImagen(''); cambiar({ imagen: img }) }, setErrorImagen)
   return (
-<div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', padding: '16px', border: '1px solid rgb(226, 223, 234)', borderRadius: '10px', background: 'rgb(252, 251, 254)', flexWrap: 'wrap' }}>
-<div style={{ width: '40px', height: '40px', borderRadius: '20px', background: 'rgb(36, 0, 138)', color: 'rgb(255, 255, 255)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', flex: '0 0 auto' }}><span className="sc-interp">{letra(i)}</span></div>
+<div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', padding: '16px', border: '1px solid var(--sbr-borde)', borderRadius: '10px', background: 'var(--sbr-cab)', flexWrap: 'wrap' }}>
+<div style={{ width: '40px', height: '40px', borderRadius: '20px', background: 'var(--sbr-prim)', color: 'rgb(255, 255, 255)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', flex: '0 0 auto' }}><span className="sc-interp">{letra(i)}</span></div>
 <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '0px' }}>
-<label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: '700', color: 'rgb(58, 54, 72)' }}>Texto de la respuesta <span className="sc-interp">{letra(i)}</span><textarea className="sbr-ta" placeholder="Escribe la respuesta (opcional si lleva imagen)" rows={2} maxLength={MAX_TEXTO_RESPUESTA} value={r.texto} onChange={(e) => cambiar({ texto: e.target.value })} /><MensajeError m={errorImagen ? [...(errores ?? []), errorImagen] : errores} /></label>
+<label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: '700', color: 'var(--sbr-t2)' }}>Texto de la respuesta <span className="sc-interp">{letra(i)}</span><textarea className="sbr-ta" placeholder="Escribe la respuesta (opcional si lleva imagen)" rows={2} maxLength={MAX_TEXTO_RESPUESTA} value={r.texto} onChange={(e) => cambiar({ texto: e.target.value })} /><MensajeError m={errorImagen ? [...(errores ?? []), errorImagen] : errores} /></label>
 {selector.input}
 {r.imagen
   ? <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-<div style={{ width: '120px', height: '80px', borderRadius: '8px', background: 'rgb(236, 233, 244)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(94, 90, 110)', fontSize: '12px', border: '1px solid rgb(220, 215, 232)', overflow: 'hidden' }}><img alt={`Imagen de la respuesta ${letra(i)}`} src={urlImagen(r.imagen)} style={{ maxWidth: '100%', maxHeight: '100%', display: 'block' }} /></div>
+<div style={{ width: '120px', height: '80px', borderRadius: '8px', background: 'var(--sbr-chip)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--sbr-suave)', fontSize: '12px', border: '1px solid var(--sbr-borde)', overflow: 'hidden' }}><img alt={`Imagen de la respuesta ${letra(i)}`} src={urlImagen(r.imagen)} style={{ maxWidth: '100%', maxHeight: '100%', display: 'block' }} /></div>
 <button className="sbr-btn sbr-btn-d" style={{ minHeight: '40px' }} type="button" onClick={() => cambiar({ imagen: null })}>Quitar imagen</button></div>
   : <div><button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button" onClick={selector.abrir}><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="18"><rect height="18" rx="2" width="18" x="3" y="3" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" /></svg>Agregar imagen</button></div>}
 </div>
 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end', flex: '0 0 auto' }}>
-<label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', fontWeight: '700', color: 'rgb(27, 107, 58)', minHeight: '44px', cursor: 'pointer' }}><input style={{ width: '20px', height: '20px', accentColor: 'rgb(27, 122, 67)' }} type="checkbox" checked={r.esCorrecta} onChange={(e) => cambiar({ esCorrecta: e.target.checked })} />Correcta</label>
+<label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', fontWeight: '700', color: 'var(--sbr-ok)', minHeight: '44px', cursor: 'pointer' }}><input style={{ width: '20px', height: '20px', accentColor: 'rgb(27, 122, 67)' }} type="checkbox" checked={r.esCorrecta} onChange={(e) => cambiar({ esCorrecta: e.target.checked })} />Correcta</label>
 <button aria-label={`Eliminar respuesta ${letra(i)}`} className="sbr-btn sbr-btn-d" style={{ minHeight: '40px' }} type="button" onClick={eliminar}>Eliminar</button></div>
 </div>
   )
@@ -261,29 +261,29 @@ export default function ReactivoFormulario() {
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}>
 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'rgb(94, 90, 110)' }}><Link to="/sbr">Inicio</Link> / <Link to="/sbr/reactivos">Reactivos</Link> / {edicion ? 'Editar' : 'Nuevo'}</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'rgb(36, 0, 138)' }}>{edicion ? `Editar reactivo ${claveOriginal ?? ''}` : 'Registrar reactivo'}</h2></div>
-<span className="sbr-chip" style={{ background: 'rgb(232, 234, 246)', color: 'rgb(43, 58, 143)', fontSize: '13px', padding: '6px 12px' }}>Estatus al guardar: Registrado</span></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/sbr">Inicio</Link> / <Link to="/sbr/reactivos">Reactivos</Link> / {edicion ? 'Editar' : 'Nuevo'}</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'var(--sbr-acento)' }}>{edicion ? `Editar reactivo ${claveOriginal ?? ''}` : 'Registrar reactivo'}</h2></div>
+<span className="sbr-chip" style={{ background: 'var(--sbr-az-f)', color: 'var(--sbr-az)', fontSize: '13px', padding: '6px 12px' }}>Estatus al guardar: Registrado</span></div>
 <form noValidate onSubmit={enviar}>
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'flex-start' }}>
 <div style={{ flex: '999 1 600px', minWidth: '0px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-<section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)' }}>1. Datos del reactivo</h3>
+<section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>1. Datos del reactivo</h3>
 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-<label className="sbr-fld">Clave del reactivo *<input type="text" maxLength={MAX_CLAVE} value={clave} onChange={(e) => setClave(e.target.value)} /><span style={{ fontWeight: '400', color: 'rgb(94, 90, 110)', fontSize: '12px' }}>Única en todo el banco.</span><MensajeError m={errores.clave} /></label>
+<label className="sbr-fld">Clave del reactivo *<input type="text" maxLength={MAX_CLAVE} value={clave} onChange={(e) => setClave(e.target.value)} /><span style={{ fontWeight: '400', color: 'var(--sbr-suave)', fontSize: '12px' }}>Única en todo el banco.</span><MensajeError m={errores.clave} /></label>
 <label className="sbr-fld">Área de conocimiento *<select value={areaId} onChange={(e) => setAreaId(e.target.value)}>{areas.map((a) => <option key={a.areaId} value={a.areaId}>{a.nombre}</option>)}</select><MensajeError m={errores.areaId} /></label>
 </div>
 <label className="sbr-fld">Descripción (enunciado) *<textarea rows={5} style={{ resize: 'vertical' }} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} /><MensajeError m={errores.descripcion} /></label>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}><span style={{ fontSize: '13px', fontWeight: '700', color: 'rgb(58, 54, 72)' }}>Imagen del reactivo (opcional · una por reactivo)</span>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}><span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--sbr-t2)' }}>Imagen del reactivo (opcional · una por reactivo)</span>
 {selectorReactivo.input}
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'stretch' }}>
-<div style={{ width: '220px', height: '150px', borderRadius: '10px', background: 'rgb(236, 233, 244)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgb(94, 90, 110)', fontSize: '13px', border: '1px solid rgb(220, 215, 232)', overflow: 'hidden' }}>{imagen ? <img alt="Vista previa de la imagen del reactivo" src={urlImagen(imagen)} style={{ maxWidth: '100%', maxHeight: '100%', display: 'block' }} /> : 'Sin imagen'}</div>
+<div style={{ width: '220px', height: '150px', borderRadius: '10px', background: 'var(--sbr-chip)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--sbr-suave)', fontSize: '13px', border: '1px solid var(--sbr-borde)', overflow: 'hidden' }}>{imagen ? <img alt="Vista previa de la imagen del reactivo" src={urlImagen(imagen)} style={{ maxWidth: '100%', maxHeight: '100%', display: 'block' }} /> : 'Sin imagen'}</div>
 <div style={{ flex: '1 1 240px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '10px' }}>{imagen && <span style={{ fontSize: '14px' }}><strong>{imagen.nombre ?? 'Imagen actual'}</strong> · {kb(imagen)} · {imagen.tipoMime}</span>}
 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}><button className="sbr-btn sbr-btn-s" style={{ minHeight: '40px' }} type="button" onClick={selectorReactivo.abrir}>{imagen ? 'Reemplazar' : 'Agregar imagen'}</button>{imagen && <button className="sbr-btn sbr-btn-d" style={{ minHeight: '40px' }} type="button" onClick={() => setImagen(null)}>Quitar imagen</button>}</div>
-<span style={{ fontSize: '12px', color: 'rgb(94, 90, 110)' }}>PNG, JPG o GIF · máximo 5 MB</span><MensajeError m={errores.imagen} /></div>
+<span style={{ fontSize: '12px', color: 'var(--sbr-suave)' }}>PNG, JPG o GIF · máximo 5 MB</span><MensajeError m={errores.imagen} /></div>
 </div>
 </div>
 </section>
 <section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)' }}>2. Respuestas</h3><span style={{ fontSize: '14px', color: 'rgb(94, 90, 110)' }}>Mínimo 2 respuestas y al menos 1 correcta. Cada una lleva texto, imagen o ambos.</span></div>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>2. Respuestas</h3><span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>Mínimo 2 respuestas y al menos 1 correcta. Cada una lleva texto, imagen o ambos.</span></div>
 <MensajeError m={errores.respuestas} />
 {respuestas.map((r, i) => (
   <TarjetaRespuesta key={r.llave} i={i} r={r} errores={errores[`respuestas[${i}]`]}
@@ -298,7 +298,7 @@ export default function ReactivoFormulario() {
 </section>
 </div>
 <aside style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-<section className="sbr-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}><h3 style={{ margin: '0px', fontSize: '16px', color: 'rgb(36, 0, 138)' }}>Validación</h3>
+<section className="sbr-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}><h3 style={{ margin: '0px', fontSize: '16px', color: 'var(--sbr-acento)' }}>Validación</h3>
 <ul style={{ margin: '0px', padding: '0px', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>
 <Regla ok={okClave}>{textoClave[estadoClave]}</Regla>
 <Regla ok={reglaRespuestas}>{`${respuestas.length} ${respuestas.length === 1 ? 'respuesta capturada' : 'respuestas capturadas'} (mínimo 2)`}</Regla>
@@ -306,11 +306,11 @@ export default function ReactivoFormulario() {
 <Regla ok={true}>Máximo una imagen por reactivo y por respuesta</Regla>
 </ul>
 </section>
-<section className="sbr-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px', background: 'rgb(243, 241, 248)' }}>
-<div style={{ display: 'flex', gap: '10px', alignItems: 'center', color: 'rgb(36, 0, 138)' }}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><rect height="10" rx="2" width="16" x="4" y="11" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg><strong style={{ fontSize: '15px' }}>Contenido cifrado</strong></div>
-<p style={{ margin: '0px', fontSize: '13px', lineHeight: '1.55', color: 'rgb(58, 54, 72)' }}>La descripción, el texto de las respuestas y las imágenes se cifran (AES-256-GCM) antes de guardarse. Clave, área y respuesta correcta se guardan como metadatos.</p></section>
+<section className="sbr-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px', background: 'var(--sbr-tinte)' }}>
+<div style={{ display: 'flex', gap: '10px', alignItems: 'center', color: 'var(--sbr-acento)' }}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><rect height="10" rx="2" width="16" x="4" y="11" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg><strong style={{ fontSize: '15px' }}>Contenido cifrado</strong></div>
+<p style={{ margin: '0px', fontSize: '13px', lineHeight: '1.55', color: 'var(--sbr-t2)' }}>La descripción, el texto de las respuestas y las imágenes se cifran (AES-256-GCM) antes de guardarse. Clave, área y respuesta correcta se guardan como metadatos.</p></section>
 {error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: ROJO }}>{error}</p>}
-{conflicto && <p style={{ margin: '0px', padding: '12px 14px', background: 'rgb(255, 241, 214)', color: 'rgb(138, 75, 0)', borderRadius: '8px', fontSize: '14px' }}>Otra persona modificó este reactivo mientras lo editabas. <a href="#" onClick={(e) => { e.preventDefault(); window.location.reload() }} style={{ fontWeight: '700' }}>Recargar</a></p>}
+{conflicto && <p style={{ margin: '0px', padding: '12px 14px', background: 'var(--sbr-av-f)', color: 'var(--sbr-av)', borderRadius: '8px', fontSize: '14px' }}>Otra persona modificó este reactivo mientras lo editabas. <a href="#" onClick={(e) => { e.preventDefault(); window.location.reload() }} style={{ fontWeight: '700' }}>Recargar</a></p>}
 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}><button className="sbr-btn sbr-btn-p" type="submit" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar reactivo'}</button>{sesion?.rol === 'ADMIN' && <Link className="sbr-btn sbr-btn-s" to="/sbr/asignaciones" onClick={guardarYEnviar}>Guardar y enviar a jueces</Link>}<Link className="sbr-btn sbr-btn-g" to="/sbr/reactivos">Cancelar</Link></div>
 </aside>
 </div>

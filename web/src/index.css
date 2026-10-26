@@ -29,10 +29,10 @@
   --suave: #5e5a6e;
   --borde: #e2dfea;
   --borde-fuerte: #c9c5d6;    /* campos de texto */
-  --primario: #24008a;
-  --primario-hover: #3a1ba6;
+  --primario: #004a8a;
+  --primario-hover: #0a5fa5;
   --primario-texto: #ffffff;
-  --enlace: #24008a;          /* texto de enlaces y detalles (en oscuro es más claro que el color de los botones) */
+  --enlace: #004a8a;          /* texto de enlaces y detalles (en oscuro es más claro que el color de los botones) */
   --acento: #3a4db8;          /* foco y detalles */
   --campo: #ffffff;           /* fondo de campos de texto */
   --error: #a01b1b;           /* error */
@@ -44,8 +44,8 @@
 
   /* Encabezado y pie de la Secretaría */
   --encabezado-fondo: #ffffff;
-  --encabezado-texto: #24008a;
-  --encabezado-fuerte: #24008a;
+  --encabezado-texto: #004a8a;
+  --encabezado-fuerte: #004a8a;
   --encabezado-icono: #3a4db8;
   --pie-fondo: #cfcbd9;
   --pie-texto: #552a8f;
@@ -56,9 +56,9 @@
   --logo-filtro: none;
 
   /* Estilo institucional */
-  --titulo: #24008a;
+  --titulo: #004a8a;
   --hoja: transparent;        /* el contenido va directo sobre el fondo; las tarjetas son blancas */
-  --nav-activo: #24008a;      /* subrayado de la opción activa */
+  --nav-activo: #004a8a;      /* subrayado de la opción activa */
   --tabla-cabecera: #faf9fc;
   --tabla-cebra: transparent;
   --tabla-hover: #fbfafe;

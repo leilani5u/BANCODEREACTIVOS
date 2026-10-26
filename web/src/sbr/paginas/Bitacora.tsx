@@ -84,7 +84,7 @@ export default function Bitacora() {
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}>
 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'rgb(94, 90, 110)' }}><Link to="/sbr">Inicio</Link> / Bitácora</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'rgb(36, 0, 138)' }}>Consulta de bitácora</h2><p style={{ margin: '0px', color: 'rgb(94, 90, 110)', fontSize: '15px' }}>Registro de solo inserción: una fila por campo modificado.</p></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/sbr">Inicio</Link> / Bitácora</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'var(--sbr-acento)' }}>Consulta de bitácora</h2><p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Registro de solo inserción: una fila por campo modificado.</p></div>
 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><button className="sbr-btn sbr-btn-g" type="button" onClick={alternarDescifrado}>{descifrar ? 'Ocultar contenido descifrado' : 'Mostrar contenido descifrado'}</button><button className="sbr-btn sbr-btn-s" type="button" disabled={exportando} onClick={() => exportar('csv')}>Exportar CSV</button><button className="sbr-btn sbr-btn-s" type="button" disabled={exportando} onClick={() => exportar('xlsx')}>Exportar Excel</button></div>
 </div>
 <section aria-label="Filtros" className="sbr-card" style={{ padding: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', alignItems: 'end' }}>
@@ -95,7 +95,7 @@ export default function Bitacora() {
 <label className="sbr-fld">Hasta<input type="date" value={borrador.hasta} onChange={campo('hasta')} /></label>
 <div style={{ display: 'flex', gap: '8px' }}><button className="sbr-btn sbr-btn-p" style={{ flex: '1 1 0%' }} type="button" onClick={filtrar}>Filtrar</button><button className="sbr-btn sbr-btn-g" type="button" onClick={limpiar}>Limpiar</button></div>
 </section>
-{error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: '#A01B1B' }}>{error}</p>}
+{error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-err)' }}>{error}</p>}
 <section className="sbr-card" style={{ overflow: 'hidden' }}>
 <div style={{ overflowX: 'auto' }}>
 <table className="sbr-tbl">
@@ -111,25 +111,25 @@ export default function Bitacora() {
   return (
 <tr key={b.bitacoraId}><td style={{ whiteSpace: 'nowrap' }}>{fechaHora(b.fechaHora, true)}</td><td>{usuario ? nombreUsuario(usuario) : b.usuario ?? '—'}</td><td><span className="sbr-chip" style={CHIP_ACCION[b.accion] ?? CHIP.gris}>{b.accion}</span></td><td>{b.entidad}</td><td>{b.reactivoClave ? <strong>{b.reactivoClave}</strong> : '—'}</td><td>{b.campo ?? '—'}</td>{descifrado
   ? <td style={{ lineHeight: '1.6' }}><span className="sbr-old">{b.valorAnteriorDescifrado ?? '—'}</span><br />→ <span className="sbr-new">{b.valorNuevoDescifrado ?? '—'}</span>
-<div style={{ fontSize: '12px', color: 'rgb(94, 90, 110)', marginTop: '4px', display: 'flex', gap: '6px', alignItems: 'center' }}><svg aria-hidden="true" fill="none" height="14" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="14"><rect height="10" rx="2" width="16" x="4" y="11" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>Descifrado para tu rol</div>
+<div style={{ fontSize: '12px', color: 'var(--sbr-suave)', marginTop: '4px', display: 'flex', gap: '6px', alignItems: 'center' }}><svg aria-hidden="true" fill="none" height="14" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="14"><rect height="10" rx="2" width="16" x="4" y="11" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>Descifrado para tu rol</div>
 </td>
   : ant.tipo !== 'texto' || nuevo.tipo !== 'texto'
     ? <td><span className="sbr-mono" title={b.valorAnterior ?? undefined}>{ant.texto}</span> → <span className="sbr-mono" title={b.valorNuevo ?? undefined}>{nuevo.texto}</span>
-<div style={{ fontSize: '12px', color: 'rgb(94, 90, 110)', marginTop: '4px' }}>{ant.tipo === 'huella' || nuevo.tipo === 'huella' ? (b.campo?.includes('Imagen') ? 'Imagen reemplazada (solo se registra la huella)' : 'Solo se registra la huella') : descifrar ? (b.estadoDescifrado ?? 'Cifrado') : 'Contenido cifrado'}</div>
+<div style={{ fontSize: '12px', color: 'var(--sbr-suave)', marginTop: '4px' }}>{ant.tipo === 'huella' || nuevo.tipo === 'huella' ? (b.campo?.includes('Imagen') ? 'Imagen reemplazada (solo se registra la huella)' : 'Solo se registra la huella') : descifrar ? (b.estadoDescifrado ?? 'Cifrado') : 'Contenido cifrado'}</div>
 </td>
     : <td><span className="sbr-old">{ant.texto}</span> → <span className="sbr-new">{nuevo.texto}</span></td>}<td className="sbr-mono">{b.equipo ?? '—'}</td></tr>
   )
 })}
-{datos && datos.items.length === 0 && <tr><td colSpan={8} style={{ color: 'rgb(94, 90, 110)' }}>No hay registros con esos filtros.</td></tr>}
+{datos && datos.items.length === 0 && <tr><td colSpan={8} style={{ color: 'var(--sbr-suave)' }}>No hay registros con esos filtros.</td></tr>}
 </tbody>
 </table>
 </div>
 {datos && datos.total > 0 && (
-<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '14px 16px' }}><span style={{ fontSize: '14px', color: 'rgb(94, 90, 110)' }}>Mostrando {num(desde)}–{num(hasta)} de {num(datos.total)} registros</span>
+<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '14px 16px' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>Mostrando {num(desde)}–{num(hasta)} de {num(datos.total)} registros</span>
 <nav aria-label="Paginación" style={{ display: 'flex', gap: '6px' }}><a aria-label="Página anterior" className="sbr-pg" href="#" onClick={irA(pagina - 1)}>‹</a>{paginasVisibles(pagina, totalPaginas).map((p, i) => p === null
   ? <span key={`salto-${i}`} className="sbr-pg" style={{ border: '0px', background: 'transparent' }}>…</span>
   : p === pagina
-    ? <a key={p} aria-current="page" className="sbr-pg" href="#" onClick={irA(p)} style={{ background: 'rgb(36, 0, 138)', color: 'rgb(255, 255, 255)', borderColor: 'rgb(36, 0, 138)' }}>{p}</a>
+    ? <a key={p} aria-current="page" className="sbr-pg" href="#" onClick={irA(p)} style={{ background: 'var(--sbr-prim)', color: 'rgb(255, 255, 255)', borderColor: 'var(--sbr-prim)' }}>{p}</a>
     : <a key={p} className="sbr-pg" href="#" onClick={irA(p)}>{p}</a>)}<a aria-label="Página siguiente" className="sbr-pg" href="#" onClick={irA(pagina + 1)}>›</a></nav>
 </div>
 )}

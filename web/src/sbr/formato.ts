@@ -22,12 +22,12 @@ export function hoyIso() {
 
 /** Colores de las etiquetas de estatus del diseño (HANDOFF §4). */
 export const CHIP = {
-  azul: { background: 'rgb(232, 234, 246)', color: 'rgb(43, 58, 143)' },      // Registrado / Asignado
-  ambar: { background: 'rgb(255, 241, 214)', color: 'rgb(138, 75, 0)' },      // En evaluación / fecha próxima
-  verde: { background: 'rgb(221, 243, 228)', color: 'rgb(27, 107, 58)' },     // Evaluado / Concluido
-  gris: { background: 'rgb(236, 235, 239)', color: 'rgb(69, 66, 79)' },       // Inactivo / Borrador
-  rojo: { background: 'rgb(253, 231, 231)', color: 'rgb(160, 27, 27)' },      // Cancelado / Vencido
-  morado: { background: 'rgb(241, 230, 250)', color: 'rgb(91, 31, 134)' },    // Utilizado
+  azul: { background: 'var(--sbr-az-f)', color: 'var(--sbr-az)' },      // Registrado / Asignado
+  ambar: { background: 'var(--sbr-av-f)', color: 'var(--sbr-av)' },      // En evaluación / fecha próxima
+  verde: { background: 'var(--sbr-ok-f)', color: 'var(--sbr-ok)' },     // Evaluado / Concluido
+  gris: { background: 'var(--sbr-gris-f)', color: 'var(--sbr-gris-t)' },       // Inactivo / Borrador
+  rojo: { background: 'var(--sbr-err-f)', color: 'var(--sbr-err)' },      // Cancelado / Vencido
+  morado: { background: 'var(--sbr-mor-f)', color: 'var(--sbr-mor)' },    // Utilizado
 } as const
 
 /** Etiqueta de estatus del reactivo. */

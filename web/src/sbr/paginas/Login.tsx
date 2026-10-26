@@ -91,32 +91,32 @@ export default function Login() {
       <title>{cambiando ? 'Cambiar contraseña · Banco de Reactivos' : 'Inicio de sesión · Banco de Reactivos'}</title>
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '64px 16px' }}>
-<div style={{ width: '100%', maxWidth: '1040px', display: 'flex', flexWrap: 'wrap', background: 'rgb(255, 255, 255)', border: '1px solid rgb(226, 223, 234)', borderRadius: '14px', overflow: 'hidden', boxShadow: 'rgba(36, 0, 138, 0.08) 0px 10px 30px' }}>
-<section style={{ flex: '1 1 420px', background: '#1ea1db', color: 'rgb(255, 255, 255)', padding: '48px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: '20px', boxSizing: 'border-box' }}><img alt="Banco de Reactivos · Guanajuato" src="/img/logo-banco-reactivos.png" style={{ width: '178px', height: '178px', display: 'block' }} /><p style={{ margin: '0px', fontSize: '13px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgb(207, 203, 217)', fontWeight: '700' }}>SEG · Dirección de Ingeniería de Software</p><h2 style={{ margin: '0px', fontSize: '36px', lineHeight: '1.15' }}>Sistema de Banco de Reactivos</h2></section>
+<div style={{ width: '100%', maxWidth: '1040px', display: 'flex', flexWrap: 'wrap', background: 'var(--sbr-sup)', border: '1px solid var(--sbr-borde)', borderRadius: '14px', overflow: 'hidden', boxShadow: 'rgba(0, 74, 138, 0.08) 0px 10px 30px' }}>
+<section style={{ flex: '1 1 420px', background: '#004a8a', color: 'rgb(255, 255, 255)', padding: '48px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: '20px', boxSizing: 'border-box' }}><img alt="Banco de Reactivos · Guanajuato" src="/img/logo-banco-reactivos.png" style={{ width: '178px', height: '178px', display: 'block' }} /><p style={{ margin: '0px', fontSize: '13px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgb(207, 203, 217)', fontWeight: '700' }}>SEG · Dirección de Ingeniería de Software</p><h2 style={{ margin: '0px', fontSize: '36px', lineHeight: '1.15' }}>Sistema de Banco de Reactivos</h2></section>
 {cambiando ? (
 <section style={{ flex: '1 1 420px', padding: '48px', display: 'flex', flexDirection: 'column', gap: '22px', boxSizing: 'border-box' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><h2 style={{ margin: '0px', fontSize: '26px', color: 'rgb(36, 0, 138)' }}>Cambiar contraseña</h2><p style={{ margin: '0px', color: 'rgb(94, 90, 110)', fontSize: '15px' }}>Tu contraseña es temporal, {sesion!.nombreUsuario}. Elige una nueva para continuar.</p></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><h2 style={{ margin: '0px', fontSize: '26px', color: 'var(--sbr-acento)' }}>Cambiar contraseña</h2><p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Tu contraseña es temporal, {sesion!.nombreUsuario}. Elige una nueva para continuar.</p></div>
 <form noValidate onSubmit={cambiar} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
 <label className="sbr-fld">Contraseña temporal<input autoComplete="current-password" name="actual" type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
 <label className="sbr-fld">Nueva contraseña<input autoComplete="new-password" name="nueva" type="password" value={nueva} onChange={(e) => setNueva(e.target.value)} /></label>
 <label className="sbr-fld">Confirmar nueva contraseña<input autoComplete="new-password" name="confirmacion" type="password" value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} /></label>
 {error && <MensajeError m={error} />}
 <button className="sbr-btn sbr-btn-p" type="submit" disabled={enviando} style={{ width: '100%', minHeight: '48px', fontSize: '16px' }}>{enviando ? 'Guardando…' : 'Cambiar contraseña'}</button></form>
-<p style={{ margin: '0px', padding: '12px 14px', background: 'rgb(243, 241, 248)', borderRadius: '8px', fontSize: '13px', color: 'rgb(94, 90, 110)', lineHeight: '1.5' }}>¿No eres tú? <a href="#" onClick={(e) => { e.preventDefault(); cerrarSesion() }}>Cerrar sesión</a></p></section>
+<p style={{ margin: '0px', padding: '12px 14px', background: 'var(--sbr-tinte)', borderRadius: '8px', fontSize: '13px', color: 'var(--sbr-suave)', lineHeight: '1.5' }}>¿No eres tú? <a href="#" onClick={(e) => { e.preventDefault(); cerrarSesion() }}>Cerrar sesión</a></p></section>
 ) : (
 <section style={{ flex: '1 1 420px', padding: '48px', display: 'flex', flexDirection: 'column', gap: '22px', boxSizing: 'border-box' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><h2 style={{ margin: '0px', fontSize: '26px', color: 'rgb(36, 0, 138)' }}>Iniciar sesión</h2><p style={{ margin: '0px', color: 'rgb(94, 90, 110)', fontSize: '15px' }}>Ingresa con tu cuenta institucional.</p></div>
-{sesionExpirada && <p role="status" style={{ margin: '0px', padding: '12px 14px', background: 'rgb(255, 241, 214)', borderRadius: '8px', fontSize: '14px', color: 'rgb(138, 75, 0)', lineHeight: '1.5' }}>Tu sesión expiró o se cerró. Inicia sesión de nuevo para continuar.</p>}
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><h2 style={{ margin: '0px', fontSize: '26px', color: 'var(--sbr-acento)' }}>Iniciar sesión</h2><p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Ingresa con tu cuenta institucional.</p></div>
+{sesionExpirada && <p role="status" style={{ margin: '0px', padding: '12px 14px', background: 'var(--sbr-av-f)', borderRadius: '8px', fontSize: '14px', color: 'var(--sbr-av)', lineHeight: '1.5' }}>Tu sesión expiró o se cerró. Inicia sesión de nuevo para continuar.</p>}
 <form noValidate onSubmit={entrar} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
 <label className="sbr-fld">Usuario<input autoComplete="username" name="usuario" placeholder="nombre.usuario" type="text" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus={!usuario} /></label>
 <label className="sbr-fld">Contraseña<input autoComplete="current-password" name="password" placeholder="••••••••" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus={!!usuario} /></label>
 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', fontSize: '14px' }}>
-<label style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'rgb(58, 54, 72)' }}><input style={{ width: '18px', height: '18px' }} type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />Recordar usuario</label>
+<label style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--sbr-t2)' }}><input style={{ width: '18px', height: '18px' }} type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />Recordar usuario</label>
 <a href="#" onClick={olvido} aria-expanded={ayuda}>¿Olvidaste tu contraseña?</a></div>
-{ayuda && <p role="note" style={{ margin: '0px', fontSize: '14px', color: 'rgb(58, 54, 72)', lineHeight: '1.5' }}>Pide al administrador del sistema que restablezca tu contraseña. Recibirás una temporal y la cambiarás al entrar.</p>}
+{ayuda && <p role="note" style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-t2)', lineHeight: '1.5' }}>Pide al administrador del sistema que restablezca tu contraseña. Recibirás una temporal y la cambiarás al entrar.</p>}
 {error && <MensajeError m={error} />}
 <button className="sbr-btn sbr-btn-p" type="submit" disabled={enviando} style={{ width: '100%', minHeight: '48px', fontSize: '16px' }}>{enviando ? 'Ingresando…' : 'Ingresar'}</button></form>
-<p style={{ margin: '0px', padding: '12px 14px', background: 'rgb(243, 241, 248)', borderRadius: '8px', fontSize: '13px', color: 'rgb(94, 90, 110)', lineHeight: '1.5' }}>La cuenta se bloquea temporalmente tras varios intentos fallidos. La sesión expira por inactividad.</p></section>
+<p style={{ margin: '0px', padding: '12px 14px', background: 'var(--sbr-tinte)', borderRadius: '8px', fontSize: '13px', color: 'var(--sbr-suave)', lineHeight: '1.5' }}>La cuenta se bloquea temporalmente tras varios intentos fallidos. La sesión expira por inactividad.</p></section>
 )}
 </div>
 </main>

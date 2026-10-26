@@ -200,59 +200,59 @@ export default function Asignaciones() {
       <title>Enviar a jueces · Banco de Reactivos</title>
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'rgb(94, 90, 110)' }}><Link to="/sbr">Inicio</Link> / Asignaciones</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'rgb(36, 0, 138)' }}>Enviar reactivos a jueces</h2></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/sbr">Inicio</Link> / Asignaciones</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'var(--sbr-acento)' }}>Enviar reactivos a jueces</h2></div>
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'flex-start' }}>
 <div style={{ flex: '999 1 600px', minWidth: '0px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
 <section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)' }}>1. Reactivos a enviar</h3><Link to="/sbr/reactivos" state={{ reactivos: seleccion }} style={{ fontSize: '14px', fontWeight: '700' }}>Agregar desde el listado</Link></div>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>1. Reactivos a enviar</h3><Link to="/sbr/reactivos" state={{ reactivos: seleccion }} style={{ fontSize: '14px', fontWeight: '700' }}>Agregar desde el listado</Link></div>
 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
 {seleccion.map(([id, clave]) => {
   const r = resumenes.get(id)
   return (
-<div key={id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', border: '1px solid rgb(226, 223, 234)', borderRadius: '10px', flexWrap: 'wrap' }}><strong style={{ minWidth: '90px' }}>{clave}</strong><span style={{ color: 'rgb(94, 90, 110)', fontSize: '14px', flex: '1 1 0%' }}>{r ? `${r.area} · ${plural(r.numRespuestas, 'respuesta', 'respuestas')} · ${plural(r.numCorrectas, 'correcta', 'correctas')}` : 'Cargando…'}</span>{r && <span className="sbr-chip" style={CHIP_ESTATUS[r.estatusId]}>{r.estatus} · ciclo {r.cicloActual}</span>}<button aria-label={`Quitar ${clave}`} className="sbr-btn sbr-btn-d" style={{ minHeight: '40px' }} type="button" onClick={() => setSeleccion((s) => s.filter(([x]) => x !== id))}>Quitar</button></div>
+<div key={id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', border: '1px solid var(--sbr-borde)', borderRadius: '10px', flexWrap: 'wrap' }}><strong style={{ minWidth: '90px' }}>{clave}</strong><span style={{ color: 'var(--sbr-suave)', fontSize: '14px', flex: '1 1 0%' }}>{r ? `${r.area} · ${plural(r.numRespuestas, 'respuesta', 'respuestas')} · ${plural(r.numCorrectas, 'correcta', 'correctas')}` : 'Cargando…'}</span>{r && <span className="sbr-chip" style={CHIP_ESTATUS[r.estatusId]}>{r.estatus} · ciclo {r.cicloActual}</span>}<button aria-label={`Quitar ${clave}`} className="sbr-btn sbr-btn-d" style={{ minHeight: '40px' }} type="button" onClick={() => setSeleccion((s) => s.filter(([x]) => x !== id))}>Quitar</button></div>
   )
 })}
-{seleccion.length === 0 && <span style={{ color: 'rgb(94, 90, 110)', fontSize: '14px' }}>No hay reactivos seleccionados. Elígelos en el listado de reactivos.</span>}
+{seleccion.length === 0 && <span style={{ color: 'var(--sbr-suave)', fontSize: '14px' }}>No hay reactivos seleccionados. Elígelos en el listado de reactivos.</span>}
 <MensajeError m={errores.reactivoIds} />
 </div>
 </section>
 <section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)' }}>2. Jueces evaluadores</h3>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>2. Jueces evaluadores</h3>
 <label className="sbr-fld" style={{ flex: '0 1 280px' }}><span style={{ position: 'absolute', left: '-9999px' }}>Buscar juez</span><input placeholder="Buscar juez por nombre" type="search" value={buscarJuez} onChange={(e) => setBuscarJuez(e.target.value)} /></label>
 </div>
 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '10px' }}>
 {juecesVisibles.map((j) => {
   const completo = tieneTodos(j.usuarioId)
   return (
-<label key={j.usuarioId} className="sbr-judge" title={completo ? 'Ya tiene asignados todos los reactivos elegidos en este ciclo' : undefined}><input style={{ width: '20px', height: '20px', accentColor: 'rgb(36, 0, 138)' }} type="checkbox" checked={juecesSel.has(j.usuarioId) && !completo} disabled={completo} onChange={() => alternarJuez(j.usuarioId)} />
-<div style={{ width: '40px', height: '40px', borderRadius: '20px', background: 'rgb(236, 233, 244)', color: 'rgb(36, 0, 138)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', fontSize: '14px', flex: '0 0 auto' }}><span className="sc-interp">{iniciales(j)}</span></div>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0px' }}><strong style={{ fontSize: '15px' }}><span className="sc-interp">{nombreJuez(j)}</span></strong><span style={{ fontSize: '13px', color: 'rgb(94, 90, 110)' }}><span className="sc-interp">{completo ? 'Ya los tiene asignados' : j.nombreUsuario}</span> · <span className="sc-interp">{pendientes.get(j.usuarioId) ?? 0}</span> pendientes</span></div>
+<label key={j.usuarioId} className="sbr-judge" title={completo ? 'Ya tiene asignados todos los reactivos elegidos en este ciclo' : undefined}><input style={{ width: '20px', height: '20px', accentColor: '#004a8a' }} type="checkbox" checked={juecesSel.has(j.usuarioId) && !completo} disabled={completo} onChange={() => alternarJuez(j.usuarioId)} />
+<div style={{ width: '40px', height: '40px', borderRadius: '20px', background: 'var(--sbr-chip)', color: 'var(--sbr-acento)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', fontSize: '14px', flex: '0 0 auto' }}><span className="sc-interp">{iniciales(j)}</span></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0px' }}><strong style={{ fontSize: '15px' }}><span className="sc-interp">{nombreJuez(j)}</span></strong><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}><span className="sc-interp">{completo ? 'Ya los tiene asignados' : j.nombreUsuario}</span> · <span className="sc-interp">{pendientes.get(j.usuarioId) ?? 0}</span> pendientes</span></div>
 </label>
   )
 })}
 </div>
-{jueces.length > 0 && juecesVisibles.length === 0 && <span style={{ color: 'rgb(94, 90, 110)', fontSize: '14px' }}>Ningún juez coincide con la búsqueda.</span>}
+{jueces.length > 0 && juecesVisibles.length === 0 && <span style={{ color: 'var(--sbr-suave)', fontSize: '14px' }}>Ningún juez coincide con la búsqueda.</span>}
 <MensajeError m={errores.juezIds} />
 </section>
-<section className="sbr-card" style={{ padding: '24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', alignItems: 'end' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)', gridColumn: '1 / -1' }}>3. Fecha límite</h3>
+<section className="sbr-card" style={{ padding: '24px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', alignItems: 'end' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)', gridColumn: '1 / -1' }}>3. Fecha límite</h3>
 <label className="sbr-fld">Fecha compromiso (opcional)<input type="date" min={hoyIso()} value={fechaLimite} onChange={(e) => setFechaLimite(e.target.value)} /><MensajeError m={errores.fechaLimite} /></label>
 <label className="sbr-fld">Indicaciones para el juez (opcional)<input placeholder="Ej. revisar redacción del enunciado" type="text" maxLength={MAX_INDICACIONES} value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} /><MensajeError m={errores.indicaciones} /></label>
 </section>
 </div>
 <aside style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-<section className="sbr-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}><h3 style={{ margin: '0px', fontSize: '16px', color: 'rgb(36, 0, 138)' }}>Resumen</h3>
+<section className="sbr-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}><h3 style={{ margin: '0px', fontSize: '16px', color: 'var(--sbr-acento)' }}>Resumen</h3>
 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px' }}><span>Reactivos</span><strong>{seleccion.length}</strong></div>
 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px' }}><span>Jueces</span><strong><span className="sc-interp">{juecesEfectivos.length}</span></strong></div>
-<div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px', paddingTop: '12px', borderTop: '1px solid rgb(226, 223, 234)' }}><span>Asignaciones a crear</span><strong style={{ fontSize: '22px', color: 'rgb(36, 0, 138)' }}><span className="sc-interp">{asignacionesNuevas}</span></strong></div>
-<p style={{ margin: '0px', fontSize: '13px', color: 'rgb(94, 90, 110)', lineHeight: '1.5' }}>Los reactivos pasarán a <strong>En evaluación</strong>. Un juez solo puede tener una asignación por reactivo en cada ciclo.</p></section>
+<div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px', paddingTop: '12px', borderTop: '1px solid var(--sbr-borde)' }}><span>Asignaciones a crear</span><strong style={{ fontSize: '22px', color: 'var(--sbr-acento)' }}><span className="sc-interp">{asignacionesNuevas}</span></strong></div>
+<p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)', lineHeight: '1.5' }}>Los reactivos pasarán a <strong>En evaluación</strong>. Un juez solo puede tener una asignación por reactivo en cada ciclo.</p></section>
 {error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: ROJO }}>{error}</p>}
 {resultado && (
-<div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px' }}><span style={{ color: 'rgb(27, 107, 58)', fontWeight: '700' }}>{plural(resultado.exitosas, 'asignación creada', 'asignaciones creadas')}</span>{resultado.resultados.filter((x) => !x.exito).map((x) => <span key={`${x.reactivoId}-${x.juezId}`} style={{ color: ROJO }}>{claveDe(x.reactivoId)} → {juezDe(x.juezId)}: {x.error}</span>)}</div>
+<div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px' }}><span style={{ color: 'var(--sbr-ok)', fontWeight: '700' }}>{plural(resultado.exitosas, 'asignación creada', 'asignaciones creadas')}</span>{resultado.resultados.filter((x) => !x.exito).map((x) => <span key={`${x.reactivoId}-${x.juezId}`} style={{ color: ROJO }}>{claveDe(x.reactivoId)} → {juezDe(x.juezId)}: {x.error}</span>)}</div>
 )}
 <button className="sbr-btn sbr-btn-p" type="button" disabled={enviando} onClick={confirmar}>{enviando ? 'Enviando…' : 'Confirmar envío'}</button><Link className="sbr-btn sbr-btn-g" to="/sbr/reactivos">Cancelar</Link></aside>
 </div>
 <section className="sbr-card" style={{ overflow: 'hidden' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '18px 20px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'rgb(36, 0, 138)' }}>Seguimiento de asignaciones</h3>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '18px 20px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>Seguimiento de asignaciones</h3>
 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
 <label className="sbr-fld" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}>Estatus<select style={{ width: 'auto' }} value={estatusId} onChange={(e) => { setPagina(1); setEstatusId(e.target.value) }}><option value="">Todos</option>{estatusAsignacion.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
 </div>
@@ -272,15 +272,15 @@ export default function Asignaciones() {
   ? <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{reasignando === a.asignacionId
       ? <><label className="sbr-fld" style={{ display: 'inline-flex', verticalAlign: 'middle', marginRight: '8px' }}><span style={{ position: 'absolute', left: '-9999px' }}>Nuevo juez para {a.clave}</span><select style={{ width: 'auto', minHeight: '40px', padding: '6px 10px' }} value={nuevoJuez} onChange={(e) => setNuevoJuez(e.target.value)}><option value="">Elige un juez</option>{jueces.filter((j) => j.usuarioId !== a.juezUsuarioId).map((j) => <option key={j.usuarioId} value={j.usuarioId}>{nombreJuez(j)}</option>)}</select></label><button className="sbr-btn sbr-btn-s" style={{ minHeight: '40px' }} type="button" disabled={!nuevoJuez} onClick={() => reasignar(a)}>Reasignar</button><button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button" onClick={() => setReasignando(null)}>Cerrar</button></>
       : <><button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button" onClick={() => { setNuevoJuez(''); setReasignando(a.asignacionId) }}>Reasignar</button><button className="sbr-btn sbr-btn-d" style={{ minHeight: '40px' }} type="button" onClick={() => cancelar(a)}>Cancelar</button></>}</td>
-  : <td style={{ textAlign: 'right', color: 'rgb(94, 90, 110)', fontSize: '13px' }}>{a.estatusAsignacionId === 3 && a.fechaConclusion ? `Concluida ${fecha(a.fechaConclusion)}` : a.estatusAsignacionId === 4 ? 'Cancelada' : ''}</td>}</tr>
+  : <td style={{ textAlign: 'right', color: 'var(--sbr-suave)', fontSize: '13px' }}>{a.estatusAsignacionId === 3 && a.fechaConclusion ? `Concluida ${fecha(a.fechaConclusion)}` : a.estatusAsignacionId === 4 ? 'Cancelada' : ''}</td>}</tr>
   )
 })}
-{datos && datos.items.length === 0 && <tr><td colSpan={7} style={{ color: 'rgb(94, 90, 110)' }}>No hay asignaciones con ese estatus.</td></tr>}
+{datos && datos.items.length === 0 && <tr><td colSpan={7} style={{ color: 'var(--sbr-suave)' }}>No hay asignaciones con ese estatus.</td></tr>}
 </tbody>
 </table>
 </div>
 {datos && datos.total > TAMANO && (
-<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '14px 16px' }}><span style={{ fontSize: '14px', color: 'rgb(94, 90, 110)' }}>Mostrando {num(desde)}–{num(hasta)} de {num(datos.total)}</span>
+<div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '14px 16px' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>Mostrando {num(desde)}–{num(hasta)} de {num(datos.total)}</span>
 <div style={{ display: 'flex', gap: '6px' }}><button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>‹ Anterior</button><button className="sbr-btn sbr-btn-g" style={{ minHeight: '40px' }} type="button" disabled={pagina >= totalPaginas} onClick={() => setPagina(pagina + 1)}>Siguiente ›</button></div>
 </div>
 )}
