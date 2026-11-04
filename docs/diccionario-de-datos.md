@@ -2,11 +2,11 @@
 
 Versión 2.0 (corresponde a `database/002_tablas.sql`, EDT octubre/2026 y Diagrama ER). Reemplaza al diccionario v1.1, que describía el contenido en claro, guardaba el nombre de los archivos de imagen y no incluía el rol DISEÑADOR.
 
-PK = llave primaria · FK = llave foránea · UQ = única. Esquema `bdr`. **La base de datos nunca recibe contenido en claro de descripciones, textos ni imágenes (RN-15).**
+PK = llave primaria · FK = llave foránea · UQ = única. Esquema `dbo`. **La base de datos nunca recibe contenido en claro de descripciones, textos ni imágenes (RN-15).**
 
 ## Seguridad
 
-### bdr.Rol
+### dbo.Rol
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | RolId | int IDENTITY | NO | PK |
@@ -16,7 +16,7 @@ PK = llave primaria · FK = llave foránea · UQ = única. Esquema `bdr`. **La b
 | Activo | bit | NO | Default 1 |
 | FechaCreacion | datetime2(0) | NO | Default SYSDATETIME() |
 
-### bdr.Usuario
+### dbo.Usuario
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | UsuarioId | int IDENTITY | NO | PK |
@@ -44,7 +44,7 @@ PK = llave primaria · FK = llave foránea · UQ = única. Esquema `bdr`. **La b
 | **CatGradoDificultad** | GradoDificultadId tinyint PK; Valor tinyint UQ; Nombre nvarchar(60) | 1 Muy fácil … 5 Muy difícil |
 | **CatEstatusExamen** | EstatusExamenId tinyint PK; Clave UQ; Nombre | 1 Borrador, 2 Programado, 3 Aplicado, 4 Cancelado |
 
-### bdr.CatLlaveCifrado
+### dbo.CatLlaveCifrado
 Metadatos de las llaves maestras (KEK). El material de la llave vive en Azure Key Vault, nunca aquí.
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
@@ -55,7 +55,7 @@ Metadatos de las llaves maestras (KEK). El material de la llave vive en Azure Ke
 | FechaCreacion | datetime2(0) | NO | |
 | FechaRetiro | datetime2(0) | SÍ | Rotación (RF-26) |
 
-### bdr.Parametro
+### dbo.Parametro
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | Clave | varchar(60) | NO | PK |
@@ -66,7 +66,7 @@ Parámetro vigente: `EXAMEN_CANCELAR_APLICADO` (default **0**: no se cancelan ev
 
 ## Reactivos y respuestas (contenido cifrado)
 
-### bdr.Reactivo
+### dbo.Reactivo
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | ReactivoId | int IDENTITY | NO | PK |
@@ -86,7 +86,7 @@ Parámetro vigente: `EXAMEN_CANCELAR_APLICADO` (default **0**: no se cancelan ev
 | FechaCreacion | datetime2(0) | NO | |
 | RowVer | rowversion | NO | Concurrencia optimista |
 
-### bdr.ReactivoRespuesta
+### dbo.ReactivoRespuesta
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | RespuestaId | int IDENTITY | NO | PK |
@@ -106,7 +106,7 @@ Restricción RN-16 / CA-13: debe existir texto, imagen o ambos (CK_Respuesta_Tex
 
 ## Asignación y evaluación del juez
 
-### bdr.ReactivoAsignacion
+### dbo.ReactivoAsignacion
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | AsignacionId | int IDENTITY | NO | PK |
@@ -120,7 +120,7 @@ Restricción RN-16 / CA-13: debe existir texto, imagen o ambos (CK_Respuesta_Tex
 | FechaConclusion | datetime2(0) | SÍ | Obligatoria si el estatus es 3 |
 | Indicaciones | nvarchar(500) | SÍ | Indicaciones del administrador para el juez; en claro (script 015) |
 
-### bdr.ReactivoEvaluacion
+### dbo.ReactivoEvaluacion
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | EvaluacionId | int IDENTITY | NO | PK |
@@ -133,7 +133,7 @@ Restricción RN-16 / CA-13: debe existir texto, imagen o ambos (CK_Respuesta_Tex
 
 ## Evaluaciones (exámenes)
 
-### bdr.Examen
+### dbo.Examen
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | ExamenId | int IDENTITY | NO | PK |
@@ -146,7 +146,7 @@ Restricción RN-16 / CA-13: debe existir texto, imagen o ambos (CK_Respuesta_Tex
 | FechaCreacion | datetime2(0) | NO | |
 | FechaCancelacion | datetime2(0) | SÍ | |
 
-### bdr.ExamenReactivo
+### dbo.ExamenReactivo
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | ExamenReactivoId | int IDENTITY | NO | PK |
@@ -158,7 +158,7 @@ Restricción RN-16 / CA-13: debe existir texto, imagen o ambos (CK_Respuesta_Tex
 
 ## Auditoría
 
-### bdr.Bitacora
+### dbo.Bitacora
 Solo inserción (`trg_Bitacora_Inmutable` rechaza UPDATE y DELETE; además el rol de la aplicación tiene DENY). Una fila por campo modificado.
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|

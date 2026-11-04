@@ -4,10 +4,10 @@
    Objetivo : EDT 4.8 - "cuenta de la aplicacion con permisos minimos (sin
               UPDATE/DELETE sobre Bitacora)". La API NO debe conectarse como
               sa, dbo ni db_owner: debe usar una cuenta miembro de este rol.
-   Permisos : SELECT, INSERT, UPDATE y EXECUTE sobre el esquema bdr; DELETE
-              solo sobre bdr.ReactivoRespuesta (la unica tabla de la que la
+   Permisos : SELECT, INSERT, UPDATE y EXECUTE sobre el esquema dbo; DELETE
+              solo sobre dbo.ReactivoRespuesta (la unica tabla de la que la
               API borra filas: al editar un reactivo con menos respuestas).
-              Sobre bdr.Bitacora se NIEGA UPDATE y DELETE (INSERT y SELECT
+              Sobre dbo.Bitacora se NIEGA UPDATE y DELETE (INSERT y SELECT
               quedan: la aplicacion registra los descifrados y exportaciones).
               Sin permisos de DDL: no puede crear, alterar ni borrar objetos.
    Idempotente. Ejecutar con un usuario administrador de la base.
@@ -21,9 +21,9 @@ IF DATABASE_PRINCIPAL_ID(N'sbr_aplicacion') IS NULL
     CREATE ROLE sbr_aplicacion AUTHORIZATION dbo;
 GO
 
-GRANT SELECT, INSERT, UPDATE, EXECUTE ON SCHEMA::bdr TO sbr_aplicacion;
-GRANT DELETE ON bdr.ReactivoRespuesta TO sbr_aplicacion;
-DENY UPDATE, DELETE ON bdr.Bitacora TO sbr_aplicacion;     -- un DENY prevalece sobre el GRANT del esquema
+GRANT SELECT, INSERT, UPDATE, EXECUTE ON SCHEMA::dbo TO sbr_aplicacion;
+GRANT DELETE ON dbo.ReactivoRespuesta TO sbr_aplicacion;
+DENY UPDATE, DELETE ON dbo.Bitacora TO sbr_aplicacion;     -- un DENY prevalece sobre el GRANT del esquema
 GO
 
 /* ---------------------------------------------------------------------

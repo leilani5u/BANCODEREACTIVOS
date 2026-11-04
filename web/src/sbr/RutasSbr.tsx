@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import MarcoSbr, { MarcoConSesion } from './MarcoSbr'
 import Asignaciones from './paginas/Asignaciones'
 import Bitacora from './paginas/Bitacora'
+import { Mantenimiento, NoEncontrado } from './paginas/Estado'
 import Inicio from './paginas/Inicio'
 import JuezBandeja from './paginas/JuezBandeja'
 import JuezEvaluar from './paginas/JuezEvaluar'
@@ -40,6 +41,9 @@ export default function RutasSbr() {
       {/* Aún con datos de ejemplo */}
       <Route element={<MarcoSbr />}>
         <Route path="login" element={<Login />} />
+        {/* Pantallas de estado (lineamientos SEG): mantenimiento y error 404 para rutas inexistentes */}
+        <Route path="mantenimiento" element={<Mantenimiento />} />
+        <Route path="*" element={<NoEncontrado />} />
       </Route>
     </Routes>
   )

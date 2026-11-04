@@ -6,7 +6,7 @@ import css from '../estilos/Seleccion.css?inline'
 import { CHIP, CHIP_EXAMEN, fecha, num } from '../formato'
 
 const TAMANO = 20
-const ROJO = '#A01B1B'
+const ROJO = 'var(--sbr-err)'
 
 /** Reactivo en la lista "En la evaluación" (viene del detalle de la evaluación o de los disponibles). */
 interface Elegido { reactivoId: number; clave: string; puntuacionPromedio: number | null; dificultadPromedio: number | null }
@@ -22,6 +22,7 @@ const mismaLista = (a: number[], b: number[]) => a.length === b.length && a.ever
  * selección" lo aplica: quita (DELETE), agrega (POST: ExamenReactivo + trg_ExamenReactivo_Uso) y fija el orden (PUT).
  */
 export default function Seleccion() {
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const { id } = useParams()
   const [examen, setExamen] = useState<ExamenDetalle | null>(null)
   const [elegidos, setElegidos] = useState<Elegido[]>([])
@@ -175,17 +176,18 @@ export default function Seleccion() {
 <section className="sbr-card" style={{ padding: '24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '20px', alignItems: 'center' }}>
 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}><span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--sbr-suave)' }}>{examen.clave}</span><span className="sbr-chip" style={CHIP_EXAMEN[examen.estatusExamenId] ?? CHIP.gris}>{examen.estatus}</span></div>
-<h2 style={{ margin: '0px', fontSize: '26px', color: 'var(--sbr-acento)' }}>{examen.nombre}</h2><span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>{examen.fechaAplicacion ? `Aplicación prevista: ${fecha(examen.fechaAplicacion)}` : 'Sin fecha de aplicación'}</span></div>
-{modificable && <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><button className="sbr-btn sbr-btn-d" type="button" onClick={cancelarEvaluacion}>Cancelar evaluación</button><Link className="sbr-btn sbr-btn-s" to={`/examenes/${examen.examenId}/editar`}>Editar datos</Link>{examen.estatusExamenId === EXAMEN.BORRADOR
-  ? <button className="sbr-btn sbr-btn-p" type="button" onClick={() => cambiarEstatus(EXAMEN.PROGRAMADO)}>Marcar como programada</button>
-  : <button className="sbr-btn sbr-btn-p" type="button" onClick={() => cambiarEstatus(EXAMEN.APLICADO)}>Marcar como aplicada</button>}</div>}
+<h2 style={{ margin: '0px', fontSize: '24px', color: 'var(--sbr-titulo, #004B87)' }}>{examen.nombre}</h2><span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>{examen.fechaAplicacion ? `Aplicación prevista: ${fecha(examen.fechaAplicacion)}` : 'Sin fecha de aplicación'}</span></div>
+{modificable && <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><button className="sbr-btn sbr-btn-d sbr-ico-borrar" type="button" onClick={cancelarEvaluacion}>Cancelar evaluación</button><Link className="sbr-btn sbr-btn-s sbr-ico-editar" to={`/examenes/${examen.examenId}/editar`}>Editar datos</Link>{examen.estatusExamenId === EXAMEN.BORRADOR
+  ? <button className="sbr-btn sbr-btn-p sbr-ico-ok" type="button" onClick={() => cambiarEstatus(EXAMEN.PROGRAMADO)}>Programar evaluación</button>
+  : <button className="sbr-btn sbr-btn-p sbr-ico-ok" type="button" onClick={() => cambiarEstatus(EXAMEN.APLICADO)}>Marcar aplicada</button>}</div>}
 </section>
 {error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: ROJO }}>{error}</p>}
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'flex-start' }}>
 <section className="sbr-card" style={{ flex: '999 1 620px', minWidth: '0px', overflow: 'hidden' }}>
 <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', borderBottom: '1px solid var(--sbr-borde)' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>Reactivos disponibles</h3><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Solo reactivos Evaluados y no utilizados en otra evaluación vigente</span></div>
-<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>Reactivos disponibles</h3><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Solo reactivos Evaluados y no utilizados en otra evaluación vigente</span></div>
+<button className="sbr-btn sbr-btn-s sbr-ico-filtro sbr-filtro-btn" type="button" aria-expanded={filtrosAbiertos} aria-controls="sbr-filtros" onClick={() => setFiltrosAbiertos(!filtrosAbiertos)}>{filtrosAbiertos ? 'Ocultar filtros' : 'Filtros'}</button>
+<div id="sbr-filtros" className={`sbr-filtros${filtrosAbiertos ? ' abierto' : ''}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
 <label className="sbr-fld">Área<select value={filtros.areaId} onChange={campo('areaId')}><option value="">Todas</option>{areas.map((a) => <option key={a.areaId} value={a.areaId}>{a.nombre}</option>)}</select></label>
 <label className="sbr-fld">Dificultad<select value={filtros.grado} onChange={campo('grado')}><option value="">Todas</option>{grados.map((g) => <option key={g.gradoDificultadId} value={g.valor}>{g.nombre}</option>)}</select></label>
 <label className="sbr-fld">Puntuación mínima<input max="10" min="0" step="0.5" type="number" value={filtros.puntuacionMin} onChange={campo('puntuacionMin')} /></label>
@@ -199,7 +201,7 @@ export default function Seleccion() {
 </thead>
 <tbody>
 {visibles.map((r) => (
-<tr key={r.reactivoId}><td><strong><span className="sc-interp">{r.clave}</span></strong></td><td style={{ maxWidth: '280px', color: 'var(--sbr-t2)' }}><span className="sc-interp">{r.extracto ?? 'Contenido no disponible por el momento.'}</span></td><td><strong><span className="sc-interp">{r.puntuacionPromedio?.toFixed(2) ?? '—'}</span></strong></td><td><span className="sc-interp">{nombreGrado(r.dificultadPromedio)}</span></td><td><span className="sc-interp">{r.juecesConcluidos}</span></td><td style={{ textAlign: 'right' }}><button aria-label={`Agregar ${r.clave}`} className="sbr-btn sbr-btn-s" style={{ minHeight: '40px' }} type="button" disabled={!modificable} onClick={() => agregar(r)}>Agregar</button></td></tr>
+<tr key={r.reactivoId}><td><strong><span className="sc-interp">{r.clave}</span></strong></td><td style={{ maxWidth: '280px', color: 'var(--sbr-t2)' }}><span className="sc-interp">{r.extracto ?? 'Contenido no disponible por el momento.'}</span></td><td><strong><span className="sc-interp">{r.puntuacionPromedio?.toFixed(2) ?? '—'}</span></strong></td><td><span className="sc-interp">{nombreGrado(r.dificultadPromedio)}</span></td><td><span className="sc-interp">{r.juecesConcluidos}</span></td><td style={{ textAlign: 'right' }}><button aria-label={`Agregar ${r.clave}`} className="sbr-btn sbr-btn-s sbr-ico-mas" style={{ minHeight: '40px' }} type="button" disabled={!modificable} onClick={() => agregar(r)}>Agregar</button></td></tr>
 ))}
 {datos && visibles.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--sbr-suave)' }}>No hay reactivos disponibles con esos filtros.</td></tr>}
 </tbody>
@@ -212,19 +214,19 @@ export default function Seleccion() {
 )}
 </section>
 <aside className="sbr-card" style={{ flex: '1 1 340px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>En la evaluación</h3><span style={{ fontSize: '22px', fontWeight: '700', color: 'var(--sbr-acento)' }}><span className="sc-interp">{elegidos.length}</span></span></div>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>En la evaluación</h3><span style={{ fontSize: '22px', fontWeight: '700', color: 'var(--sbr-acento)' }}><span className="sc-interp">{elegidos.length}</span></span></div>
 <ol style={{ margin: '0px', padding: '0px', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px' }}>
 {elegidos.map((e, i) => (
-<li key={e.reactivoId} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', border: '1px solid var(--sbr-borde)', borderRadius: '10px' }}><span style={{ width: '28px', height: '28px', borderRadius: '14px', background: 'var(--sbr-prim)', color: 'rgb(255, 255, 255)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: '700', flex: '0 0 auto' }}><span className="sc-interp">{i + 1}</span></span>
+<li key={e.reactivoId} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', border: '1px solid var(--sbr-borde)', borderRadius: '4px' }}><span style={{ width: '28px', height: '28px', borderRadius: '4px', background: 'var(--sbr-prim)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: '700', flex: '0 0 auto' }}><span className="sc-interp">{i + 1}</span></span>
 <div style={{ flex: '1 1 0%', minWidth: '0px', display: 'flex', flexDirection: 'column', gap: '2px' }}><strong style={{ fontSize: '14px' }}><span className="sc-interp">{e.clave}</span></strong><span style={{ fontSize: '12px', color: 'var(--sbr-suave)' }}><span className="sc-interp">{e.puntuacionPromedio?.toFixed(2) ?? '—'}</span> · <span className="sc-interp">{nombreGrado(e.dificultadPromedio)}</span></span></div>
-<button aria-label={`Subir ${e.clave}`} className="sbr-ico" type="button" disabled={!modificable || i === 0} onClick={() => subir(i)}><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" viewBox="0 0 24 24" width="18"><path d="m18 15-6-6-6 6" /></svg></button><button aria-label={`Quitar ${e.clave}`} className="sbr-ico" style={{ color: 'var(--sbr-err)' }} type="button" disabled={!modificable} onClick={() => quitar(e.reactivoId)}><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" viewBox="0 0 24 24" width="18"><path d="M18 6 6 18M6 6l12 12" /></svg></button></li>
+<button aria-label={`Subir ${e.clave}`} className="sbr-act" type="button" disabled={!modificable || i === 0} onClick={() => subir(i)}><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" viewBox="0 0 24 24" width="18"><path d="m18 15-6-6-6 6" /></svg>Subir</button><button aria-label={`Quitar ${e.clave}`} className="sbr-act sbr-act-peligro" type="button" disabled={!modificable} onClick={() => quitar(e.reactivoId)}><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" viewBox="0 0 24 24" width="18"><path d="M18 6 6 18M6 6l12 12" /></svg>Quitar</button></li>
 ))}
 </ol>
 {elegidos.length === 0 && <span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>Aún no hay reactivos. Agrégalos desde la lista de disponibles.</span>}
 <p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)', lineHeight: '1.5', paddingTop: '12px', borderTop: '1px solid var(--sbr-borde)' }}>Cada reactivo agregado incrementa su contador <strong>Veces utilizado</strong> y deja de ofrecerse a otras evaluaciones. Si la evaluación se cancela, vuelven a estar disponibles.</p>
 {!modificable && <span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>La evaluación está {examen.estatus.toLowerCase()}: ya no admite cambios de reactivos.</span>}
-{resultado && <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '14px' }}><span style={{ color: resultado.errores.length ? ROJO : 'rgb(27, 107, 58)', fontWeight: '700' }}>{resultado.ok}</span>{resultado.errores.map((m) => <span key={m} style={{ color: ROJO }}>{m}</span>)}</div>}
-<button className="sbr-btn sbr-btn-p" type="button" disabled={!modificable || !cambios || ocupado} onClick={guardar}>{ocupado ? 'Guardando…' : 'Guardar selección'}</button></aside>
+{resultado && <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '14px' }}><span style={{ color: resultado.errores.length ? ROJO : 'var(--sbr-ok)', fontWeight: '700' }}>{resultado.ok}</span>{resultado.errores.map((m) => <span key={m} style={{ color: ROJO }}>{m}</span>)}</div>}
+<button className="sbr-btn sbr-btn-p sbr-ico-ok" type="button" disabled={!modificable || !cambios || ocupado} onClick={guardar}>{ocupado ? 'Guardando…' : 'Guardar selección'}</button></aside>
 </div>
 </main>
     </>

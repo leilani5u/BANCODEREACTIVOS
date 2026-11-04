@@ -17,7 +17,7 @@ public class AdministracionTests(ApiFixture api)
 
     // ---------- Ayudantes ----------
 
-    private int RolId(string clave) => api.Escalar<int>("SELECT RolId FROM bdr.Rol WHERE Clave = @clave", new { clave });
+    private int RolId(string clave) => api.Escalar<int>("SELECT RolId FROM dbo.Rol WHERE Clave = @clave", new { clave });
 
     private static string NombreUnico() => "u" + Guid.NewGuid().ToString("N")[..10];
 
@@ -33,7 +33,7 @@ public class AdministracionTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         var creado = (await r.Content.ReadFromJsonAsync<UsuarioConPassword>())!;
         // el alta deja la contraseña como temporal; las pruebas que no son del cambio obligatorio la dan por cambiada
-        if (liberar) api.Ejecutar("UPDATE bdr.Usuario SET DebeCambiarPassword = 0 WHERE UsuarioId = @id", new { id = creado.Usuario.UsuarioId });
+        if (liberar) api.Ejecutar("UPDATE dbo.Usuario SET DebeCambiarPassword = 0 WHERE UsuarioId = @id", new { id = creado.Usuario.UsuarioId });
         return creado;
     }
 
@@ -152,15 +152,15 @@ public class AdministracionTests(ApiFixture api)
         var cambio = await Cambiar(temporal, "Nueva-Clave-9!");
         Assert.Equal(HttpStatusCode.OK, cambio.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/api/reactivos")).StatusCode);   // la sesión se renovó sin volver a entrar
-        Assert.False(api.Escalar<bool>("SELECT DebeCambiarPassword FROM bdr.Usuario WHERE NombreUsuario = @usuario", new { usuario }));
+        Assert.False(api.Escalar<bool>("SELECT DebeCambiarPassword FROM dbo.Usuario WHERE NombreUsuario = @usuario", new { usuario }));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Login(api.CrearCliente(), usuario, temporal)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Login(api.CrearCliente(), usuario, "Nueva-Clave-9!")).StatusCode);
 
         // la bitácora registra el alta y el cambio de contraseña sin guardar nunca el hash
-        var filas = api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE Entidad = 'Usuario' AND EntidadId = @id AND Campo = N'PasswordHash' AND ValorNuevo = N'(cambiada)'",
+        var filas = api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE Entidad = 'Usuario' AND EntidadId = @id AND Campo = N'PasswordHash' AND ValorNuevo = N'(cambiada)'",
             new { id = creado.Usuario.UsuarioId });
         Assert.Equal(1, filas);
-        Assert.Equal(0, api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE Entidad = 'Usuario' AND EntidadId = @id AND (ValorNuevo LIKE 'AQAAAA%' OR ValorAnterior LIKE 'AQAAAA%')",
+        Assert.Equal(0, api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE Entidad = 'Usuario' AND EntidadId = @id AND (ValorNuevo LIKE 'AQAAAA%' OR ValorAnterior LIKE 'AQAAAA%')",
             new { id = creado.Usuario.UsuarioId }));
     }
 
@@ -196,7 +196,7 @@ public class AdministracionTests(ApiFixture api)
             });
             Assert.True(r.StatusCode == (HttpStatusCode)422, $"'{password}': esperaba 422 y fue {(int)r.StatusCode}");
         }
-        Assert.Equal(0, api.Escalar<int>("SELECT COUNT(*) FROM bdr.Usuario WHERE NombreUsuario = @nombre", new { nombre }));
+        Assert.Equal(0, api.Escalar<int>("SELECT COUNT(*) FROM dbo.Usuario WHERE NombreUsuario = @nombre", new { nombre }));
     }
 
     [SkippableFact]
@@ -293,7 +293,7 @@ public class AdministracionTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await nueva.GetAsync("/api/reactivos")).StatusCode);
 
         var cambio = api.Escalar<int>(
-            "SELECT COUNT(*) FROM bdr.Bitacora WHERE Entidad = 'Usuario' AND EntidadId = @id AND Campo = N'RolId' AND Accion = 'UPDATE' AND UsuarioId = @admin",
+            "SELECT COUNT(*) FROM dbo.Bitacora WHERE Entidad = 'Usuario' AND EntidadId = @id AND Campo = N'RolId' AND Accion = 'UPDATE' AND UsuarioId = @admin",
             new { id = u.UsuarioId, admin = api.UsuarioId("it_admin") });
         Assert.Equal(1, cambio);
     }
@@ -332,13 +332,13 @@ public class AdministracionTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Unauthorized, (await sesion.GetAsync("/api/auth/yo")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Login(api.CrearCliente(), u.NombreUsuario, PasswordValida)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"/api/admin/usuarios/{u.UsuarioId}/baja", null)).StatusCode);   // ya está de baja
-        Assert.Equal(1, api.Escalar<int>("SELECT COUNT(*) FROM bdr.Usuario WHERE UsuarioId = @id", new { id = u.UsuarioId }));      // baja lógica: el registro permanece
+        Assert.Equal(1, api.Escalar<int>("SELECT COUNT(*) FROM dbo.Usuario WHERE UsuarioId = @id", new { id = u.UsuarioId }));      // baja lógica: el registro permanece
 
         var alta = await admin.PostAsync($"/api/admin/usuarios/{u.UsuarioId}/alta", null);
         Assert.Equal(HttpStatusCode.OK, alta.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Login(api.CrearCliente(), u.NombreUsuario, PasswordValida)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"/api/admin/usuarios/{u.UsuarioId}/alta", null)).StatusCode);
-        Assert.Equal(2, api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE Entidad = 'Usuario' AND EntidadId = @id AND Campo = N'Activo' AND Accion = 'UPDATE'", new { id = u.UsuarioId }));
+        Assert.Equal(2, api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE Entidad = 'Usuario' AND EntidadId = @id AND Campo = N'Activo' AND Accion = 'UPDATE'", new { id = u.UsuarioId }));
     }
 
     [SkippableFact]
@@ -356,7 +356,7 @@ public class AdministracionTests(ApiFixture api)
             Nombre = propio!.Nombre, ApellidoPaterno = propio.ApellidoPaterno, Correo = propio.Correo, RolId = RolId("CAPT"),
         });
         Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
-        Assert.Equal("ADMIN", api.Escalar<string>("SELECT r.Clave FROM bdr.Usuario u JOIN bdr.Rol r ON r.RolId = u.RolId WHERE u.UsuarioId = @yo", new { yo }));
+        Assert.Equal("ADMIN", api.Escalar<string>("SELECT r.Clave FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId WHERE u.UsuarioId = @yo", new { yo }));
     }
 
     [SkippableFact]
@@ -379,7 +379,7 @@ public class AdministracionTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Conflict, cambioRol.StatusCode);
 
         // al cancelar la asignación ya se puede
-        var asignacion = api.Escalar<int>("SELECT AsignacionId FROM bdr.ReactivoAsignacion WHERE JuezUsuarioId = @id", new { id = juez.UsuarioId });
+        var asignacion = api.Escalar<int>("SELECT AsignacionId FROM dbo.ReactivoAsignacion WHERE JuezUsuarioId = @id", new { id = juez.UsuarioId });
         (await admin.PostAsync($"/api/asignaciones/{asignacion}/cancelar", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/admin/usuarios/{juez.UsuarioId}", actualizacion)).StatusCode);
     }
@@ -541,7 +541,7 @@ public class AdministracionTests(ApiFixture api)
         }
         finally
         {
-            api.Ejecutar("UPDATE bdr.CatGradoDificultad SET Nombre = @nombre WHERE GradoDificultadId = @id", new { nombre = media.Nombre, id = media.GradoDificultadId });
+            api.Ejecutar("UPDATE dbo.CatGradoDificultad SET Nombre = @nombre WHERE GradoDificultadId = @id", new { nombre = media.Nombre, id = media.GradoDificultadId });
         }
 
         Assert.Equal((HttpStatusCode)422, (await admin.PutAsJsonAsync($"/api/admin/dificultades/{media.GradoDificultadId}", new DificultadActualizacion { Nombre = " " })).StatusCode);
@@ -557,8 +557,8 @@ public class AdministracionTests(ApiFixture api)
     {
         Skip.If(ApiFixture.Conexion is null, Omitir);
         // limpia valores de la ampliación de corridas anteriores que no estén en uso (el catálogo no tiene baja)
-        const string limpiar = @"DELETE g FROM bdr.CatGradoDificultad g
-            WHERE g.Valor > 5 AND NOT EXISTS (SELECT 1 FROM bdr.ReactivoEvaluacion e WHERE e.GradoDificultadId = g.GradoDificultadId)";
+        const string limpiar = @"DELETE g FROM dbo.CatGradoDificultad g
+            WHERE g.Valor > 5 AND NOT EXISTS (SELECT 1 FROM dbo.ReactivoEvaluacion e WHERE e.GradoDificultadId = g.GradoDificultadId)";
         api.Ejecutar(limpiar);
         var admin = await api.ClienteAsync("it_admin");
 
@@ -612,7 +612,7 @@ public class AdministracionTests(ApiFixture api)
         Assert.Single(llaves, l => l.Activa);
         Assert.All(llaves, l => Assert.Equal("AES-256-GCM", l.Algoritmo));
         Assert.All(llaves.Where(l => !l.Activa), l => Assert.NotNull(l.FechaRetiro));
-        Assert.Equal(api.Escalar<int>("SELECT (SELECT COUNT(*) FROM bdr.Reactivo) + (SELECT COUNT(*) FROM bdr.ReactivoRespuesta)"),
+        Assert.Equal(api.Escalar<int>("SELECT (SELECT COUNT(*) FROM dbo.Reactivo) + (SELECT COUNT(*) FROM dbo.ReactivoRespuesta)"),
                      llaves.Sum(l => l.DekEnUso));
     }
 
@@ -632,8 +632,8 @@ public class AdministracionTests(ApiFixture api)
         api.Evaluar(usado.ReactivoId, "it_juez1");
         var examen = (await (await dis.PostAsJsonAsync("/api/examenes", new ExamenEntrada { Clave = ApiFixture.ClaveUnica("EX"), Nombre = "Rotación" })).Content.ReadFromJsonAsync<ExamenDetalle>())!;
         (await dis.PostAsJsonAsync($"/api/examenes/{examen.ExamenId}/reactivos", new SeleccionReactivos { ReactivoIds = [usado.ReactivoId] })).EnsureSuccessStatusCode();
-        var cambiosDeEstatus = api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE ReactivoId = @id AND Campo = N'EstatusReactivoId'", new { id = usado.ReactivoId });
-        var llaveAnterior = api.Escalar<short>("SELECT LlaveCifradoId FROM bdr.CatLlaveCifrado WHERE Activa = 1");
+        var cambiosDeEstatus = api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE ReactivoId = @id AND Campo = N'EstatusReactivoId'", new { id = usado.ReactivoId });
+        var llaveAnterior = api.Escalar<short>("SELECT LlaveCifradoId FROM dbo.CatLlaveCifrado WHERE Activa = 1");
 
         // 1) rotar: la llave nueva queda activa y la anterior retirada pero aún en uso
         var alias = "rot-" + Guid.NewGuid().ToString("N")[..10];
@@ -651,7 +651,7 @@ public class AdministracionTests(ApiFixture api)
 
         // 2) el contenido nuevo ya usa la llave nueva, sin esperar al caché
         var posterior = (await (await capt.PostAsJsonAsync("/api/reactivos", api.Nuevo(descripcion: "Posterior-" + marca))).Content.ReadFromJsonAsync<ReactivoDetalle>())!;
-        Assert.Equal(nueva.LlaveCifradoId, api.Escalar<short>("SELECT LlaveCifradoId FROM bdr.Reactivo WHERE ReactivoId = @id", new { id = posterior.ReactivoId }));
+        Assert.Equal(nueva.LlaveCifradoId, api.Escalar<short>("SELECT LlaveCifradoId FROM dbo.Reactivo WHERE ReactivoId = @id", new { id = posterior.ReactivoId }));
 
         // 3) reenvolver por lotes hasta que no haya más avance (quedan solo datos de relleno de otras pruebas, con llaves inexistentes)
         var procesados = 0;
@@ -668,8 +668,8 @@ public class AdministracionTests(ApiFixture api)
         // 4) las DEK de los reactivos de la prueba ya están envueltas con la llave nueva...
         foreach (var id in new[] { registrado.ReactivoId, usado.ReactivoId })
         {
-            Assert.Equal(nueva.LlaveCifradoId, api.Escalar<short>("SELECT LlaveCifradoId FROM bdr.Reactivo WHERE ReactivoId = @id", new { id }));
-            Assert.Equal(0, api.Escalar<int>("SELECT COUNT(*) FROM bdr.ReactivoRespuesta WHERE ReactivoId = @id AND LlaveCifradoId <> @llave", new { id, llave = nueva.LlaveCifradoId }));
+            Assert.Equal(nueva.LlaveCifradoId, api.Escalar<short>("SELECT LlaveCifradoId FROM dbo.Reactivo WHERE ReactivoId = @id", new { id }));
+            Assert.Equal(0, api.Escalar<int>("SELECT COUNT(*) FROM dbo.ReactivoRespuesta WHERE ReactivoId = @id AND LlaveCifradoId <> @llave", new { id, llave = nueva.LlaveCifradoId }));
         }
         // ...y el contenido se lee igual
         var leidoRegistrado = (await admin.GetFromJsonAsync<ReactivoDetalle>($"/api/reactivos/{registrado.ReactivoId}"))!;
@@ -682,12 +682,12 @@ public class AdministracionTests(ApiFixture api)
         Assert.Equal(3, leidoUsado.EstatusId);
         Assert.Equal(1, leidoUsado.CicloActual);
         Assert.Equal(1, leidoUsado.VecesUtilizado);
-        Assert.Equal(1, api.Escalar<int>("SELECT COUNT(*) FROM bdr.ExamenReactivo WHERE ExamenId = @e AND ReactivoId = @r", new { e = examen.ExamenId, r = usado.ReactivoId }));
-        Assert.Equal(cambiosDeEstatus, api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE ReactivoId = @id AND Campo = N'EstatusReactivoId'", new { id = usado.ReactivoId }));
+        Assert.Equal(1, api.Escalar<int>("SELECT COUNT(*) FROM dbo.ExamenReactivo WHERE ExamenId = @e AND ReactivoId = @r", new { e = examen.ExamenId, r = usado.ReactivoId }));
+        Assert.Equal(cambiosDeEstatus, api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE ReactivoId = @id AND Campo = N'EstatusReactivoId'", new { id = usado.ReactivoId }));
 
         // 6) la rotación quedó en la bitácora
         Assert.Equal(1, api.Escalar<int>(
-            "SELECT COUNT(*) FROM bdr.Bitacora WHERE Accion = 'ROTACION_LLAVE' AND EntidadId = @id AND UsuarioId = @admin",
+            "SELECT COUNT(*) FROM dbo.Bitacora WHERE Accion = 'ROTACION_LLAVE' AND EntidadId = @id AND UsuarioId = @admin",
             new { id = nueva.LlaveCifradoId, admin = api.UsuarioId("it_admin") }));
     }
 
@@ -696,7 +696,7 @@ public class AdministracionTests(ApiFixture api)
     {
         Skip.If(ApiFixture.Conexion is null, Omitir);
         var admin = await api.ClienteAsync("it_admin");
-        var activa = api.Escalar<string>("SELECT Alias FROM bdr.CatLlaveCifrado WHERE Activa = 1");
+        var activa = api.Escalar<string>("SELECT Alias FROM dbo.CatLlaveCifrado WHERE Activa = 1");
 
         foreach (var alias in new[] { "", "   ", "con espacio", "../escape", new string('a', 151), "ñandu" })
             Assert.Equal((HttpStatusCode)422, (await admin.PostAsJsonAsync("/api/admin/llaves/rotar", new RotacionSolicitud { Alias = alias })).StatusCode);

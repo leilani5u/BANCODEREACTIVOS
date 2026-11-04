@@ -9,9 +9,9 @@ SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bitacora_Fecha' AND object_id = OBJECT_ID(N'bdr.Bitacora'))
-    CREATE INDEX IX_Bitacora_Fecha ON bdr.Bitacora (FechaHora);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bitacora_Fecha' AND object_id = OBJECT_ID(N'dbo.Bitacora'))
+    CREATE INDEX IX_Bitacora_Fecha ON dbo.Bitacora (FechaHora);
 
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bitacora_Accion' AND object_id = OBJECT_ID(N'bdr.Bitacora'))
-    CREATE INDEX IX_Bitacora_Accion ON bdr.Bitacora (Accion, FechaHora);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bitacora_Accion' AND object_id = OBJECT_ID(N'dbo.Bitacora'))
+    CREATE INDEX IX_Bitacora_Accion ON dbo.Bitacora (Accion, FechaHora);
 GO

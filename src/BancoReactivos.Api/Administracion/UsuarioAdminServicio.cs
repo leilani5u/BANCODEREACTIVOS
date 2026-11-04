@@ -27,7 +27,7 @@ internal sealed partial class UsuarioAdminServicio(
     private const string SelectResumen = @"SELECT u.UsuarioId, u.NombreUsuario, u.Nombre, u.ApellidoPaterno, u.ApellidoMaterno, u.Correo,
             u.RolId, r.Clave AS Rol, r.Nombre AS RolNombre, u.Activo, u.DebeCambiarPassword, u.UltimoAcceso, u.FechaCreacion,
             CAST(CASE WHEN u.BloqueadoHasta > SYSDATETIME() THEN 1 ELSE 0 END AS bit) AS Bloqueado
-        FROM bdr.Usuario u JOIN bdr.Rol r ON r.RolId = u.RolId";
+        FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId";
 
     private sealed class Objetivo
     {
@@ -56,7 +56,7 @@ internal sealed partial class UsuarioAdminServicio(
 
         await using var cn = await fabrica.AbrirAsync(ct);
         var total = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            $"SELECT COUNT(*) FROM bdr.Usuario u {filtro} OPTION (RECOMPILE)", p, cancellationToken: ct));
+            $"SELECT COUNT(*) FROM dbo.Usuario u {filtro} OPTION (RECOMPILE)", p, cancellationToken: ct));
         var filas = (await cn.QueryAsync<UsuarioResumen>(new CommandDefinition(
             $"{SelectResumen} {filtro} ORDER BY u.NombreUsuario OFFSET @salto ROWS FETCH NEXT @cantidad ROWS ONLY OPTION (RECOMPILE)",
             p, cancellationToken: ct))).ToList();
@@ -84,7 +84,7 @@ internal sealed partial class UsuarioAdminServicio(
         await ExigirRolActivoAsync(cn, e.RolId, ct);
 
         var id = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            @"INSERT bdr.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, ApellidoMaterno, Correo, PasswordHash, DebeCambiarPassword)
+            @"INSERT dbo.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, ApellidoMaterno, Correo, PasswordHash, DebeCambiarPassword)
               VALUES (@rolId, @nombreUsuario, @nombre, @apellidoPaterno, @apellidoMaterno, @correo, @hash, 1);
               SELECT CAST(SCOPE_IDENTITY() AS int);",
             new
@@ -114,7 +114,7 @@ internal sealed partial class UsuarioAdminServicio(
         }
 
         await cn.ExecuteAsync(new CommandDefinition(
-            @"UPDATE bdr.Usuario
+            @"UPDATE dbo.Usuario
               SET Nombre = @nombre, ApellidoPaterno = @apellidoPaterno, ApellidoMaterno = @apellidoMaterno, Correo = @correo,
                   RolId = @rolId, VersionSesion = VersionSesion + CASE WHEN @cambiaRol = 1 THEN 1 ELSE 0 END
               WHERE UsuarioId = @id",
@@ -138,7 +138,7 @@ internal sealed partial class UsuarioAdminServicio(
         await ExigirSinAsignacionesPendientesAsync(cn, o, ct);
 
         await cn.ExecuteAsync(new CommandDefinition(
-            "UPDATE bdr.Usuario SET Activo = 0, VersionSesion = VersionSesion + 1 WHERE UsuarioId = @id", new { id }, cancellationToken: ct));
+            "UPDATE dbo.Usuario SET Activo = 0, VersionSesion = VersionSesion + 1 WHERE UsuarioId = @id", new { id }, cancellationToken: ct));
         ValidadorSesion.Invalidar(cache, id);
         return await ResumenAsync(cn, id, ct);
     }
@@ -151,7 +151,7 @@ internal sealed partial class UsuarioAdminServicio(
         await ExigirRolActivoAsync(cn, o.RolId, ct);
 
         await cn.ExecuteAsync(new CommandDefinition(
-            "UPDATE bdr.Usuario SET Activo = 1, IntentosFallidos = 0, BloqueadoHasta = NULL WHERE UsuarioId = @id", new { id }, cancellationToken: ct));
+            "UPDATE dbo.Usuario SET Activo = 1, IntentosFallidos = 0, BloqueadoHasta = NULL WHERE UsuarioId = @id", new { id }, cancellationToken: ct));
         return await ResumenAsync(cn, id, ct);
     }
 
@@ -172,7 +172,7 @@ internal sealed partial class UsuarioAdminServicio(
         if (errores.Count > 0) throw new ValidacionException(errores);
 
         await cn.ExecuteAsync(new CommandDefinition(
-            @"UPDATE bdr.Usuario
+            @"UPDATE dbo.Usuario
               SET PasswordHash = @hash, DebeCambiarPassword = 1, IntentosFallidos = 0, BloqueadoHasta = NULL,
                   VersionSesion = VersionSesion + 1
               WHERE UsuarioId = @id", new { id, hash = hasher.HashPassword(null!, password!) }, cancellationToken: ct));
@@ -185,7 +185,7 @@ internal sealed partial class UsuarioAdminServicio(
         await using var cn = await fabrica.AbrirAsync(ct);
         await CargarAsync(cn, id, ct);
         await cn.ExecuteAsync(new CommandDefinition(
-            "UPDATE bdr.Usuario SET IntentosFallidos = 0, BloqueadoHasta = NULL WHERE UsuarioId = @id", new { id }, cancellationToken: ct));
+            "UPDATE dbo.Usuario SET IntentosFallidos = 0, BloqueadoHasta = NULL WHERE UsuarioId = @id", new { id }, cancellationToken: ct));
         return await ResumenAsync(cn, id, ct);
     }
 
@@ -233,13 +233,13 @@ internal sealed partial class UsuarioAdminServicio(
     private static async Task<Objetivo> CargarAsync(SqlConnection cn, int id, CancellationToken ct) =>
         await cn.QuerySingleOrDefaultAsync<Objetivo>(new CommandDefinition(
             @"SELECT u.UsuarioId, u.NombreUsuario, u.RolId, r.Clave AS Rol, u.Activo
-              FROM bdr.Usuario u JOIN bdr.Rol r ON r.RolId = u.RolId WHERE u.UsuarioId = @id", new { id }, cancellationToken: ct))
+              FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId WHERE u.UsuarioId = @id", new { id }, cancellationToken: ct))
         ?? throw new NoEncontradoException("El usuario no existe.");
 
     private static async Task ExigirRolActivoAsync(SqlConnection cn, int rolId, CancellationToken ct)
     {
         var activo = await cn.ExecuteScalarAsync<bool?>(new CommandDefinition(
-            "SELECT Activo FROM bdr.Rol WHERE RolId = @rolId", new { rolId }, cancellationToken: ct));
+            "SELECT Activo FROM dbo.Rol WHERE RolId = @rolId", new { rolId }, cancellationToken: ct));
         if (activo is not true) throw new ValidacionException("rolId", "El rol no existe o está inactivo.");
     }
 
@@ -248,7 +248,7 @@ internal sealed partial class UsuarioAdminServicio(
     {
         if (o.Rol != Roles.Juez) return;
         var pendientes = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            "SELECT COUNT(*) FROM bdr.ReactivoAsignacion WHERE JuezUsuarioId = @id AND EstatusAsignacionId IN (1, 2)",
+            "SELECT COUNT(*) FROM dbo.ReactivoAsignacion WHERE JuezUsuarioId = @id AND EstatusAsignacionId IN (1, 2)",
             new { id = o.UsuarioId }, cancellationToken: ct));
         if (pendientes > 0)
             throw new ConflictoException($"El juez tiene {pendientes} asignación(es) pendiente(s): cancélelas o reasígnelas antes.");

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, detalleError } from '../../api'
 import { fechaCorta } from '../../fechas'
 import type { Pagina, RolAdmin, UsuarioAdmin, UsuarioConPassword } from '../../tipos'
+import Plegable from '../../Plegable'
 
 const TAMANO = 20
 
@@ -138,6 +139,7 @@ export default function Usuarios() {
   return (
     <div>
       <div className="encabezado">
+        <Plegable>
         <form className="acciones" onSubmit={(e) => { e.preventDefault(); setPagina(1); setAplicados({ texto: texto.trim(), rol: rolFiltro, activo: activoFiltro }) }}>
           <input placeholder="Buscar usuario, correo o nombre" value={texto} onChange={(e) => setTexto(e.target.value)} className="entrada-corta" />
           <select value={rolFiltro} onChange={(e) => setRolFiltro(e.target.value)} className="entrada-corta" aria-label="Rol">
@@ -151,6 +153,7 @@ export default function Usuarios() {
           </select>
           <button type="submit">Buscar</button>
         </form>
+        </Plegable>
         <button type="button" onClick={abrirNuevo}>Nuevo usuario</button>
       </div>
 

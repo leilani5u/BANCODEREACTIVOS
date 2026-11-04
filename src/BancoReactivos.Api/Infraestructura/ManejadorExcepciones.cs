@@ -9,7 +9,7 @@ namespace BancoReactivos.Api.Infraestructura;
 /// Convierte las excepciones de negocio, de cifrado y los errores de reglas de la base de datos
 /// (catálogo de errores del script 004) en respuestas ProblemDetails. Nunca devuelve contenido de reactivos.
 /// </summary>
-public sealed class ManejadorExcepciones(ILogger<ManejadorExcepciones> log) : IExceptionHandler
+public sealed class ManejadorExcepciones(ILogger<ManejadorExcepciones> log, IHostEnvironment entorno) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception ex, CancellationToken ct)
     {
@@ -28,7 +28,8 @@ public sealed class ManejadorExcepciones(ILogger<ManejadorExcepciones> log) : IE
             LlaveNoDisponibleException => Problema(503, "Almacén de llaves no disponible",
                 "No fue posible usar la llave de cifrado. Intente más tarde."),
             SqlException s when MapearSql(s) is { } m => Problema(m.Status, m.Titulo, m.Detalle),
-            _ => Problema(500, "Error interno", "Ocurrió un error inesperado."),
+            // Solo en Desarrollo se devuelve el tipo y mensaje de la excepción para diagnosticar; fuera de él, nunca.
+            _ => Problema(500, "Error interno", entorno.IsDevelopment() ? $"{ex.GetType().Name}: {ex.Message}" : "Ocurrió un error inesperado."),
         };
 
         if (problema.Status >= 500) log.LogError(ex, "Error {Estado} en {Ruta}", problema.Status, http.Request.Path);

@@ -26,10 +26,10 @@ public sealed class LlaveNoDisponibleException : Exception
     public LlaveNoDisponibleException(string mensaje, Exception? inner = null) : base(mensaje, inner) { }
 }
 
-/// <summary>Llave maestra (KEK) registrada en bdr.CatLlaveCifrado. El material vive en el almacén de llaves.</summary>
+/// <summary>Llave maestra (KEK) registrada en dbo.CatLlaveCifrado. El material vive en el almacén de llaves.</summary>
 public sealed record LlaveCifrado(short Id, string Alias);
 
-/// <summary>Catálogo de llaves (metadatos). La implementación de producción lee bdr.CatLlaveCifrado.</summary>
+/// <summary>Catálogo de llaves (metadatos). La implementación de producción lee dbo.CatLlaveCifrado.</summary>
 public interface ILlaveCatalogo
 {
     Task<LlaveCifrado> ObtenerActivaAsync(CancellationToken ct = default);

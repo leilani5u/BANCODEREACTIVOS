@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { useAuth } from '../../auth'
 import { estatusReactivo, type Area, type Pagina, type ReactivoResumen } from '../../tipos'
 import { puedeEditar, puedeEnviarAJueces } from './reglas'
+import Plegable from '../../Plegable'
 
 const TAMANO = 20
 
@@ -125,6 +126,7 @@ export default function Listado() {
         </Link>
       </div>
 
+      <Plegable>
       <form className="filtros tarjeta" aria-label="Filtros" onSubmit={buscar}>
         <label>Clave<input value={borrador.clave} onChange={campo('clave')} placeholder="Ej. MAT-0142" /></label>
         <label>Área
@@ -152,6 +154,7 @@ export default function Listado() {
           <button type="button" className="fantasma" onClick={limpiar}>Limpiar</button>
         </div>
       </form>
+      </Plegable>
 
       {error && <p className="error" role="alert">{error}</p>}
       {datos?.truncado && (

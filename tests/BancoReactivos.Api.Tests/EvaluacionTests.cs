@@ -33,11 +33,11 @@ public class EvaluacionTests(ApiFixture api)
     }
 
     private int AsignacionId(int reactivoId, string juez) => api.Escalar<int>(
-        "SELECT AsignacionId FROM bdr.ReactivoAsignacion WHERE ReactivoId = @reactivoId AND JuezUsuarioId = @j",
+        "SELECT AsignacionId FROM dbo.ReactivoAsignacion WHERE ReactivoId = @reactivoId AND JuezUsuarioId = @j",
         new { reactivoId, j = api.UsuarioId(juez) });
 
     private int EstatusReactivo(int id) =>
-        api.Escalar<int>("SELECT EstatusReactivoId FROM bdr.Reactivo WHERE ReactivoId = @id", new { id });
+        api.Escalar<int>("SELECT EstatusReactivoId FROM dbo.Reactivo WHERE ReactivoId = @id", new { id });
 
     private async Task<EvaluacionJuezDetalle> Detalle(HttpClient juez, int asignacionId)
     {
@@ -91,7 +91,7 @@ public class EvaluacionTests(ApiFixture api)
     {
         Skip.If(ApiFixture.Conexion is null, Omitir);
         var r = await CrearReactivo();
-        api.Ejecutar("UPDATE bdr.ReactivoRespuesta SET EsCorrecta = 0 WHERE ReactivoId = @id", new { id = r.ReactivoId });
+        api.Ejecutar("UPDATE dbo.ReactivoRespuesta SET EsCorrecta = 0 WHERE ReactivoId = @id", new { id = r.ReactivoId });
 
         var resumen = await Enviar([r.ReactivoId], ["it_juez1"]);
 
@@ -172,7 +172,7 @@ public class EvaluacionTests(ApiFixture api)
         var r = await CrearReactivo();
         await Enviar([r.ReactivoId], ["it_juez1"], DateOnly.FromDateTime(DateTime.Today.AddDays(1)));
         var a = AsignacionId(r.ReactivoId, "it_juez1");
-        api.Ejecutar("UPDATE bdr.ReactivoAsignacion SET FechaLimite = DATEADD(DAY, -2, CAST(SYSDATETIME() AS date)) WHERE AsignacionId = @a", new { a });
+        api.Ejecutar("UPDATE dbo.ReactivoAsignacion SET FechaLimite = DATEADD(DAY, -2, CAST(SYSDATETIME() AS date)) WHERE AsignacionId = @a", new { a });
 
         var juez = await api.ClienteAsync("it_juez1");
         var admin = await api.ClienteAsync("it_admin");
@@ -274,7 +274,7 @@ public class EvaluacionTests(ApiFixture api)
         Assert.True(d2.Editable);
         // bitácora a nombre del juez
         Assert.True(api.Escalar<int>(
-            "SELECT COUNT(*) FROM bdr.Bitacora WHERE ReactivoId = @id AND Entidad = 'ReactivoEvaluacion' AND UsuarioId = @u",
+            "SELECT COUNT(*) FROM dbo.Bitacora WHERE ReactivoId = @id AND Entidad = 'ReactivoEvaluacion' AND UsuarioId = @u",
             new { id = r.ReactivoId, u = api.UsuarioId("it_juez1") }) >= 2);
     }
 
@@ -304,7 +304,7 @@ public class EvaluacionTests(ApiFixture api)
         var visto = await admin.GetFromJsonAsync<ReactivoDetalle>($"/api/reactivos/{r.ReactivoId}");
         Assert.Equal(nueva, visto!.Descripcion);
         Assert.Equal(1, api.Escalar<int>(
-            "SELECT COUNT(*) FROM bdr.Bitacora WHERE ReactivoId = @id AND Campo = N'DescripcionCifrada' AND Accion = 'UPDATE' AND UsuarioId = @u",
+            "SELECT COUNT(*) FROM dbo.Bitacora WHERE ReactivoId = @id AND Campo = N'DescripcionCifrada' AND Accion = 'UPDATE' AND UsuarioId = @u",
             new { id = r.ReactivoId, u = api.UsuarioId("it_juez1") }));
 
         // quitar la imagen
@@ -488,7 +488,7 @@ public class EvaluacionTests(ApiFixture api)
         var a1 = AsignacionId(r.ReactivoId, "it_juez1");
         Assert.Equal("Revisar la redacción del enunciado", (await Detalle(await api.ClienteAsync("it_juez1"), a1)).Indicaciones);
         Assert.Equal(1, api.Escalar<int>(
-            "SELECT COUNT(*) FROM bdr.Bitacora WHERE Entidad = 'ReactivoAsignacion' AND EntidadId = @a1 AND Campo = N'Indicaciones'", new { a1 }));
+            "SELECT COUNT(*) FROM dbo.Bitacora WHERE Entidad = 'ReactivoAsignacion' AND EntidadId = @a1 AND Campo = N'Indicaciones'", new { a1 }));
 
         Assert.Equal(HttpStatusCode.NoContent,
             (await admin.PostAsJsonAsync($"/api/asignaciones/{a1}/reasignar", new ReasignacionSolicitud { JuezId = api.UsuarioId("it_juez2") })).StatusCode);
@@ -532,8 +532,8 @@ public class EvaluacionTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent,
             (await admin.PostAsJsonAsync($"/api/asignaciones/{a1}/reasignar", new ReasignacionSolicitud { JuezId = juez2 })).StatusCode);
 
-        Assert.Equal(4, api.Escalar<int>("SELECT EstatusAsignacionId FROM bdr.ReactivoAsignacion WHERE AsignacionId = @a1", new { a1 }));
-        Assert.Equal(1, api.Escalar<int>("SELECT EstatusAsignacionId FROM bdr.ReactivoAsignacion WHERE ReactivoId = @id AND JuezUsuarioId = @juez2",
+        Assert.Equal(4, api.Escalar<int>("SELECT EstatusAsignacionId FROM dbo.ReactivoAsignacion WHERE AsignacionId = @a1", new { a1 }));
+        Assert.Equal(1, api.Escalar<int>("SELECT EstatusAsignacionId FROM dbo.ReactivoAsignacion WHERE ReactivoId = @id AND JuezUsuarioId = @juez2",
             new { id = r.ReactivoId, juez2 }));
         Assert.Equal(2, EstatusReactivo(r.ReactivoId));          // siguió En evaluación todo el tiempo
 
@@ -543,7 +543,7 @@ public class EvaluacionTests(ApiFixture api)
         var a2 = AsignacionId(r.ReactivoId, "it_juez2");
         var rechazo = await admin.PostAsJsonAsync($"/api/asignaciones/{a2}/reasignar", new ReasignacionSolicitud { JuezId = api.UsuarioId("it_capt1") });
         Assert.True((int)rechazo.StatusCode is >= 400 and < 500);
-        Assert.Equal(1, api.Escalar<int>("SELECT EstatusAsignacionId FROM bdr.ReactivoAsignacion WHERE AsignacionId = @a2", new { a2 }));   // intacta
+        Assert.Equal(1, api.Escalar<int>("SELECT EstatusAsignacionId FROM dbo.ReactivoAsignacion WHERE AsignacionId = @a2", new { a2 }));   // intacta
 
         var capt = await api.ClienteAsync("it_capt1");
         Assert.Equal(HttpStatusCode.Forbidden,

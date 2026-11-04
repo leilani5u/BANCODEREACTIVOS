@@ -42,7 +42,7 @@ public static class ValidadorSesion
             return await cn.QuerySingleOrDefaultAsync<EstadoCuenta>(new CommandDefinition(
                 @"SELECT CAST(CASE WHEN u.Activo = 1 AND r.Activo = 1 THEN 1 ELSE 0 END AS bit) AS Activa,
                          r.Clave AS Rol, u.VersionSesion AS Version
-                  FROM bdr.Usuario u JOIN bdr.Rol r ON r.RolId = u.RolId WHERE u.UsuarioId = @id",
+                  FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId WHERE u.UsuarioId = @id",
                 new { id }, cancellationToken: contexto.HttpContext.RequestAborted));
         });
 

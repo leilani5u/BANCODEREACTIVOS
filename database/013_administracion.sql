@@ -1,7 +1,7 @@
 /* =====================================================================
    SISTEMA DE BANCO DE REACTIVOS (SBR)
    Script   : 013 - Administracion de usuarios (v2.0)
-   Contenido: columnas de seguridad de sesion en bdr.Usuario (migracion de
+   Contenido: columnas de seguridad de sesion en dbo.Usuario (migracion de
               bases creadas antes de este script; las instalaciones nuevas ya
               las traen en 002) y bitacora de cambios de usuarios.
    Idempotente.
@@ -14,18 +14,18 @@ GO
 /* DebeCambiarPassword: la clave fue asignada por el administrador y debe cambiarse al entrar.
    VersionSesion: sube con cada baja, cambio de rol o restablecimiento; las sesiones abiertas con una version
    anterior dejan de ser validas. */
-IF COL_LENGTH(N'bdr.Usuario', N'DebeCambiarPassword') IS NULL
-    ALTER TABLE bdr.Usuario ADD DebeCambiarPassword bit NOT NULL
+IF COL_LENGTH(N'dbo.Usuario', N'DebeCambiarPassword') IS NULL
+    ALTER TABLE dbo.Usuario ADD DebeCambiarPassword bit NOT NULL
         CONSTRAINT DF_Usuario_DebeCambiar DEFAULT (0);
-IF COL_LENGTH(N'bdr.Usuario', N'VersionSesion') IS NULL
-    ALTER TABLE bdr.Usuario ADD VersionSesion int NOT NULL
+IF COL_LENGTH(N'dbo.Usuario', N'VersionSesion') IS NULL
+    ALTER TABLE dbo.Usuario ADD VersionSesion int NOT NULL
         CONSTRAINT DF_Usuario_VersionSesion DEFAULT (1);
 GO
 
 /* Bitacora de usuarios. NUNCA se guarda el hash de la contrasena: solo el hecho de que cambio. Los intentos
    fallidos, el ultimo acceso y la version de sesion son operativos y no se registran. */
-CREATE OR ALTER TRIGGER bdr.trg_Usuario_Bitacora
-ON bdr.Usuario AFTER INSERT, UPDATE
+CREATE OR ALTER TRIGGER dbo.trg_Usuario_Bitacora
+ON dbo.Usuario AFTER INSERT, UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -43,7 +43,7 @@ BEGIN
         FROM inserted i
         LEFT JOIN deleted d ON d.UsuarioId = i.UsuarioId
     )
-    INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
     SELECT @u, 'Usuario', Id, NULL, Accion, Campo, Ant, Nuevo
     FROM (
         SELECT Id, Accion, N'NombreUsuario' AS Campo, CONVERT(nvarchar(max), dNombre) AS Ant, CONVERT(nvarchar(max), iNombre) AS Nuevo

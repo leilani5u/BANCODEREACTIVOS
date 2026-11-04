@@ -1,6 +1,6 @@
 namespace BancoReactivos.Cifrado;
 
-/// <summary>Catálogo de llaves en memoria (pruebas y desarrollo). Producción: bdr.CatLlaveCifrado.</summary>
+/// <summary>Catálogo de llaves en memoria (pruebas y desarrollo). Producción: dbo.CatLlaveCifrado.</summary>
 public sealed class CatalogoLlavesEnMemoria : ILlaveCatalogo
 {
     private readonly Dictionary<short, LlaveCifrado> _llaves = new();

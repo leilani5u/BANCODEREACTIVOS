@@ -47,7 +47,7 @@ public class AuditoriaTests(ApiFixture api)
     }
 
     private void Rellenar(string accion, int filas) => api.Ejecutar(
-        @"INSERT bdr.Bitacora (Entidad, EntidadId, Accion)
+        @"INSERT dbo.Bitacora (Entidad, EntidadId, Accion)
           SELECT TOP (@filas) 'Prueba', 0, @accion FROM sys.all_objects a CROSS JOIN sys.all_objects b", new { filas, accion });
 
     private static string AccionUnica() => "PR" + Guid.NewGuid().ToString("N")[..8];
@@ -218,9 +218,9 @@ public class AuditoriaTests(ApiFixture api)
         Assert.StartsWith("0x", eliminada.ValorAnterior);
 
         // llave de datos del reactivo alterada en la base: el contenido se marca y no se muestra
-        var dek = api.Escalar<byte[]>("SELECT DekCifrada FROM bdr.Reactivo WHERE ReactivoId = @id", new { id = r.ReactivoId });
+        var dek = api.Escalar<byte[]>("SELECT DekCifrada FROM dbo.Reactivo WHERE ReactivoId = @id", new { id = r.ReactivoId });
         dek[20] ^= 0x01;
-        api.Ejecutar("UPDATE bdr.Reactivo SET DekCifrada = @dek WHERE ReactivoId = @id", new { dek, id = r.ReactivoId });
+        api.Ejecutar("UPDATE dbo.Reactivo SET DekCifrada = @dek WHERE ReactivoId = @id", new { dek, id = r.ReactivoId });
         var alterada = (await Consultar(admin, $"reactivoId={r.ReactivoId}&entidad=Reactivo&campo=DescripcionCifrada&descifrar=true")).Items;
         Assert.All(alterada, x => { Assert.Equal("Alterado", x.EstadoDescifrado); Assert.Null(x.ValorNuevoDescifrado); });
     }
@@ -232,7 +232,7 @@ public class AuditoriaTests(ApiFixture api)
         var r = await Crear(api.Nuevo());
         var admin = await api.ClienteAsync("it_admin");
         var adminId = api.UsuarioId("it_admin");
-        int Accesos(string accion) => api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE Accion = @accion AND UsuarioId = @adminId", new { accion, adminId });
+        int Accesos(string accion) => api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE Accion = @accion AND UsuarioId = @adminId", new { accion, adminId });
 
         var descifrados = Accesos("DESCIFRAR_BITACORA");
         var exportaciones = Accesos("EXPORTAR_BITACORA");
@@ -244,9 +244,9 @@ public class AuditoriaTests(ApiFixture api)
         (await admin.GetAsync($"/api/bitacora/exportar?formato=csv&reactivoId={r.ReactivoId}")).EnsureSuccessStatusCode();
         Assert.Equal(exportaciones + 1, Accesos("EXPORTAR_BITACORA"));
 
-        var fila = api.Escalar<string>("SELECT TOP 1 ValorNuevo FROM bdr.Bitacora WHERE Accion = 'EXPORTAR_BITACORA' AND UsuarioId = @adminId ORDER BY BitacoraId DESC", new { adminId });
+        var fila = api.Escalar<string>("SELECT TOP 1 ValorNuevo FROM dbo.Bitacora WHERE Accion = 'EXPORTAR_BITACORA' AND UsuarioId = @adminId ORDER BY BitacoraId DESC", new { adminId });
         Assert.Contains($"\"ReactivoId\":{r.ReactivoId}", fila);
-        Assert.Equal("csv", api.Escalar<string>("SELECT TOP 1 Campo FROM bdr.Bitacora WHERE Accion = 'EXPORTAR_BITACORA' AND UsuarioId = @adminId ORDER BY BitacoraId DESC", new { adminId }));
+        Assert.Equal("csv", api.Escalar<string>("SELECT TOP 1 Campo FROM dbo.Bitacora WHERE Accion = 'EXPORTAR_BITACORA' AND UsuarioId = @adminId ORDER BY BitacoraId DESC", new { adminId }));
     }
 
     // ---------- Exportación ----------
@@ -338,12 +338,12 @@ public class AuditoriaTests(ApiFixture api)
         await Crear(api.Nuevo());
         var admin = await api.ClienteAsync("it_admin");
         var dis = await api.ClienteAsync("it_dis");
-        var totalReactivos = api.Escalar<int>("SELECT COUNT(*) FROM bdr.Reactivo");
+        var totalReactivos = api.Escalar<int>("SELECT COUNT(*) FROM dbo.Reactivo");
 
         var porEstatus = (await admin.GetFromJsonAsync<List<ReactivosPorEstatus>>("/api/reportes/reactivos-por-estatus"))!;
         Assert.Equal(["Registrado", "En evaluación", "Evaluado", "Inactivo"], porEstatus.Select(x => x.Estatus));
         Assert.Equal(totalReactivos, porEstatus.Sum(x => x.Total));
-        Assert.Equal(api.Escalar<int>("SELECT COUNT(*) FROM bdr.Reactivo WHERE EstatusReactivoId = 3"), porEstatus.Single(x => x.EstatusReactivoId == 3).Total);
+        Assert.Equal(api.Escalar<int>("SELECT COUNT(*) FROM dbo.Reactivo WHERE EstatusReactivoId = 3"), porEstatus.Single(x => x.EstatusReactivoId == 3).Total);
 
         var porArea = (await dis.GetFromJsonAsync<List<ReactivosPorArea>>("/api/reportes/reactivos-por-area"))!;
         Assert.Equal(totalReactivos, porArea.Sum(x => x.Total));
@@ -352,9 +352,9 @@ public class AuditoriaTests(ApiFixture api)
 
         var uso = (await admin.GetFromJsonAsync<ResumenUso>("/api/reportes/uso"))!;
         Assert.Equal(totalReactivos, uso.Total);
-        Assert.Equal(api.Escalar<int>("SELECT COUNT(*) FROM bdr.vw_ReactivosDisponibles"), uso.Disponibles);
+        Assert.Equal(api.Escalar<int>("SELECT COUNT(*) FROM dbo.vw_ReactivosDisponibles"), uso.Disponibles);
         Assert.Equal(api.Escalar<int>(
-            "SELECT COUNT(DISTINCT er.ReactivoId) FROM bdr.ExamenReactivo er JOIN bdr.Examen e ON e.ExamenId = er.ExamenId WHERE e.EstatusExamenId <> 4"), uso.Utilizados);
+            "SELECT COUNT(DISTINCT er.ReactivoId) FROM dbo.ExamenReactivo er JOIN dbo.Examen e ON e.ExamenId = er.ExamenId WHERE e.EstatusExamenId <> 4"), uso.Utilizados);
         Assert.Equal(Math.Round(100m * uso.Utilizados / (uso.Utilizados + uso.Disponibles), 2), uso.PorcentajeUtilizado);
     }
 
@@ -376,10 +376,10 @@ public class AuditoriaTests(ApiFixture api)
         Assert.Equal(antes.Asignados + 2, enviados.Asignados);
         Assert.Equal(antes.SinIniciar + 2, enviados.SinIniciar);
 
-        var a1 = api.Escalar<int>("SELECT AsignacionId FROM bdr.ReactivoAsignacion WHERE ReactivoId = @id", new { id = r1.ReactivoId });
+        var a1 = api.Escalar<int>("SELECT AsignacionId FROM dbo.ReactivoAsignacion WHERE ReactivoId = @id", new { id = r1.ReactivoId });
         (await juez.PostAsJsonAsync($"/api/juez/asignaciones/{a1}/concluir", new EvaluacionJuezEntrada { GradoDificultadId = 3, Puntuacion = 8m })).EnsureSuccessStatusCode();
-        var a2 = api.Escalar<int>("SELECT AsignacionId FROM bdr.ReactivoAsignacion WHERE ReactivoId = @id", new { id = r2.ReactivoId });
-        api.Ejecutar("UPDATE bdr.ReactivoAsignacion SET FechaLimite = DATEADD(DAY, -1, CAST(SYSDATETIME() AS date)) WHERE AsignacionId = @a2", new { a2 });
+        var a2 = api.Escalar<int>("SELECT AsignacionId FROM dbo.ReactivoAsignacion WHERE ReactivoId = @id", new { id = r2.ReactivoId });
+        api.Ejecutar("UPDATE dbo.ReactivoAsignacion SET FechaLimite = DATEADD(DAY, -1, CAST(SYSDATETIME() AS date)) WHERE AsignacionId = @a2", new { a2 });
 
         var despues = await Avance();
         Assert.Equal(antes.Concluidos + 1, despues.Concluidos);

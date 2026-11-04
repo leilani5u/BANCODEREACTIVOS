@@ -4,17 +4,22 @@ import Diseno from './Diseno'
 import Marco from './Marco'
 import { menu, type Rol } from './roles'
 import CambiarPassword from './pages/CambiarPassword'
-import Inicio from './pages/Inicio'
 import Pendiente from './pages/Pendiente'
 import Utilizados from './pages/Utilizados'
 import Administracion from './pages/admin'
 import Asignaciones from './pages/asignaciones'
-import Bitacora from './pages/bitacora/Bitacora'
 import Examenes from './pages/examenes'
 import Juez from './pages/juez'
 import Reactivos from './pages/reactivos'
 import Reportes from './pages/reportes/Reportes'
 import RutasSbr from './sbr/RutasSbr'
+import { inicioSbr } from './sbr/inicio'
+
+/** El inicio de cada rol está en el diseño nuevo. */
+function InicioRol() {
+  const { sesion } = useAuth()
+  return sesion ? <Navigate to={inicioSbr[sesion.rol]} replace /> : null
+}
 
 function SoloRoles({ roles, children }: { roles: Rol[]; children: React.ReactNode }) {
   const { sesion } = useAuth()
@@ -31,7 +36,7 @@ export default function App() {
       <Route path="/login" element={<Navigate to="/sbr/login" replace />} />
       <Route path="/cambiar-password" element={<CambiarPassword />} />
       <Route element={<Diseno />}>
-        <Route index element={<Inicio />} />
+        <Route index element={<InicioRol />} />
         <Route
           path="reactivos/*"
           element={<SoloRoles roles={['ADMIN', 'CAPT']}><Reactivos /></SoloRoles>}
@@ -50,7 +55,7 @@ export default function App() {
         />
         <Route
           path="bitacora"
-          element={<SoloRoles roles={['ADMIN']}><Bitacora /></SoloRoles>}
+          element={<Navigate to="/sbr/bitacora" replace />}
         />
         <Route
           path="reportes"

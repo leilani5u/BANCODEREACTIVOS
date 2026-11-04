@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { fechaCorta } from '../../fechas'
-import { estatusAsignacion, type AsignacionResumen, type Pagina, type RolResumen, type UsuarioResumen } from '../../tipos'
+import { estatusAsignacion, type AsignacionResumen, type Pagina, type RolResumen, type UsuarioResumen } from '../../tipos'
+import Plegable from '../../Plegable'
 
 const TAMANO = 20
 
@@ -79,6 +80,7 @@ export default function Seguimiento() {
 
   return (
     <div>
+      <Plegable>
       <div className="filtros tarjeta">
         <label>Estatus
           <select value={estatusId} onChange={(e) => { setPagina(1); setEstatusId(e.target.value) }}>
@@ -91,6 +93,7 @@ export default function Seguimiento() {
           Solo vencidas
         </label>
       </div>
+      </Plegable>
 
       {error && <p className="error" role="alert">{error}</p>}
 

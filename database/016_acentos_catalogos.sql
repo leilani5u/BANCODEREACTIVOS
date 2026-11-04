@@ -24,13 +24,13 @@ DECLARE @a nchar(1) = NCHAR(225),   -- á
         @i nchar(1) = NCHAR(237),   -- í
         @o nchar(1) = NCHAR(243);   -- ó
 
-UPDATE bdr.CatGradoDificultad SET Nombre = N'Muy f' + @a + N'cil'   WHERE GradoDificultadId = 1 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Muy facil';
-UPDATE bdr.CatGradoDificultad SET Nombre = N'F' + @a + N'cil'       WHERE GradoDificultadId = 2 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Facil';
-UPDATE bdr.CatGradoDificultad SET Nombre = N'Dif' + @i + N'cil'     WHERE GradoDificultadId = 4 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Dificil';
-UPDATE bdr.CatGradoDificultad SET Nombre = N'Muy dif' + @i + N'cil' WHERE GradoDificultadId = 5 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Muy dificil';
+UPDATE dbo.CatGradoDificultad SET Nombre = N'Muy f' + @a + N'cil'   WHERE GradoDificultadId = 1 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Muy facil';
+UPDATE dbo.CatGradoDificultad SET Nombre = N'F' + @a + N'cil'       WHERE GradoDificultadId = 2 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Facil';
+UPDATE dbo.CatGradoDificultad SET Nombre = N'Dif' + @i + N'cil'     WHERE GradoDificultadId = 4 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Dificil';
+UPDATE dbo.CatGradoDificultad SET Nombre = N'Muy dif' + @i + N'cil' WHERE GradoDificultadId = 5 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Muy dificil';
 
-UPDATE bdr.CatEstatusReactivo   SET Nombre = N'En evaluaci' + @o + N'n' WHERE EstatusReactivoId = 2   AND Nombre COLLATE Latin1_General_100_CS_AS = N'En evaluacion';
-UPDATE bdr.CatEstatusAsignacion SET Nombre = N'En evaluaci' + @o + N'n' WHERE EstatusAsignacionId = 2 AND Nombre COLLATE Latin1_General_100_CS_AS = N'En evaluacion';
+UPDATE dbo.CatEstatusReactivo   SET Nombre = N'En evaluaci' + @o + N'n' WHERE EstatusReactivoId = 2   AND Nombre COLLATE Latin1_General_100_CS_AS = N'En evaluacion';
+UPDATE dbo.CatEstatusAsignacion SET Nombre = N'En evaluaci' + @o + N'n' WHERE EstatusAsignacionId = 2 AND Nombre COLLATE Latin1_General_100_CS_AS = N'En evaluacion';
 -- Mismo nombre que el estatus del reactivo y que las pantallas del diseño.
-UPDATE bdr.CatEstatusAsignacion SET Nombre = N'Evaluado' WHERE EstatusAsignacionId = 3 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Evaluado (concluido)';
+UPDATE dbo.CatEstatusAsignacion SET Nombre = N'Evaluado' WHERE EstatusAsignacionId = 3 AND Nombre COLLATE Latin1_General_100_CS_AS = N'Evaluado (concluido)';
 GO

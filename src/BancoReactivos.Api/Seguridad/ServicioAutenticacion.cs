@@ -28,7 +28,7 @@ public sealed class ServicioAutenticacion(
     // Hash válido para igualar el tiempo de respuesta cuando el usuario no existe.
     private static readonly string HashFicticio = new PasswordHasher<UsuarioCredencial>().HashPassword(null!, "no-existe");
 
-    private const string ContarFallo = @"UPDATE bdr.Usuario
+    private const string ContarFallo = @"UPDATE dbo.Usuario
                   SET IntentosFallidos = CASE WHEN IntentosFallidos + 1 >= @max THEN 0 ELSE IntentosFallidos + 1 END,
                       BloqueadoHasta   = CASE WHEN IntentosFallidos + 1 >= @max
                                               THEN DATEADD(MINUTE, @minutos, SYSDATETIME()) ELSE BloqueadoHasta END
@@ -54,7 +54,7 @@ public sealed class ServicioAutenticacion(
                      CAST(CASE WHEN u.BloqueadoHasta > SYSDATETIME() THEN 1 ELSE 0 END AS bit) AS Bloqueado,
                      CASE WHEN u.BloqueadoHasta > SYSDATETIME()
                           THEN DATEDIFF(MINUTE, SYSDATETIME(), u.BloqueadoHasta) + 1 ELSE 0 END AS MinutosRestantes
-              FROM bdr.Usuario u JOIN bdr.Rol r ON r.RolId = u.RolId";
+              FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId";
 
     public async Task<ResultadoLogin> IniciarSesionAsync(string? usuario, string? password, CancellationToken ct)
     {
@@ -89,7 +89,7 @@ public sealed class ServicioAutenticacion(
         var nuevoHash = verificacion == PasswordVerificationResult.SuccessRehashNeeded
             ? hasher.HashPassword(null!, password!) : null;
         await cn.ExecuteAsync(new CommandDefinition(
-            @"UPDATE bdr.Usuario
+            @"UPDATE dbo.Usuario
               SET IntentosFallidos = 0, BloqueadoHasta = NULL, UltimoAcceso = SYSDATETIME(),
                   PasswordHash = COALESCE(@hash, PasswordHash)
               WHERE UsuarioId = @id", new { id = fila.UsuarioId, hash = nuevoHash }, cancellationToken: ct));
@@ -128,11 +128,11 @@ public sealed class ServicioAutenticacion(
         if (errores.Count > 0) throw new ValidacionException("nueva", string.Join(" ", errores));
 
         var version = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            @"UPDATE bdr.Usuario
+            @"UPDATE dbo.Usuario
               SET PasswordHash = @hash, DebeCambiarPassword = 0, IntentosFallidos = 0, BloqueadoHasta = NULL,
                   VersionSesion = VersionSesion + 1
               WHERE UsuarioId = @id;
-              SELECT VersionSesion FROM bdr.Usuario WHERE UsuarioId = @id;",
+              SELECT VersionSesion FROM dbo.Usuario WHERE UsuarioId = @id;",
             new { id = fila.UsuarioId, hash = hasher.HashPassword(null!, nueva!) }, cancellationToken: ct));
 
         log.LogInformation("Contraseña cambiada: cuenta {UsuarioId}", fila.UsuarioId);

@@ -4,7 +4,7 @@ Complementa el EDT (secciones 3.3, 4.4, 4.8 y 7). Los bloques de T-SQL y de coma
 
 ## 1. Cuenta de la aplicación (EDT 4.8)
 
-La API no debe conectarse como `sa`, `dbo` ni `db_owner`. Ejecute `database/014_cuenta_aplicacion.sql`: crea el rol `sbr_aplicacion` con lectura, inserción, actualización y ejecución sobre el esquema `bdr`, borrado solo de `bdr.ReactivoRespuesta`, y **UPDATE y DELETE negados sobre `bdr.Bitacora`**. Después asocie la cuenta de servicio como indica el final del script.
+La API no debe conectarse como `sa`, `dbo` ni `db_owner`. Ejecute `database/014_cuenta_aplicacion.sql`: crea el rol `sbr_aplicacion` con lectura, inserción, actualización y ejecución sobre el esquema `dbo`, borrado solo de `dbo.ReactivoRespuesta`, y **UPDATE y DELETE negados sobre `dbo.Bitacora`**. Después asocie la cuenta de servicio como indica el final del script.
 
 Con esa cuenta no se pueden crear ni alterar tablas: los scripts de `database/` se ejecutan con una cuenta administradora, nunca con la de la aplicación.
 
@@ -85,7 +85,7 @@ La bitácora es de solo inserción (`INSTEAD OF` impide modificar y borrar) y cr
 - cómo se archiva: como la tabla no admite `DELETE`, el archivado se hace con respaldos por filegroup o con particionamiento por fecha por parte del administrador de la base, no desde la aplicación;
 - que el respaldo de la base incluya la bitácora completa: ahí está la evidencia de quién cambió qué.
 
-Vigile el tamaño de `bdr.Bitacora` y de las tablas con imágenes cifradas (`bdr.Reactivo`, `bdr.ReactivoRespuesta`); si crecen demasiado, el EDT recomienda mover el binario a FILESTREAM o a almacenamiento de objetos.
+Vigile el tamaño de `dbo.Bitacora` y de las tablas con imágenes cifradas (`dbo.Reactivo`, `dbo.ReactivoRespuesta`); si crecen demasiado, el EDT recomienda mover el binario a FILESTREAM o a almacenamiento de objetos.
 
 ## 7. Despliegue de la API
 

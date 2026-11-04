@@ -25,3 +25,16 @@ export function valorLegible(campo: string | null, valor: string | null, usuario
   }
   return { texto: valor, tipo: 'texto' }
 }
+
+/** Nombre de la acción para mostrar (lineamientos SEG: sin textos en mayúsculas). El filtro sigue enviando la clave. */
+export const NOMBRE_ACCION: Record<string, string> = {
+  INSERT: 'Alta',
+  UPDATE: 'Modificación',
+  DELETE: 'Baja',
+  ASIGNACION: 'Asignación',
+  ESTATUS: 'Cambio de estatus',
+  SELECCION_EXAMEN: 'Selección en examen',
+  QUITAR_EXAMEN: 'Retiro de examen',
+  ORDEN_EXAMEN: 'Orden en examen',
+}
+export const nombreAccion = (a: string) => NOMBRE_ACCION[a] ?? a

@@ -19,11 +19,11 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
 
     private const string SelectResumen = @"SELECT e.ExamenId, e.Clave, e.Nombre, e.Descripcion, e.FechaAplicacion,
             e.EstatusExamenId, ce.Nombre AS Estatus,
-            (SELECT COUNT(*) FROM bdr.ExamenReactivo er WHERE er.ExamenId = e.ExamenId) AS NumReactivos,
+            (SELECT COUNT(*) FROM dbo.ExamenReactivo er WHERE er.ExamenId = e.ExamenId) AS NumReactivos,
             u.NombreUsuario AS CreadoPor, e.FechaCreacion, e.FechaCancelacion
-        FROM bdr.Examen e
-        JOIN bdr.CatEstatusExamen ce ON ce.EstatusExamenId = e.EstatusExamenId
-        JOIN bdr.Usuario u ON u.UsuarioId = e.CreadoPorUsuarioId";
+        FROM dbo.Examen e
+        JOIN dbo.CatEstatusExamen ce ON ce.EstatusExamenId = e.EstatusExamenId
+        JOIN dbo.Usuario u ON u.UsuarioId = e.CreadoPorUsuarioId";
 
     // ---------- Evaluaciones ----------
 
@@ -43,7 +43,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         p.Add("FechaAplicacion", Fecha(e.FechaAplicacion), DbType.Date);
         p.Add("UsuarioId", usuario.Id);
         p.Add("ExamenId", dbType: DbType.Int32, direction: ParameterDirection.Output);
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_CrearExamen", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_CrearExamen", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
         return await ObtenerAsync(p.Get<int>("ExamenId"), ct);
     }
 
@@ -58,9 +58,9 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         examen.Reactivos = (await cn.QueryAsync<ExamenReactivoItem>(new CommandDefinition(
             @"SELECT er.ReactivoId, v.Clave, v.Area, er.Orden, v.PuntuacionPromedio, v.DificultadPromedio,
                      er.FechaSeleccion, u.NombreUsuario AS SeleccionadoPor
-              FROM bdr.ExamenReactivo er
-              JOIN bdr.vw_ReactivoResumen v ON v.ReactivoId = er.ReactivoId
-              JOIN bdr.Usuario u ON u.UsuarioId = er.SeleccionadoPorUsuarioId
+              FROM dbo.ExamenReactivo er
+              JOIN dbo.vw_ReactivoResumen v ON v.ReactivoId = er.ReactivoId
+              JOIN dbo.Usuario u ON u.UsuarioId = er.SeleccionadoPorUsuarioId
               WHERE er.ExamenId = @id ORDER BY er.Orden, er.ExamenReactivoId", new { id }, cancellationToken: ct))).ToList();
         return examen;
     }
@@ -79,7 +79,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
 
         await using var cn = await fabrica.AbrirAsync(ct);
         var total = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            $"SELECT COUNT(*) FROM bdr.Examen e {filtro} OPTION (RECOMPILE)", p, cancellationToken: ct));
+            $"SELECT COUNT(*) FROM dbo.Examen e {filtro} OPTION (RECOMPILE)", p, cancellationToken: ct));
         var filas = (await cn.QueryAsync<ExamenResumen>(new CommandDefinition(
             $"{SelectResumen} {filtro} ORDER BY e.FechaCreacion DESC, e.ExamenId DESC OFFSET @salto ROWS FETCH NEXT @cantidad ROWS ONLY OPTION (RECOMPILE)",
             p, cancellationToken: ct))).ToList();
@@ -99,7 +99,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         p.Add("Nombre", e.Nombre.Trim());
         p.Add("Descripcion", e.Descripcion);
         p.Add("FechaAplicacion", Fecha(e.FechaAplicacion), DbType.Date);
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_ActualizarExamen", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_ActualizarExamen", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
         return await ObtenerAsync(id, ct);
     }
 
@@ -107,7 +107,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
     {
         ExigirRol(Roles.Diseñador);
         await using var cn = await fabrica.AbrirAsync(ct);
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_CambiarEstatusExamen",
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_CambiarEstatusExamen",
             new { ExamenId = id, UsuarioId = usuario.Id, EstatusId = c.EstatusId },
             commandType: CommandType.StoredProcedure, cancellationToken: ct));
         return await ObtenerAsync(id, ct);
@@ -117,7 +117,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
     {
         ExigirRol(Roles.Diseñador);
         await using var cn = await fabrica.AbrirAsync(ct);
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_CancelarExamen",
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_CancelarExamen",
             new { ExamenId = id, UsuarioId = usuario.Id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
     }
 
@@ -133,7 +133,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
 
         await using var cn = await fabrica.AbrirAsync(ct);
         var estatus = await cn.ExecuteScalarAsync<byte?>(new CommandDefinition(
-            "SELECT EstatusExamenId FROM bdr.Examen WHERE ExamenId = @examenId", new { examenId }, cancellationToken: ct))
+            "SELECT EstatusExamenId FROM dbo.Examen WHERE ExamenId = @examenId", new { examenId }, cancellationToken: ct))
             ?? throw new NoEncontradoException("La evaluación no existe.");
         if (estatus is not (1 or 2))
             throw new ConflictoException("La evaluación no admite cambios de reactivos en su estatus actual.");
@@ -144,7 +144,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
             var r = new ResultadoSeleccion { ReactivoId = reactivoId };
             try
             {
-                await cn.ExecuteAsync(new CommandDefinition("bdr.usp_AgregarReactivoExamen",
+                await cn.ExecuteAsync(new CommandDefinition("dbo.usp_AgregarReactivoExamen",
                     new { ExamenId = examenId, ReactivoId = reactivoId, UsuarioId = usuario.Id },
                     commandType: CommandType.StoredProcedure, cancellationToken: ct));
                 r.Exito = true;
@@ -169,7 +169,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
     {
         ExigirRol(Roles.Diseñador);
         await using var cn = await fabrica.AbrirAsync(ct);
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_QuitarReactivoExamen",
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_QuitarReactivoExamen",
             new { ExamenId = examenId, ReactivoId = reactivoId, UsuarioId = usuario.Id },
             commandType: CommandType.StoredProcedure, cancellationToken: ct));
     }
@@ -180,7 +180,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         await using var cn = await fabrica.AbrirAsync(ct);
 
         var actuales = (await cn.QueryAsync<int>(new CommandDefinition(
-            "SELECT ReactivoId FROM bdr.ExamenReactivo WHERE ExamenId = @examenId", new { examenId }, cancellationToken: ct))).ToHashSet();
+            "SELECT ReactivoId FROM dbo.ExamenReactivo WHERE ExamenId = @examenId", new { examenId }, cancellationToken: ct))).ToHashSet();
         if (o.ReactivoIds.Distinct().Count() != o.ReactivoIds.Count || !actuales.SetEquals(o.ReactivoIds))
             throw new ValidacionException("reactivoIds", "Debe incluir exactamente los reactivos de la evaluación, sin repetir.");
 
@@ -192,8 +192,8 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         var p = new DynamicParameters();
         p.Add("ExamenId", examenId);
         p.Add("UsuarioId", usuario.Id);
-        p.Add("Orden", tabla.AsTableValuedParameter("bdr.tt_OrdenReactivo"));
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_ReordenarReactivosExamen", p,
+        p.Add("Orden", tabla.AsTableValuedParameter("dbo.tt_OrdenReactivo"));
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_ReordenarReactivosExamen", p,
             commandType: CommandType.StoredProcedure, cancellationToken: ct));
         return await ObtenerAsync(examenId, ct);
     }
@@ -215,7 +215,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         };
         var sentido = f.Descendente == true ? "DESC" : "ASC";   // columna y sentido salen de una lista cerrada
 
-        const string desde = @"FROM bdr.vw_ReactivosDisponibles v
+        const string desde = @"FROM dbo.vw_ReactivosDisponibles v
             WHERE (@clave IS NULL OR v.Clave LIKE @clave ESCAPE '\')
               AND (@areaId IS NULL OR v.AreaId = @areaId)
               AND (@puntuacionMin IS NULL OR v.PuntuacionPromedio >= @puntuacionMin)
@@ -249,7 +249,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
     {
         ExigirRol(Roles.Admin, Roles.Diseñador);
         var (pagina, tamano) = Paginacion(f.Pagina, f.Tamano);
-        const string desde = @"FROM bdr.vw_ReactivosUtilizados v
+        const string desde = @"FROM dbo.vw_ReactivosUtilizados v
             WHERE (@examenId IS NULL OR v.ExamenId = @examenId)
               AND (@clave IS NULL OR v.ReactivoClave LIKE @clave ESCAPE '\')";
         var p = new

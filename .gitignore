@@ -20,3 +20,10 @@ cookies.txt
 .idea/
 .claude/launch.json
 .claude/settings.local.json
+
+# Secretos locales: cadenas de conexion con credenciales jamas se versionan
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+.env
+.env.*

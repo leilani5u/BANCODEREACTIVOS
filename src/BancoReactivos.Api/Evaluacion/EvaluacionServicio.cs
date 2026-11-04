@@ -68,7 +68,7 @@ internal sealed class EvaluacionServicio(
                     p.Add("AdminUsuarioId", usuario.Id);
                     p.Add("FechaLimite", s.FechaLimite?.ToDateTime(TimeOnly.MinValue), DbType.Date);
                     p.Add("Indicaciones", indicaciones);
-                    await cn.ExecuteAsync(new CommandDefinition("bdr.usp_AsignarReactivo", p,
+                    await cn.ExecuteAsync(new CommandDefinition("dbo.usp_AsignarReactivo", p,
                         commandType: CommandType.StoredProcedure, cancellationToken: ct));
                     r.Exito = true;
                     resumen.Exitosas++;
@@ -88,7 +88,7 @@ internal sealed class EvaluacionServicio(
         ExigirRol(Roles.Admin);
         var pagina = Math.Max(1, f.Pagina ?? 1);
         var tamano = Math.Clamp(f.Tamano ?? 20, 1, 100);
-        const string desde = @"FROM bdr.vw_EvaluacionPorJuez v
+        const string desde = @"FROM dbo.vw_EvaluacionPorJuez v
             WHERE (@reactivoId IS NULL OR v.ReactivoId = @reactivoId)
               AND (@juezId IS NULL OR v.JuezUsuarioId = @juezId)
               AND (@estatusId IS NULL OR v.EstatusAsignacionId = @estatusId)
@@ -124,8 +124,8 @@ internal sealed class EvaluacionServicio(
         await using var cn = await fabrica.AbrirAsync(ct);
         return (await cn.QueryAsync<AsignacionVigente>(new CommandDefinition(
             @"SELECT a.ReactivoId, a.JuezUsuarioId AS JuezId
-              FROM bdr.ReactivoAsignacion a
-              JOIN bdr.Reactivo r ON r.ReactivoId = a.ReactivoId AND a.Ciclo = r.CicloActual
+              FROM dbo.ReactivoAsignacion a
+              JOIN dbo.Reactivo r ON r.ReactivoId = a.ReactivoId AND a.Ciclo = r.CicloActual
               WHERE a.EstatusAsignacionId <> 4 AND a.ReactivoId IN @reactivoIds",
             new { reactivoIds }, cancellationToken: ct))).ToList();
     }
@@ -134,7 +134,7 @@ internal sealed class EvaluacionServicio(
     {
         ExigirRol(Roles.Admin);
         await using var cn = await fabrica.AbrirAsync(ct);
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_CancelarAsignacion",
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_CancelarAsignacion",
             new { AsignacionId = asignacionId, AdminUsuarioId = usuario.Id },
             commandType: CommandType.StoredProcedure, cancellationToken: ct));
     }
@@ -153,7 +153,7 @@ internal sealed class EvaluacionServicio(
         await using var cn = await fabrica.AbrirAsync(ct);
         var origen = await cn.QuerySingleOrDefaultAsync<AsignacionFila>(new CommandDefinition(
             @"SELECT AsignacionId, ReactivoId, JuezUsuarioId, EstatusAsignacionId, FechaLimite, Indicaciones
-              FROM bdr.ReactivoAsignacion WHERE AsignacionId = @asignacionId", new { asignacionId }, cancellationToken: ct))
+              FROM dbo.ReactivoAsignacion WHERE AsignacionId = @asignacionId", new { asignacionId }, cancellationToken: ct))
             ?? throw new NoEncontradoException("La asignación no existe.");
         if (origen.EstatusAsignacionId is not (1 or 2))
             throw new ConflictoException("Solo se reasignan asignaciones pendientes.");
@@ -167,9 +167,9 @@ internal sealed class EvaluacionServicio(
         p.Add("AdminUsuarioId", usuario.Id);
         p.Add("FechaLimite", (s.FechaLimite is { } nueva ? nueva.ToDateTime(TimeOnly.MinValue) : origen.FechaLimite), DbType.Date);
         p.Add("Indicaciones", origen.Indicaciones);     // el juez nuevo recibe las mismas indicaciones
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_AsignarReactivo", p, tx,
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_AsignarReactivo", p, tx,
             commandType: CommandType.StoredProcedure, cancellationToken: ct));
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_CancelarAsignacion",
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_CancelarAsignacion",
             new { AsignacionId = asignacionId, AdminUsuarioId = usuario.Id }, tx,
             commandType: CommandType.StoredProcedure, cancellationToken: ct));
         await tx.CommitAsync(ct);
@@ -196,11 +196,11 @@ internal sealed class EvaluacionServicio(
                      CAST(CASE WHEN a.EstatusAsignacionId IN (1, 2) AND a.FechaLimite < CAST(SYSDATETIME() AS date)
                                THEN 1 ELSE 0 END AS bit) AS Vencida,
                      e.GradoDificultadId, e.Puntuacion
-              FROM bdr.ReactivoAsignacion a
-              JOIN bdr.Reactivo r ON r.ReactivoId = a.ReactivoId
-              JOIN bdr.CatArea ar ON ar.AreaId = r.AreaId
-              JOIN bdr.CatEstatusAsignacion ea ON ea.EstatusAsignacionId = a.EstatusAsignacionId
-              LEFT JOIN bdr.ReactivoEvaluacion e ON e.AsignacionId = a.AsignacionId
+              FROM dbo.ReactivoAsignacion a
+              JOIN dbo.Reactivo r ON r.ReactivoId = a.ReactivoId
+              JOIN dbo.CatArea ar ON ar.AreaId = r.AreaId
+              JOIN dbo.CatEstatusAsignacion ea ON ea.EstatusAsignacionId = a.EstatusAsignacionId
+              LEFT JOIN dbo.ReactivoEvaluacion e ON e.AsignacionId = a.AsignacionId
               WHERE a.JuezUsuarioId = @juez AND a.Ciclo = r.CicloActual AND a.EstatusAsignacionId <> 4
                 AND (@estatus IS NULL OR a.EstatusAsignacionId = @estatus)
               ORDER BY CASE WHEN a.EstatusAsignacionId = 3 THEN 1 ELSE 0 END,
@@ -257,7 +257,7 @@ internal sealed class EvaluacionServicio(
         var r = await cn.QuerySingleOrDefaultAsync<ResultadoReactivo>(new CommandDefinition(
             @"SELECT ReactivoId, Clave, EstatusReactivoId AS EstatusId, Estatus, CicloActual, JuecesConcluidos,
                      PuntuacionPromedio, DificultadPromedio
-              FROM bdr.vw_ReactivoResumen WHERE ReactivoId = @reactivoId", new { reactivoId }, cancellationToken: ct))
+              FROM dbo.vw_ReactivoResumen WHERE ReactivoId = @reactivoId", new { reactivoId }, cancellationToken: ct))
             ?? throw new NoEncontradoException("El reactivo no existe.");
 
         // El Diseñador solo trabaja con reactivos Evaluados (matriz de permisos 4.3).
@@ -267,7 +267,7 @@ internal sealed class EvaluacionServicio(
         r.Jueces = (await cn.QueryAsync<ResultadoJuez>(new CommandDefinition(
             @"SELECT AsignacionId, JuezUsuarioId, Juez, EstatusAsignacionId, EstatusAsignacion, DificultadValor, Dificultad,
                      Puntuacion, Observacion, FechaAsignacion, FechaLimite, FechaConclusion
-              FROM bdr.vw_EvaluacionPorJuez WHERE ReactivoId = @reactivoId AND Ciclo = @ciclo ORDER BY Juez",
+              FROM dbo.vw_EvaluacionPorJuez WHERE ReactivoId = @reactivoId AND Ciclo = @ciclo ORDER BY Juez",
             new { reactivoId, ciclo = r.CicloActual }, cancellationToken: ct))).ToList();
         return r;
     }
@@ -276,7 +276,7 @@ internal sealed class EvaluacionServicio(
     {
         await using var cn = await fabrica.AbrirAsync(ct);
         return (await cn.QueryAsync<GradoDificultad>(new CommandDefinition(
-            "SELECT GradoDificultadId, Valor, Nombre FROM bdr.CatGradoDificultad ORDER BY Valor", cancellationToken: ct))).ToList();
+            "SELECT GradoDificultadId, Valor, Nombre FROM dbo.CatGradoDificultad ORDER BY Valor", cancellationToken: ct))).ToList();
     }
 
     // ---------- Apoyo ----------
@@ -310,12 +310,12 @@ internal sealed class EvaluacionServicio(
             await reactivos.ModificarContenidoComoJuezAsync(cn, tx, a.ReactivoId, e.Descripcion, e.Imagen, e.QuitarImagen, rowVer!, ct);
 
         if (hayEvaluacion || !concluir)
-            await cn.ExecuteAsync(new CommandDefinition("bdr.usp_GuardarEvaluacion",
+            await cn.ExecuteAsync(new CommandDefinition("dbo.usp_GuardarEvaluacion",
                 new { AsignacionId = asignacionId, JuezUsuarioId = usuario.Id, e.GradoDificultadId, e.Puntuacion, e.Observacion },
                 tx, commandType: CommandType.StoredProcedure, cancellationToken: ct));
 
         if (concluir)
-            await cn.ExecuteAsync(new CommandDefinition("bdr.usp_ConcluirEvaluacion",
+            await cn.ExecuteAsync(new CommandDefinition("dbo.usp_ConcluirEvaluacion",
                 new { AsignacionId = asignacionId, JuezUsuarioId = usuario.Id },
                 tx, commandType: CommandType.StoredProcedure, cancellationToken: ct));
 
@@ -329,12 +329,12 @@ internal sealed class EvaluacionServicio(
             @"SELECT a.AsignacionId, a.ReactivoId, a.JuezUsuarioId, a.EstatusAsignacionId, ea.Nombre AS Estatus, a.FechaLimite, a.Indicaciones,
                      e.GradoDificultadId, e.Puntuacion, e.Observacion,
                      COALESCE(e.FechaActualizacion, e.FechaCreacion) AS UltimoGuardado,
-                     (SELECT COUNT(*) FROM bdr.ReactivoAsignacion o
+                     (SELECT COUNT(*) FROM dbo.ReactivoAsignacion o
                       WHERE o.ReactivoId = a.ReactivoId AND o.Ciclo = a.Ciclo AND o.AsignacionId <> a.AsignacionId
                         AND o.EstatusAsignacionId <> 4) AS OtrosJueces
-              FROM bdr.ReactivoAsignacion a
-              JOIN bdr.CatEstatusAsignacion ea ON ea.EstatusAsignacionId = a.EstatusAsignacionId
-              LEFT JOIN bdr.ReactivoEvaluacion e ON e.AsignacionId = a.AsignacionId
+              FROM dbo.ReactivoAsignacion a
+              JOIN dbo.CatEstatusAsignacion ea ON ea.EstatusAsignacionId = a.EstatusAsignacionId
+              LEFT JOIN dbo.ReactivoEvaluacion e ON e.AsignacionId = a.AsignacionId
               WHERE a.AsignacionId = @asignacionId", new { asignacionId }, cancellationToken: ct))
             ?? throw new NoEncontradoException("La asignación no existe.");
         if (a.JuezUsuarioId != usuario.Id)

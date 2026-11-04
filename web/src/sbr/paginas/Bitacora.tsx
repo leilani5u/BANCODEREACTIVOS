@@ -4,7 +4,7 @@ import { api, ApiError, descargar } from '../../api'
 import type { BitacoraEntrada, Pagina, UsuarioResumen } from '../../tipos'
 import css from '../estilos/Bitacora.css?inline'
 import { CHIP, CHIP_ACCION, fechaHora, num, paginasVisibles } from '../formato'
-import { nombreUsuario, valorLegible } from '../valoresBitacora'
+import { nombreUsuario, valorLegible, nombreAccion } from '../valoresBitacora'
 
 const TAMANO = 50
 const ACCIONES = ['INSERT', 'UPDATE', 'DELETE', 'ASIGNACION', 'ESTATUS', 'SELECCION_EXAMEN', 'QUITAR_EXAMEN', 'ORDEN_EXAMEN', 'ROTACION_LLAVE', 'DESCIFRAR_BITACORA', 'EXPORTAR_BITACORA']
@@ -21,6 +21,7 @@ function consulta(f: Filtros, descifrar: boolean, extra: Record<string, string>)
 
 /** Pantalla del diseño: design/static/Bitacora.html (marcado y estilos sin cambios), con GET /api/bitacora (RF-21, RF-22, CU-07). */
 export default function Bitacora() {
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const [usuarios, setUsuarios] = useState<UsuarioResumen[]>([])
   const [borrador, setBorrador] = useState<Filtros>(vacios)
   const [aplicados, setAplicados] = useState<Filtros>(vacios)
@@ -84,16 +85,17 @@ export default function Bitacora() {
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}>
 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/sbr">Inicio</Link> / Bitácora</p><h2 style={{ margin: '0px', fontSize: '30px', color: 'var(--sbr-acento)' }}>Consulta de bitácora</h2><p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Registro de solo inserción: una fila por campo modificado.</p></div>
-<div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><button className="sbr-btn sbr-btn-g" type="button" onClick={alternarDescifrado}>{descifrar ? 'Ocultar contenido descifrado' : 'Mostrar contenido descifrado'}</button><button className="sbr-btn sbr-btn-s" type="button" disabled={exportando} onClick={() => exportar('csv')}>Exportar CSV</button><button className="sbr-btn sbr-btn-s" type="button" disabled={exportando} onClick={() => exportar('xlsx')}>Exportar Excel</button></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/sbr">Inicio</Link> / Bitácora</p><h2 style={{ margin: '0px', fontSize: '24px', color: 'var(--sbr-titulo, #004B87)' }}>Consulta de bitácora</h2><p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Registro de solo inserción: una fila por campo modificado.</p></div>
+<div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><button className="sbr-btn sbr-btn-g sbr-ico-cerrar" type="button" onClick={alternarDescifrado}>{descifrar ? 'Ocultar contenido descifrado' : 'Mostrar contenido descifrado'}</button><button className="sbr-btn sbr-btn-s sbr-ico-bajar" type="button" disabled={exportando} onClick={() => exportar('csv')}>Exportar CSV</button><button className="sbr-btn sbr-btn-s sbr-ico-bajar" type="button" disabled={exportando} onClick={() => exportar('xlsx')}>Exportar Excel</button></div>
 </div>
-<section aria-label="Filtros" className="sbr-card" style={{ padding: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', alignItems: 'end' }}>
+<button className="sbr-btn sbr-btn-s sbr-ico-filtro sbr-filtro-btn" type="button" aria-expanded={filtrosAbiertos} aria-controls="sbr-filtros" onClick={() => setFiltrosAbiertos(!filtrosAbiertos)}>{filtrosAbiertos ? 'Ocultar filtros' : 'Filtros'}</button>
+<section aria-label="Filtros" id="sbr-filtros" className={`sbr-card sbr-filtros${filtrosAbiertos ? ' abierto' : ''}`} style={{ padding: '20px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', alignItems: 'end' }}>
 <label className="sbr-fld">Reactivo<input placeholder="Clave" type="text" value={borrador.reactivoClave} onChange={campo('reactivoClave')} /></label>
 <label className="sbr-fld">Usuario<select value={borrador.usuarioId} onChange={campo('usuarioId')}><option value="">Todos</option>{usuarios.map((u) => <option key={u.usuarioId} value={u.usuarioId}>{nombreUsuario(u)}</option>)}</select></label>
-<label className="sbr-fld">Acción<select value={borrador.accion} onChange={campo('accion')}><option value="">Todas</option>{ACCIONES.map((a) => <option key={a}>{a}</option>)}</select></label>
+<label className="sbr-fld">Acción<select value={borrador.accion} onChange={campo('accion')}><option value="">Todas</option>{ACCIONES.map((a) => <option key={a} value={a}>{nombreAccion(a)}</option>)}</select></label>
 <label className="sbr-fld">Desde<input type="date" value={borrador.desde} onChange={campo('desde')} /></label>
 <label className="sbr-fld">Hasta<input type="date" value={borrador.hasta} onChange={campo('hasta')} /></label>
-<div style={{ display: 'flex', gap: '8px' }}><button className="sbr-btn sbr-btn-p" style={{ flex: '1 1 0%' }} type="button" onClick={filtrar}>Filtrar</button><button className="sbr-btn sbr-btn-g" type="button" onClick={limpiar}>Limpiar</button></div>
+<div style={{ display: 'flex', gap: '8px' }}><button className="sbr-btn sbr-btn-p sbr-ico-buscar" style={{ flex: '1 1 0%' }} type="button" onClick={() => { filtrar(); setFiltrosAbiertos(false) }}>Filtrar</button><button className="sbr-btn sbr-btn-g sbr-ico-limpiar" type="button" onClick={limpiar}>Limpiar</button></div>
 </section>
 {error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-err)' }}>{error}</p>}
 <section className="sbr-card" style={{ overflow: 'hidden' }}>
@@ -109,7 +111,7 @@ export default function Bitacora() {
   const usuario = b.usuarioId !== null ? porId.get(b.usuarioId) : undefined
   const descifrado = descifrar && (b.valorAnteriorDescifrado !== null || b.valorNuevoDescifrado !== null)
   return (
-<tr key={b.bitacoraId}><td style={{ whiteSpace: 'nowrap' }}>{fechaHora(b.fechaHora, true)}</td><td>{usuario ? nombreUsuario(usuario) : b.usuario ?? '—'}</td><td><span className="sbr-chip" style={CHIP_ACCION[b.accion] ?? CHIP.gris}>{b.accion}</span></td><td>{b.entidad}</td><td>{b.reactivoClave ? <strong>{b.reactivoClave}</strong> : '—'}</td><td>{b.campo ?? '—'}</td>{descifrado
+<tr key={b.bitacoraId}><td style={{ whiteSpace: 'nowrap' }}>{fechaHora(b.fechaHora, true)}</td><td>{usuario ? nombreUsuario(usuario) : b.usuario ?? '—'}</td><td><span className="sbr-chip" style={CHIP_ACCION[b.accion] ?? CHIP.gris}>{nombreAccion(b.accion)}</span></td><td>{b.entidad}</td><td>{b.reactivoClave ? <strong>{b.reactivoClave}</strong> : '—'}</td><td>{b.campo ?? '—'}</td>{descifrado
   ? <td style={{ lineHeight: '1.6' }}><span className="sbr-old">{b.valorAnteriorDescifrado ?? '—'}</span><br />→ <span className="sbr-new">{b.valorNuevoDescifrado ?? '—'}</span>
 <div style={{ fontSize: '12px', color: 'var(--sbr-suave)', marginTop: '4px', display: 'flex', gap: '6px', alignItems: 'center' }}><svg aria-hidden="true" fill="none" height="14" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="14"><rect height="10" rx="2" width="16" x="4" y="11" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>Descifrado para tu rol</div>
 </td>
@@ -129,7 +131,7 @@ export default function Bitacora() {
 <nav aria-label="Paginación" style={{ display: 'flex', gap: '6px' }}><a aria-label="Página anterior" className="sbr-pg" href="#" onClick={irA(pagina - 1)}>‹</a>{paginasVisibles(pagina, totalPaginas).map((p, i) => p === null
   ? <span key={`salto-${i}`} className="sbr-pg" style={{ border: '0px', background: 'transparent' }}>…</span>
   : p === pagina
-    ? <a key={p} aria-current="page" className="sbr-pg" href="#" onClick={irA(p)} style={{ background: 'var(--sbr-prim)', color: 'rgb(255, 255, 255)', borderColor: 'var(--sbr-prim)' }}>{p}</a>
+    ? <a key={p} aria-current="page" className="sbr-pg" href="#" onClick={irA(p)} style={{ background: 'var(--sbr-prim)', color: '#FFFFFF', borderColor: 'var(--sbr-prim)' }}>{p}</a>
     : <a key={p} className="sbr-pg" href="#" onClick={irA(p)}>{p}</a>)}<a aria-label="Página siguiente" className="sbr-pg" href="#" onClick={irA(pagina + 1)}>›</a></nav>
 </div>
 )}

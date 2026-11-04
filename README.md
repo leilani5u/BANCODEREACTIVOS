@@ -44,8 +44,6 @@ Ejecute los scripts en este orden (el `010` es un script de PowerShell de prueba
 011_procedimientos_examen.sql
 012_indices_bitacora.sql
 013_administracion.sql
-015_indicaciones_asignacion.sql
-016_acentos_catalogos.sql
 ```
 
 Con `sqlcmd`, desde la raíz del repositorio (PowerShell):
@@ -53,7 +51,7 @@ Con `sqlcmd`, desde la raíz del repositorio (PowerShell):
 ```powershell
 $srv = "(localdb)\MSSQLLocalDB"
 sqllocaldb start MSSQLLocalDB
-foreach ($f in "001_base_datos_esquema","002_tablas","003_indices_catalogos","004_funciones_triggers","005_vistas_procedimientos","007_complementos","011_procedimientos_examen","012_indices_bitacora","013_administracion","015_indicaciones_asignacion","016_acentos_catalogos") {
+foreach ($f in "001_base_datos_esquema","002_tablas","003_indices_catalogos","004_funciones_triggers","005_vistas_procedimientos","007_complementos","011_procedimientos_examen","012_indices_bitacora","013_administracion") {
     sqlcmd -S $srv -E -C -b -i "database\$f.sql"
 }
 ```
@@ -71,6 +69,15 @@ Queda en `http://localhost:5235`. La configuración de desarrollo está en `src/
 - Cadena de conexión a LocalDB (cámbiela si usa otra instancia).
 - Cifrado con proveedor `Local`: genera las llaves en `.llaves-dev/` la primera vez. No suba esa carpeta al repositorio.
 - `Desarrollo:SembrarUsuarios`: si la tabla de usuarios está vacía, crea `admin`, `capturista`, `juez` y `diseñador` con la contraseña `Cambiar-123!` y registra la llave de cifrado.
+
+#### Conectar a ReactivosRIMA (DELFIN.seg.guanajuato.gob.mx)
+
+```powershell
+$env:SBR_SQL_USER = 'usuario_sql'      # la contraseña se pide por consola (o SBR_SQL_PWD)
+.\scripts\iniciar-api.ps1 -Rima          # agregue -ConfiarCertificado solo si el certificado del servidor no es verificable
+```
+
+La cadena se arma en memoria y se pasa por variable de entorno del proceso: no se guarda en ningún archivo. Va cifrada (`Encrypt=True`), no siembra usuarios de desarrollo y no debe versionarse ninguna credencial (`.gitignore` ya excluye `appsettings.Local.json`, `secrets.json` y `.env*`). Para producción use una cuenta SQL con permisos mínimos sobre el esquema `dbo` (no `sa` ni db_owner) y guarde la cadena en el almacén de secretos del servidor.
 
 ### 3. Front
 
@@ -127,7 +134,7 @@ $env:SBR_TEST_CONNECTION = "Server=(localdb)\MSSQLLocalDB;Database=BancoReactivo
 dotnet test BancoReactivos.slnx
 ```
 
-Las pruebas de integración usan la base que indique `SBR_TEST_CONNECTION` y le insertan datos (usuarios `it_*`). Sin esa variable se omiten. Use una base de pruebas aparte, creada con los mismos scripts del paso 1 (el 015 incluido), y no la de trabajo.
+Las pruebas de integración usan la base que indique `SBR_TEST_CONNECTION` y le insertan datos (usuarios `it_*`). Sin esa variable se omiten. Use una base de pruebas aparte, creada con los scripts 001 a 013, y no la de trabajo.
 
 ## Endpoints principales
 

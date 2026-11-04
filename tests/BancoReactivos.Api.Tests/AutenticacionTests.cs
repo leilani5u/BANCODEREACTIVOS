@@ -52,7 +52,7 @@ public class AutenticacionTests(ApiFixture api)
         var a = await malaClave.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
         var b = await noExiste.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
         Assert.Equal((a!.Status, a.Title, a.Detail), (b!.Status, b.Title, b.Detail));
-        api.Ejecutar("UPDATE bdr.Usuario SET IntentosFallidos = 0 WHERE NombreUsuario = 'it_capt2'");
+        api.Ejecutar("UPDATE dbo.Usuario SET IntentosFallidos = 0 WHERE NombreUsuario = 'it_capt2'");
     }
 
     [SkippableFact]
@@ -69,7 +69,7 @@ public class AutenticacionTests(ApiFixture api)
     public async Task Tras_5_intentos_fallidos_la_cuenta_se_bloquea_aun_con_la_contrasena_correcta()
     {
         Skip.If(ApiFixture.Conexion is null, Omitir);
-        api.Ejecutar("UPDATE bdr.Usuario SET IntentosFallidos = 0, BloqueadoHasta = NULL WHERE NombreUsuario = 'it_bloqueo'");
+        api.Ejecutar("UPDATE dbo.Usuario SET IntentosFallidos = 0, BloqueadoHasta = NULL WHERE NombreUsuario = 'it_bloqueo'");
         var c = api.CrearCliente();
 
         for (var i = 0; i < 5; i++)
@@ -77,28 +77,28 @@ public class AutenticacionTests(ApiFixture api)
 
         var bloqueado = await Login(c, "it_bloqueo", ApiFixture.Password);
         Assert.Equal(HttpStatusCode.Locked, bloqueado.StatusCode);
-        Assert.True(api.Escalar<bool>("SELECT CASE WHEN BloqueadoHasta > SYSDATETIME() THEN 1 ELSE 0 END FROM bdr.Usuario WHERE NombreUsuario = 'it_bloqueo'"));
+        Assert.True(api.Escalar<bool>("SELECT CASE WHEN BloqueadoHasta > SYSDATETIME() THEN 1 ELSE 0 END FROM dbo.Usuario WHERE NombreUsuario = 'it_bloqueo'"));
 
         // al vencer el bloqueo vuelve a entrar y el contador queda en cero
-        api.Ejecutar("UPDATE bdr.Usuario SET BloqueadoHasta = DATEADD(MINUTE, -1, SYSDATETIME()) WHERE NombreUsuario = 'it_bloqueo'");
+        api.Ejecutar("UPDATE dbo.Usuario SET BloqueadoHasta = DATEADD(MINUTE, -1, SYSDATETIME()) WHERE NombreUsuario = 'it_bloqueo'");
         Assert.Equal(HttpStatusCode.OK, (await Login(c, "it_bloqueo", ApiFixture.Password)).StatusCode);
-        Assert.Equal(0, api.Escalar<int>("SELECT IntentosFallidos FROM bdr.Usuario WHERE NombreUsuario = 'it_bloqueo'"));
+        Assert.Equal(0, api.Escalar<int>("SELECT IntentosFallidos FROM dbo.Usuario WHERE NombreUsuario = 'it_bloqueo'"));
     }
 
     [SkippableFact]
     public async Task Un_login_exitoso_reinicia_el_contador_de_intentos()
     {
         Skip.If(ApiFixture.Conexion is null, Omitir);
-        api.Ejecutar("UPDATE bdr.Usuario SET IntentosFallidos = 0, BloqueadoHasta = NULL WHERE NombreUsuario = 'it_capt2'");
+        api.Ejecutar("UPDATE dbo.Usuario SET IntentosFallidos = 0, BloqueadoHasta = NULL WHERE NombreUsuario = 'it_capt2'");
         var c = api.CrearCliente();
 
         await Login(c, "it_capt2", "mala");
         await Login(c, "it_capt2", "mala");
-        Assert.Equal(2, api.Escalar<int>("SELECT IntentosFallidos FROM bdr.Usuario WHERE NombreUsuario = 'it_capt2'"));
+        Assert.Equal(2, api.Escalar<int>("SELECT IntentosFallidos FROM dbo.Usuario WHERE NombreUsuario = 'it_capt2'"));
 
         Assert.Equal(HttpStatusCode.OK, (await Login(c, "it_capt2", ApiFixture.Password)).StatusCode);
-        Assert.Equal(0, api.Escalar<int>("SELECT IntentosFallidos FROM bdr.Usuario WHERE NombreUsuario = 'it_capt2'"));
-        Assert.NotNull(api.Escalar<DateTime?>("SELECT UltimoAcceso FROM bdr.Usuario WHERE NombreUsuario = 'it_capt2'"));
+        Assert.Equal(0, api.Escalar<int>("SELECT IntentosFallidos FROM dbo.Usuario WHERE NombreUsuario = 'it_capt2'"));
+        Assert.NotNull(api.Escalar<DateTime?>("SELECT UltimoAcceso FROM dbo.Usuario WHERE NombreUsuario = 'it_capt2'"));
     }
 
     [SkippableFact]
@@ -106,7 +106,7 @@ public class AutenticacionTests(ApiFixture api)
     {
         Skip.If(ApiFixture.Conexion is null, Omitir);
 
-        var hash = api.Escalar<string>("SELECT PasswordHash FROM bdr.Usuario WHERE NombreUsuario = 'it_admin'");
+        var hash = api.Escalar<string>("SELECT PasswordHash FROM dbo.Usuario WHERE NombreUsuario = 'it_admin'");
 
         Assert.DoesNotContain(ApiFixture.Password, hash);
         Assert.StartsWith("AQAAAA", hash);   // formato PBKDF2 de ASP.NET Identity (versión 3)
@@ -127,10 +127,10 @@ public class AutenticacionTests(ApiFixture api)
     {
         Skip.If(ApiFixture.Conexion is null, Omitir);
         var c = await api.ClienteAsync("it_baja");
-        api.Ejecutar("UPDATE bdr.Usuario SET Activo = 0 WHERE NombreUsuario = 'it_baja'");
+        api.Ejecutar("UPDATE dbo.Usuario SET Activo = 0 WHERE NombreUsuario = 'it_baja'");
 
         try { Assert.Equal(HttpStatusCode.Unauthorized, (await c.GetAsync("/api/auth/yo")).StatusCode); }
-        finally { api.Ejecutar("UPDATE bdr.Usuario SET Activo = 1 WHERE NombreUsuario = 'it_baja'"); }
+        finally { api.Ejecutar("UPDATE dbo.Usuario SET Activo = 1 WHERE NombreUsuario = 'it_baja'"); }
     }
 
     [SkippableFact]

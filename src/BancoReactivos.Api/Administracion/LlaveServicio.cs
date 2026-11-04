@@ -26,7 +26,7 @@ internal sealed partial class LlaveServicio(
 
     // (entidad, tabla, columna de id): lista cerrada, no viene de la entrada del usuario
     private static readonly (string Entidad, string Tabla, string Id)[] Origenes =
-        [("Reactivo", "bdr.Reactivo", "ReactivoId"), ("ReactivoRespuesta", "bdr.ReactivoRespuesta", "RespuestaId")];
+        [("Reactivo", "dbo.Reactivo", "ReactivoId"), ("ReactivoRespuesta", "dbo.ReactivoRespuesta", "RespuestaId")];
 
     private sealed class FilaDek
     {
@@ -67,7 +67,7 @@ internal sealed partial class LlaveServicio(
         p.Add("Alias", alias);
         p.Add("AdminUsuarioId", adminId);
         p.Add("LlaveCifradoId", dbType: DbType.Int16, direction: ParameterDirection.Output);
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_RotarLlaveCifrado", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_RotarLlaveCifrado", p, commandType: CommandType.StoredProcedure, cancellationToken: ct));
         catalogo.Invalidar();      // el contenido nuevo usa la llave nueva desde ya (sin esperar al caché)
 
         var id = p.Get<short>("LlaveCifradoId");
@@ -88,7 +88,7 @@ internal sealed partial class LlaveServicio(
             if (restante <= 0) break;
             var filas = (await cn.QueryAsync<FilaDek>(new CommandDefinition(
                 $@"SELECT TOP (@restante) t.{columnaId} AS Id, t.DekCifrada, t.LlaveCifradoId
-                   FROM {tabla} t JOIN bdr.CatLlaveCifrado k ON k.LlaveCifradoId = t.LlaveCifradoId AND k.Activa = 0
+                   FROM {tabla} t JOIN dbo.CatLlaveCifrado k ON k.LlaveCifradoId = t.LlaveCifradoId AND k.Activa = 0
                    ORDER BY t.{columnaId}", new { restante }, cancellationToken: ct))).ToList();
             restante -= filas.Count;
 
@@ -115,16 +115,16 @@ internal sealed partial class LlaveServicio(
         }
 
         resultado.Pendientes = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            @"SELECT (SELECT COUNT(*) FROM bdr.Reactivo t JOIN bdr.CatLlaveCifrado k ON k.LlaveCifradoId = t.LlaveCifradoId AND k.Activa = 0)
-                   + (SELECT COUNT(*) FROM bdr.ReactivoRespuesta t JOIN bdr.CatLlaveCifrado k ON k.LlaveCifradoId = t.LlaveCifradoId AND k.Activa = 0)",
+            @"SELECT (SELECT COUNT(*) FROM dbo.Reactivo t JOIN dbo.CatLlaveCifrado k ON k.LlaveCifradoId = t.LlaveCifradoId AND k.Activa = 0)
+                   + (SELECT COUNT(*) FROM dbo.ReactivoRespuesta t JOIN dbo.CatLlaveCifrado k ON k.LlaveCifradoId = t.LlaveCifradoId AND k.Activa = 0)",
             cancellationToken: ct));
         return resultado;
     }
 
     private const string ConsultaLlaves = @"SELECT k.LlaveCifradoId, k.Alias, k.Algoritmo, k.Activa, k.FechaCreacion, k.FechaRetiro,
-            (SELECT COUNT(*) FROM bdr.Reactivo r WHERE r.LlaveCifradoId = k.LlaveCifradoId)
-          + (SELECT COUNT(*) FROM bdr.ReactivoRespuesta s WHERE s.LlaveCifradoId = k.LlaveCifradoId) AS DekEnUso
-        FROM bdr.CatLlaveCifrado k";
+            (SELECT COUNT(*) FROM dbo.Reactivo r WHERE r.LlaveCifradoId = k.LlaveCifradoId)
+          + (SELECT COUNT(*) FROM dbo.ReactivoRespuesta s WHERE s.LlaveCifradoId = k.LlaveCifradoId) AS DekEnUso
+        FROM dbo.CatLlaveCifrado k";
 
     [GeneratedRegex(@"^[A-Za-z0-9._/-]{1,150}$")]
     private static partial Regex AliasValido();

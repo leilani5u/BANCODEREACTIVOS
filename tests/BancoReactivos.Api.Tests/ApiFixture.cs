@@ -49,24 +49,24 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         // La API de pruebas usa el proveedor local con la llave 'desarrollo': debe ser la activa del catálogo
         // (otras pruebas, como las de rotación, pueden haber dejado activa otra).
         await cn.ExecuteAsync(
-            @"IF NOT EXISTS (SELECT 1 FROM bdr.CatLlaveCifrado WHERE Activa = 1 AND Alias = N'desarrollo')
+            @"IF NOT EXISTS (SELECT 1 FROM dbo.CatLlaveCifrado WHERE Activa = 1 AND Alias = N'desarrollo')
               BEGIN
-                  UPDATE bdr.CatLlaveCifrado SET Activa = 0, FechaRetiro = COALESCE(FechaRetiro, SYSDATETIME()) WHERE Activa = 1;
-                  IF EXISTS (SELECT 1 FROM bdr.CatLlaveCifrado WHERE Alias = N'desarrollo')
-                      UPDATE bdr.CatLlaveCifrado SET Activa = 1, FechaRetiro = NULL WHERE Alias = N'desarrollo';
+                  UPDATE dbo.CatLlaveCifrado SET Activa = 0, FechaRetiro = COALESCE(FechaRetiro, SYSDATETIME()) WHERE Activa = 1;
+                  IF EXISTS (SELECT 1 FROM dbo.CatLlaveCifrado WHERE Alias = N'desarrollo')
+                      UPDATE dbo.CatLlaveCifrado SET Activa = 1, FechaRetiro = NULL WHERE Alias = N'desarrollo';
                   ELSE
-                      INSERT bdr.CatLlaveCifrado (Alias) VALUES (N'desarrollo');
+                      INSERT dbo.CatLlaveCifrado (Alias) VALUES (N'desarrollo');
               END");
-        AreaId = await cn.ExecuteScalarAsync<int>("SELECT TOP 1 AreaId FROM bdr.CatArea WHERE Activo = 1 ORDER BY AreaId");
+        AreaId = await cn.ExecuteScalarAsync<int>("SELECT TOP 1 AreaId FROM dbo.CatArea WHERE Activo = 1 ORDER BY AreaId");
 
         var hash = new PasswordHasher<UsuarioCredencial>().HashPassword(null!, Password);
         foreach (var (usuario, rol, activo) in Usuarios)
         {
             await cn.ExecuteAsync(
-                @"IF NOT EXISTS (SELECT 1 FROM bdr.Usuario WHERE NombreUsuario = @usuario)
-                    INSERT bdr.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, Correo, PasswordHash)
-                    SELECT RolId, @usuario, @usuario, N'Prueba', @usuario + N'@prueba.test', @hash FROM bdr.Rol WHERE Clave = @rol;
-                  UPDATE bdr.Usuario SET Activo = @activo, IntentosFallidos = 0, BloqueadoHasta = NULL, PasswordHash = @hash
+                @"IF NOT EXISTS (SELECT 1 FROM dbo.Usuario WHERE NombreUsuario = @usuario)
+                    INSERT dbo.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, Correo, PasswordHash)
+                    SELECT RolId, @usuario, @usuario, N'Prueba', @usuario + N'@prueba.test', @hash FROM dbo.Rol WHERE Clave = @rol;
+                  UPDATE dbo.Usuario SET Activo = @activo, IntentosFallidos = 0, BloqueadoHasta = NULL, PasswordHash = @hash
                   WHERE NombreUsuario = @usuario;", new { usuario, rol, activo, hash });
         }
     }
@@ -97,7 +97,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     public int UsuarioId(string usuario)
     {
         using var cn = Abrir();
-        return cn.ExecuteScalar<int>("SELECT UsuarioId FROM bdr.Usuario WHERE NombreUsuario = @usuario", new { usuario });
+        return cn.ExecuteScalar<int>("SELECT UsuarioId FROM dbo.Usuario WHERE NombreUsuario = @usuario", new { usuario });
     }
 
     public T Escalar<T>(string sql, object? parametros = null)
@@ -114,14 +114,14 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     // ---- Atajos del flujo de evaluación (procedimientos de la base de datos) ----
     public void Asignar(int reactivoId, string juez) =>
-        Ejecutar("EXEC bdr.usp_AsignarReactivo @reactivoId, @juez, @admin", new { reactivoId, juez = UsuarioId(juez), admin = UsuarioId("it_admin") });
+        Ejecutar("EXEC dbo.usp_AsignarReactivo @reactivoId, @juez, @admin", new { reactivoId, juez = UsuarioId(juez), admin = UsuarioId("it_admin") });
 
     public void Evaluar(int reactivoId, string juez, decimal puntuacion = 8m, byte dificultad = 3)
     {
         var j = UsuarioId(juez);
-        var a = Escalar<int>("SELECT AsignacionId FROM bdr.ReactivoAsignacion WHERE ReactivoId = @reactivoId AND JuezUsuarioId = @j", new { reactivoId, j });
-        Ejecutar("EXEC bdr.usp_GuardarEvaluacion @a, @j, @dificultad, @puntuacion, N'ok'", new { a, j, dificultad, puntuacion });
-        Ejecutar("EXEC bdr.usp_ConcluirEvaluacion @a, @j", new { a, j });
+        var a = Escalar<int>("SELECT AsignacionId FROM dbo.ReactivoAsignacion WHERE ReactivoId = @reactivoId AND JuezUsuarioId = @j", new { reactivoId, j });
+        Ejecutar("EXEC dbo.usp_GuardarEvaluacion @a, @j, @dificultad, @puntuacion, N'ok'", new { a, j, dificultad, puntuacion });
+        Ejecutar("EXEC dbo.usp_ConcluirEvaluacion @a, @j", new { a, j });
     }
 
     // ---- Datos de entrada ----

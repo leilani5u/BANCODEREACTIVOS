@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api'
 import type { Area, Pagina, ReactivoDisponible, ResumenSeleccion } from '../../tipos'
 import ResultadosReactivo from '../ResultadosReactivo'
+import Plegable from '../../Plegable'
 
 const TAMANO = 20
 
@@ -112,6 +113,7 @@ export default function Seleccionar() {
       </div>
       <p className="suave">Solo aparecen reactivos Evaluados que no forman parte de otra evaluación vigente.</p>
 
+      <Plegable>
       <form className="filtros tarjeta" onSubmit={buscar}>
         <label>Clave (prefijo)<input value={borrador.clave} onChange={campo('clave')} /></label>
         <label>Área
@@ -141,6 +143,7 @@ export default function Seleccionar() {
           <button type="button" className="secundario" onClick={() => { setBorrador(iniciales); setPagina(1); setAplicados(iniciales) }}>Limpiar</button>
         </div>
       </form>
+      </Plegable>
 
       {error && <p className="error" role="alert">{error}</p>}
 

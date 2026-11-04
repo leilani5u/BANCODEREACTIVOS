@@ -2,7 +2,7 @@
    SISTEMA DE BANCO DE REACTIVOS (SBR)
    Script   : 001 - Base de datos y esquema
    Motor    : Microsoft SQL Server 2019 o superior
-   Esquema  : bdr
+   Esquema  : dbo
    Version  : 2.0 (cifrado de aplicacion, rol DISEÑADOR, una imagen por
               reactivo y por respuesta)
    Nota     : Idempotente.
@@ -12,6 +12,6 @@ IF DB_ID(N'BancoReactivos') IS NULL
 GO
 USE BancoReactivos;
 GO
-IF SCHEMA_ID(N'bdr') IS NULL
-    EXEC (N'CREATE SCHEMA bdr AUTHORIZATION dbo;');
+IF SCHEMA_ID(N'dbo') IS NULL
+    EXEC (N'CREATE SCHEMA dbo AUTHORIZATION dbo;');
 GO

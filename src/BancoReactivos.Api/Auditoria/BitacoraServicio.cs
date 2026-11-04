@@ -42,7 +42,7 @@ internal sealed class BitacoraServicio(
         public short LlaveCifradoId { get; set; }
     }
 
-    private const string Desde = "FROM bdr.vw_Bitacora b";
+    private const string Desde = "FROM dbo.vw_Bitacora b";
     private const string Filtros = @"WHERE (@reactivoId IS NULL OR b.ReactivoId = @reactivoId)
           AND (@reactivoClave IS NULL OR b.ReactivoClave LIKE @reactivoClave ESCAPE '\')
           AND (@usuarioId IS NULL OR b.UsuarioId = @usuarioId)
@@ -120,7 +120,7 @@ internal sealed class BitacoraServicio(
         var aperturas = new Dictionary<(string Entidad, int Id), Apertura>();
         try
         {
-            foreach (var (entidad, tabla, columna) in new[] { ("Reactivo", "bdr.Reactivo", "ReactivoId"), ("ReactivoRespuesta", "bdr.ReactivoRespuesta", "RespuestaId") })
+            foreach (var (entidad, tabla, columna) in new[] { ("Reactivo", "dbo.Reactivo", "ReactivoId"), ("ReactivoRespuesta", "dbo.ReactivoRespuesta", "RespuestaId") })
             {
                 var ids = objetivos.Where(o => o.Entidad == entidad).Select(o => o.EntidadId).Distinct().ToList();
                 if (ids.Count == 0) continue;
@@ -185,7 +185,7 @@ internal sealed class BitacoraServicio(
             Desde = f.Desde?.ToString("yyyy-MM-dd"), Hasta = f.Hasta?.ToString("yyyy-MM-dd"), Filas = filas,
         });
         await cn.ExecuteAsync(new CommandDefinition(
-            @"INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorNuevo)
+            @"INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorNuevo)
               VALUES (@u, 'Bitacora', 0, NULL, @accion, @detalle, @resumen)",
             new { u = usuario.Id, accion, detalle, resumen }, cancellationToken: ct));
     }

@@ -21,19 +21,19 @@ public static class DatosDesarrollo
         await cn.OpenAsync();
 
         var alias = cfg.GetSection("Cifrado:Local:Aliases").Get<string[]>()?.FirstOrDefault() ?? "desarrollo";
-        if (await cn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM bdr.CatLlaveCifrado WHERE Activa = 1") == 0)
+        if (await cn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.CatLlaveCifrado WHERE Activa = 1") == 0)
         {
-            await cn.ExecuteAsync("INSERT bdr.CatLlaveCifrado (Alias) VALUES (@alias)", new { alias });
+            await cn.ExecuteAsync("INSERT dbo.CatLlaveCifrado (Alias) VALUES (@alias)", new { alias });
             log.LogWarning("Desarrollo: se registró la llave de cifrado '{Alias}'.", alias);
         }
 
-        if (await cn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM bdr.Usuario") > 0) return;
+        if (await cn.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.Usuario") > 0) return;
 
         foreach (var (rol, usuario) in new[] { (Roles.Admin, "admin"), (Roles.Capturista, "capturista"), (Roles.Juez, "juez"), (Roles.Diseñador, "diseñador") })
         {
             await cn.ExecuteAsync(
-                @"INSERT bdr.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, Correo, PasswordHash)
-                  SELECT RolId, @usuario, @usuario, N'Desarrollo', @usuario + N'@desarrollo.local', @hash FROM bdr.Rol WHERE Clave = @rol",
+                @"INSERT dbo.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, Correo, PasswordHash)
+                  SELECT RolId, @usuario, @usuario, N'Desarrollo', @usuario + N'@desarrollo.local', @hash FROM dbo.Rol WHERE Clave = @rol",
                 new { usuario, rol, hash = hasher.HashPassword(null!, contrasena) });
         }
         log.LogWarning("Desarrollo: se crearon los usuarios admin, capturista, juez y diseñador con la contraseña inicial configurada.");

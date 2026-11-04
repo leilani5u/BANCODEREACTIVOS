@@ -20,8 +20,8 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         await using var cn = await fabrica.AbrirAsync(ct);
         var roles = (await cn.QueryAsync<RolResumen>(new CommandDefinition(
             @"SELECT r.RolId, r.Clave, r.Nombre, r.Descripcion, r.Activo,
-                     (SELECT COUNT(*) FROM bdr.Usuario u WHERE u.RolId = r.RolId AND u.Activo = 1) AS NumUsuarios
-              FROM bdr.Rol r ORDER BY r.RolId", cancellationToken: ct))).ToList();
+                     (SELECT COUNT(*) FROM dbo.Usuario u WHERE u.RolId = r.RolId AND u.Activo = 1) AS NumUsuarios
+              FROM dbo.Rol r ORDER BY r.RolId", cancellationToken: ct))).ToList();
         roles.ForEach(r => r.EsDelSistema = RolesDelSistema.Contains(r.Clave));
         return roles;
     }
@@ -40,7 +40,7 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
 
         await using var cn = await fabrica.AbrirAsync(ct);
         var id = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            @"INSERT bdr.Rol (Clave, Nombre, Descripcion) VALUES (@clave, @nombre, @descripcion);
+            @"INSERT dbo.Rol (Clave, Nombre, Descripcion) VALUES (@clave, @nombre, @descripcion);
               SELECT CAST(SCOPE_IDENTITY() AS int);",
             new { clave, nombre = e.Nombre.Trim(), descripcion = Vacio(e.Descripcion) }, cancellationToken: ct));
         return await RolAsync(cn, id, ct);
@@ -61,7 +61,7 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         }
 
         await cn.ExecuteAsync(new CommandDefinition(
-            "UPDATE bdr.Rol SET Nombre = @nombre, Descripcion = @descripcion, Activo = @activo WHERE RolId = @id",
+            "UPDATE dbo.Rol SET Nombre = @nombre, Descripcion = @descripcion, Activo = @activo WHERE RolId = @id",
             new { id, nombre = e.Nombre.Trim(), descripcion = Vacio(e.Descripcion), activo = e.Activo }, cancellationToken: ct));
         return await RolAsync(cn, id, ct);
     }
@@ -73,8 +73,8 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         await using var cn = await fabrica.AbrirAsync(ct);
         return (await cn.QueryAsync<AreaAdmin>(new CommandDefinition(
             @"SELECT a.AreaId, a.Clave, a.Nombre, a.Activo,
-                     (SELECT COUNT(*) FROM bdr.Reactivo r WHERE r.AreaId = a.AreaId) AS NumReactivos
-              FROM bdr.CatArea a ORDER BY a.Nombre", cancellationToken: ct))).ToList();
+                     (SELECT COUNT(*) FROM dbo.Reactivo r WHERE r.AreaId = a.AreaId) AS NumReactivos
+              FROM dbo.CatArea a ORDER BY a.Nombre", cancellationToken: ct))).ToList();
     }
 
     public async Task<AreaAdmin> CrearAreaAsync(AreaEntrada e, CancellationToken ct)
@@ -87,7 +87,7 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
 
         await using var cn = await fabrica.AbrirAsync(ct);
         var id = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            "INSERT bdr.CatArea (Clave, Nombre) VALUES (@clave, @nombre); SELECT CAST(SCOPE_IDENTITY() AS int);",
+            "INSERT dbo.CatArea (Clave, Nombre) VALUES (@clave, @nombre); SELECT CAST(SCOPE_IDENTITY() AS int);",
             new { clave, nombre = e.Nombre.Trim() }, cancellationToken: ct));
         return await AreaAsync(cn, id, ct);
     }
@@ -101,7 +101,7 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         await using var cn = await fabrica.AbrirAsync(ct);
         await AreaAsync(cn, id, ct);
         await cn.ExecuteAsync(new CommandDefinition(
-            "UPDATE bdr.CatArea SET Nombre = @nombre, Activo = @activo WHERE AreaId = @id",
+            "UPDATE dbo.CatArea SET Nombre = @nombre, Activo = @activo WHERE AreaId = @id",
             new { id, nombre = e.Nombre.Trim(), activo = e.Activo }, cancellationToken: ct));
         return await AreaAsync(cn, id, ct);
     }
@@ -120,10 +120,10 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         await using var tx = (SqlTransaction)await cn.BeginTransactionAsync(ct);
         // El identificador no es IDENTITY (valor fijo): se toma el siguiente bajo bloqueo.
         var id = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
-            "SELECT ISNULL(MAX(GradoDificultadId), 0) + 1 FROM bdr.CatGradoDificultad WITH (UPDLOCK, HOLDLOCK)", transaction: tx, cancellationToken: ct));
+            "SELECT ISNULL(MAX(GradoDificultadId), 0) + 1 FROM dbo.CatGradoDificultad WITH (UPDLOCK, HOLDLOCK)", transaction: tx, cancellationToken: ct));
         if (id > 255) throw new ConflictoException("El catálogo alcanzó su capacidad máxima.");
         await cn.ExecuteAsync(new CommandDefinition(
-            "INSERT bdr.CatGradoDificultad (GradoDificultadId, Valor, Nombre) VALUES (@id, @valor, @nombre)",
+            "INSERT dbo.CatGradoDificultad (GradoDificultadId, Valor, Nombre) VALUES (@id, @valor, @nombre)",
             new { id, valor = e.Valor, nombre = e.Nombre.Trim() }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return await DificultadAsync(cn, id, ct);
@@ -138,7 +138,7 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         await using var cn = await fabrica.AbrirAsync(ct);
         await DificultadAsync(cn, id, ct);
         await cn.ExecuteAsync(new CommandDefinition(
-            "UPDATE bdr.CatGradoDificultad SET Nombre = @nombre WHERE GradoDificultadId = @id",
+            "UPDATE dbo.CatGradoDificultad SET Nombre = @nombre WHERE GradoDificultadId = @id",
             new { id, nombre = e.Nombre.Trim() }, cancellationToken: ct));
         return await DificultadAsync(cn, id, ct);
     }
@@ -150,7 +150,7 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         await using var cn = await fabrica.AbrirAsync(ct);
         async Task<List<ElementoCatalogo>> Leer(string tabla, string id) =>   // tabla e id: valores fijos de este método
             (await cn.QueryAsync<ElementoCatalogo>(new CommandDefinition(
-                $"SELECT {id} AS Id, Clave, Nombre FROM bdr.{tabla} ORDER BY {id}", cancellationToken: ct))).ToList();
+                $"SELECT {id} AS Id, Clave, Nombre FROM dbo.{tabla} ORDER BY {id}", cancellationToken: ct))).ToList();
         return new CatalogoEstatus
         {
             Reactivo = await Leer("CatEstatusReactivo", "EstatusReactivoId"),
@@ -184,8 +184,8 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
     {
         var r = await cn.QuerySingleOrDefaultAsync<RolResumen>(new CommandDefinition(
             @"SELECT r.RolId, r.Clave, r.Nombre, r.Descripcion, r.Activo,
-                     (SELECT COUNT(*) FROM bdr.Usuario u WHERE u.RolId = r.RolId AND u.Activo = 1) AS NumUsuarios
-              FROM bdr.Rol r WHERE r.RolId = @id", new { id }, cancellationToken: ct))
+                     (SELECT COUNT(*) FROM dbo.Usuario u WHERE u.RolId = r.RolId AND u.Activo = 1) AS NumUsuarios
+              FROM dbo.Rol r WHERE r.RolId = @id", new { id }, cancellationToken: ct))
             ?? throw new NoEncontradoException("El rol no existe.");
         r.EsDelSistema = RolesDelSistema.Contains(r.Clave);
         return r;
@@ -193,13 +193,13 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
 
     private static async Task<AreaAdmin> AreaAsync(SqlConnection cn, int id, CancellationToken ct) =>
         await cn.QuerySingleOrDefaultAsync<AreaAdmin>(new CommandDefinition(
-            @"SELECT a.AreaId, a.Clave, a.Nombre, a.Activo, (SELECT COUNT(*) FROM bdr.Reactivo r WHERE r.AreaId = a.AreaId) AS NumReactivos
-              FROM bdr.CatArea a WHERE a.AreaId = @id", new { id }, cancellationToken: ct))
+            @"SELECT a.AreaId, a.Clave, a.Nombre, a.Activo, (SELECT COUNT(*) FROM dbo.Reactivo r WHERE r.AreaId = a.AreaId) AS NumReactivos
+              FROM dbo.CatArea a WHERE a.AreaId = @id", new { id }, cancellationToken: ct))
         ?? throw new NoEncontradoException("El área no existe.");
 
     private static async Task<GradoDificultadDto> DificultadAsync(SqlConnection cn, int id, CancellationToken ct) =>
         await cn.QuerySingleOrDefaultAsync<GradoDificultadDto>(new CommandDefinition(
-            "SELECT GradoDificultadId, Valor, Nombre FROM bdr.CatGradoDificultad WHERE GradoDificultadId = @id", new { id }, cancellationToken: ct))
+            "SELECT GradoDificultadId, Valor, Nombre FROM dbo.CatGradoDificultad WHERE GradoDificultadId = @id", new { id }, cancellationToken: ct))
         ?? throw new NoEncontradoException("El grado de dificultad no existe.");
 
     [GeneratedRegex(@"^[A-Z][A-Z0-9_]{1,19}$")]

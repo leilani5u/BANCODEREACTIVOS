@@ -11,8 +11,8 @@ SET ANSI_NULLS ON;
 GO
 
 /* ---------- Seguridad: roles y usuarios ---------- */
-IF OBJECT_ID(N'bdr.Rol', N'U') IS NULL
-CREATE TABLE bdr.Rol (
+IF OBJECT_ID(N'dbo.Rol', N'U') IS NULL
+CREATE TABLE dbo.Rol (
     RolId         int IDENTITY(1,1) NOT NULL,
     Clave         varchar(20)   NOT NULL,       -- ADMIN, CAPT, JUEZ, DISEÑADOR
     Nombre        nvarchar(60)  NOT NULL,
@@ -24,8 +24,8 @@ CREATE TABLE bdr.Rol (
 );
 GO
 
-IF OBJECT_ID(N'bdr.Usuario', N'U') IS NULL
-CREATE TABLE bdr.Usuario (
+IF OBJECT_ID(N'dbo.Usuario', N'U') IS NULL
+CREATE TABLE dbo.Usuario (
     UsuarioId        int IDENTITY(1,1) NOT NULL,
     RolId            int           NOT NULL,
     NombreUsuario    nvarchar(50)  NOT NULL,
@@ -44,13 +44,13 @@ CREATE TABLE bdr.Usuario (
     CONSTRAINT PK_Usuario PRIMARY KEY (UsuarioId),
     CONSTRAINT UQ_Usuario_NombreUsuario UNIQUE (NombreUsuario),
     CONSTRAINT UQ_Usuario_Correo UNIQUE (Correo),
-    CONSTRAINT FK_Usuario_Rol FOREIGN KEY (RolId) REFERENCES bdr.Rol (RolId)
+    CONSTRAINT FK_Usuario_Rol FOREIGN KEY (RolId) REFERENCES dbo.Rol (RolId)
 );
 GO
 
 /* ---------- Catalogos ---------- */
-IF OBJECT_ID(N'bdr.CatArea', N'U') IS NULL
-CREATE TABLE bdr.CatArea (
+IF OBJECT_ID(N'dbo.CatArea', N'U') IS NULL
+CREATE TABLE dbo.CatArea (
     AreaId int IDENTITY(1,1) NOT NULL,
     Clave  varchar(20)   NOT NULL,
     Nombre nvarchar(120) NOT NULL,
@@ -60,8 +60,8 @@ CREATE TABLE bdr.CatArea (
 );
 GO
 
-IF OBJECT_ID(N'bdr.CatEstatusReactivo', N'U') IS NULL
-CREATE TABLE bdr.CatEstatusReactivo (
+IF OBJECT_ID(N'dbo.CatEstatusReactivo', N'U') IS NULL
+CREATE TABLE dbo.CatEstatusReactivo (
     EstatusReactivoId tinyint      NOT NULL,
     Clave             varchar(20)  NOT NULL,
     Nombre            nvarchar(60) NOT NULL,
@@ -70,8 +70,8 @@ CREATE TABLE bdr.CatEstatusReactivo (
 );
 GO
 
-IF OBJECT_ID(N'bdr.CatEstatusAsignacion', N'U') IS NULL
-CREATE TABLE bdr.CatEstatusAsignacion (
+IF OBJECT_ID(N'dbo.CatEstatusAsignacion', N'U') IS NULL
+CREATE TABLE dbo.CatEstatusAsignacion (
     EstatusAsignacionId tinyint      NOT NULL,
     Clave               varchar(20)  NOT NULL,
     Nombre              nvarchar(60) NOT NULL,
@@ -80,8 +80,8 @@ CREATE TABLE bdr.CatEstatusAsignacion (
 );
 GO
 
-IF OBJECT_ID(N'bdr.CatGradoDificultad', N'U') IS NULL
-CREATE TABLE bdr.CatGradoDificultad (
+IF OBJECT_ID(N'dbo.CatGradoDificultad', N'U') IS NULL
+CREATE TABLE dbo.CatGradoDificultad (
     GradoDificultadId tinyint      NOT NULL,
     Valor             tinyint      NOT NULL,
     Nombre            nvarchar(60) NOT NULL,
@@ -90,8 +90,8 @@ CREATE TABLE bdr.CatGradoDificultad (
 );
 GO
 
-IF OBJECT_ID(N'bdr.CatEstatusExamen', N'U') IS NULL
-CREATE TABLE bdr.CatEstatusExamen (
+IF OBJECT_ID(N'dbo.CatEstatusExamen', N'U') IS NULL
+CREATE TABLE dbo.CatEstatusExamen (
     EstatusExamenId tinyint      NOT NULL,
     Clave           varchar(20)  NOT NULL,
     Nombre          nvarchar(60) NOT NULL,
@@ -102,8 +102,8 @@ GO
 
 /* Metadatos de las llaves (KEK). El material de la llave NUNCA se guarda aqui:
    vive en Azure Key Vault. Alias = identificador/version de la llave en el vault. */
-IF OBJECT_ID(N'bdr.CatLlaveCifrado', N'U') IS NULL
-CREATE TABLE bdr.CatLlaveCifrado (
+IF OBJECT_ID(N'dbo.CatLlaveCifrado', N'U') IS NULL
+CREATE TABLE dbo.CatLlaveCifrado (
     LlaveCifradoId smallint IDENTITY(1,1) NOT NULL,
     Alias          nvarchar(150) NOT NULL,
     Algoritmo      varchar(30)   NOT NULL CONSTRAINT DF_Llave_Algoritmo DEFAULT ('AES-256-GCM'),
@@ -117,12 +117,12 @@ GO
 
 /* Solo una llave activa a la vez */
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_CatLlaveCifrado_Activa')
-CREATE UNIQUE INDEX UX_CatLlaveCifrado_Activa ON bdr.CatLlaveCifrado (Activa) WHERE Activa = 1;
+CREATE UNIQUE INDEX UX_CatLlaveCifrado_Activa ON dbo.CatLlaveCifrado (Activa) WHERE Activa = 1;
 GO
 
 /* Parametros del sistema (valores que la organizacion puede cambiar sin tocar codigo) */
-IF OBJECT_ID(N'bdr.Parametro', N'U') IS NULL
-CREATE TABLE bdr.Parametro (
+IF OBJECT_ID(N'dbo.Parametro', N'U') IS NULL
+CREATE TABLE dbo.Parametro (
     Clave       varchar(60)   NOT NULL,
     Valor       nvarchar(200) NOT NULL,
     Descripcion nvarchar(250) NULL,
@@ -131,8 +131,8 @@ CREATE TABLE bdr.Parametro (
 GO
 
 /* ---------- Reactivos y respuestas (contenido cifrado) ---------- */
-IF OBJECT_ID(N'bdr.Reactivo', N'U') IS NULL
-CREATE TABLE bdr.Reactivo (
+IF OBJECT_ID(N'dbo.Reactivo', N'U') IS NULL
+CREATE TABLE dbo.Reactivo (
     ReactivoId         int IDENTITY(1,1) NOT NULL,
     Clave              nvarchar(30)   NOT NULL,   -- en claro: metadato
     AreaId             int            NOT NULL,   -- en claro: metadato
@@ -157,15 +157,15 @@ CREATE TABLE bdr.Reactivo (
     CONSTRAINT CK_Reactivo_Imagen CHECK (                                          -- RN-16
         (ImagenCifrada IS NULL     AND ImagenTipoMime IS NULL     AND ImagenHmac IS NULL)
      OR (ImagenCifrada IS NOT NULL AND ImagenTipoMime IS NOT NULL AND ImagenHmac IS NOT NULL)),
-    CONSTRAINT FK_Reactivo_Area      FOREIGN KEY (AreaId)             REFERENCES bdr.CatArea (AreaId),
-    CONSTRAINT FK_Reactivo_Estatus   FOREIGN KEY (EstatusReactivoId)  REFERENCES bdr.CatEstatusReactivo (EstatusReactivoId),
-    CONSTRAINT FK_Reactivo_Llave     FOREIGN KEY (LlaveCifradoId)     REFERENCES bdr.CatLlaveCifrado (LlaveCifradoId),
-    CONSTRAINT FK_Reactivo_CreadoPor FOREIGN KEY (CreadoPorUsuarioId) REFERENCES bdr.Usuario (UsuarioId)
+    CONSTRAINT FK_Reactivo_Area      FOREIGN KEY (AreaId)             REFERENCES dbo.CatArea (AreaId),
+    CONSTRAINT FK_Reactivo_Estatus   FOREIGN KEY (EstatusReactivoId)  REFERENCES dbo.CatEstatusReactivo (EstatusReactivoId),
+    CONSTRAINT FK_Reactivo_Llave     FOREIGN KEY (LlaveCifradoId)     REFERENCES dbo.CatLlaveCifrado (LlaveCifradoId),
+    CONSTRAINT FK_Reactivo_CreadoPor FOREIGN KEY (CreadoPorUsuarioId) REFERENCES dbo.Usuario (UsuarioId)
 );
 GO
 
-IF OBJECT_ID(N'bdr.ReactivoRespuesta', N'U') IS NULL
-CREATE TABLE bdr.ReactivoRespuesta (
+IF OBJECT_ID(N'dbo.ReactivoRespuesta', N'U') IS NULL
+CREATE TABLE dbo.ReactivoRespuesta (
     RespuestaId    int IDENTITY(1,1) NOT NULL,
     ReactivoId     int            NOT NULL,
     Orden          tinyint        NOT NULL,           -- inciso (1, 2, 3...)
@@ -188,14 +188,14 @@ CREATE TABLE bdr.ReactivoRespuesta (
      OR (ImagenCifrada IS NOT NULL AND ImagenTipoMime IS NOT NULL AND ImagenHmac IS NOT NULL)),
     CONSTRAINT CK_Respuesta_TextoOImagen CHECK                                      -- RN-16 / CA-13
         (TextoCifrado IS NOT NULL OR ImagenCifrada IS NOT NULL),
-    CONSTRAINT FK_Respuesta_Reactivo FOREIGN KEY (ReactivoId)     REFERENCES bdr.Reactivo (ReactivoId),
-    CONSTRAINT FK_Respuesta_Llave    FOREIGN KEY (LlaveCifradoId) REFERENCES bdr.CatLlaveCifrado (LlaveCifradoId)
+    CONSTRAINT FK_Respuesta_Reactivo FOREIGN KEY (ReactivoId)     REFERENCES dbo.Reactivo (ReactivoId),
+    CONSTRAINT FK_Respuesta_Llave    FOREIGN KEY (LlaveCifradoId) REFERENCES dbo.CatLlaveCifrado (LlaveCifradoId)
 );
 GO
 
 /* ---------- Asignacion a jueces y evaluacion del juez ---------- */
-IF OBJECT_ID(N'bdr.ReactivoAsignacion', N'U') IS NULL
-CREATE TABLE bdr.ReactivoAsignacion (
+IF OBJECT_ID(N'dbo.ReactivoAsignacion', N'U') IS NULL
+CREATE TABLE dbo.ReactivoAsignacion (
     AsignacionId         int IDENTITY(1,1) NOT NULL,
     ReactivoId           int          NOT NULL,
     JuezUsuarioId        int          NOT NULL,
@@ -209,15 +209,15 @@ CREATE TABLE bdr.ReactivoAsignacion (
     CONSTRAINT PK_ReactivoAsignacion PRIMARY KEY (AsignacionId),
     CONSTRAINT UQ_Asignacion_Juez UNIQUE (ReactivoId, JuezUsuarioId, Ciclo),        -- RN-04
     CONSTRAINT CK_Asignacion_Conclusion CHECK (EstatusAsignacionId <> 3 OR FechaConclusion IS NOT NULL),
-    CONSTRAINT FK_Asignacion_Reactivo   FOREIGN KEY (ReactivoId)           REFERENCES bdr.Reactivo (ReactivoId),
-    CONSTRAINT FK_Asignacion_Juez       FOREIGN KEY (JuezUsuarioId)        REFERENCES bdr.Usuario (UsuarioId),
-    CONSTRAINT FK_Asignacion_AsignadoPor FOREIGN KEY (AsignadoPorUsuarioId) REFERENCES bdr.Usuario (UsuarioId),
-    CONSTRAINT FK_Asignacion_Estatus    FOREIGN KEY (EstatusAsignacionId)  REFERENCES bdr.CatEstatusAsignacion (EstatusAsignacionId)
+    CONSTRAINT FK_Asignacion_Reactivo   FOREIGN KEY (ReactivoId)           REFERENCES dbo.Reactivo (ReactivoId),
+    CONSTRAINT FK_Asignacion_Juez       FOREIGN KEY (JuezUsuarioId)        REFERENCES dbo.Usuario (UsuarioId),
+    CONSTRAINT FK_Asignacion_AsignadoPor FOREIGN KEY (AsignadoPorUsuarioId) REFERENCES dbo.Usuario (UsuarioId),
+    CONSTRAINT FK_Asignacion_Estatus    FOREIGN KEY (EstatusAsignacionId)  REFERENCES dbo.CatEstatusAsignacion (EstatusAsignacionId)
 );
 GO
 
-IF OBJECT_ID(N'bdr.ReactivoEvaluacion', N'U') IS NULL
-CREATE TABLE bdr.ReactivoEvaluacion (
+IF OBJECT_ID(N'dbo.ReactivoEvaluacion', N'U') IS NULL
+CREATE TABLE dbo.ReactivoEvaluacion (
     EvaluacionId       int IDENTITY(1,1) NOT NULL,
     AsignacionId       int           NOT NULL,
     GradoDificultadId  tinyint       NULL,        -- obligatorio para concluir (RN-06)
@@ -228,14 +228,14 @@ CREATE TABLE bdr.ReactivoEvaluacion (
     CONSTRAINT PK_ReactivoEvaluacion PRIMARY KEY (EvaluacionId),
     CONSTRAINT UQ_Evaluacion_Asignacion UNIQUE (AsignacionId),
     CONSTRAINT CK_Evaluacion_Puntuacion CHECK (Puntuacion BETWEEN 0 AND 10),
-    CONSTRAINT FK_Evaluacion_Asignacion FOREIGN KEY (AsignacionId)      REFERENCES bdr.ReactivoAsignacion (AsignacionId),
-    CONSTRAINT FK_Evaluacion_Grado      FOREIGN KEY (GradoDificultadId) REFERENCES bdr.CatGradoDificultad (GradoDificultadId)
+    CONSTRAINT FK_Evaluacion_Asignacion FOREIGN KEY (AsignacionId)      REFERENCES dbo.ReactivoAsignacion (AsignacionId),
+    CONSTRAINT FK_Evaluacion_Grado      FOREIGN KEY (GradoDificultadId) REFERENCES dbo.CatGradoDificultad (GradoDificultadId)
 );
 GO
 
 /* ---------- Examenes (los crea el DISEÑADOR) ---------- */
-IF OBJECT_ID(N'bdr.Examen', N'U') IS NULL
-CREATE TABLE bdr.Examen (
+IF OBJECT_ID(N'dbo.Examen', N'U') IS NULL
+CREATE TABLE dbo.Examen (
     ExamenId           int IDENTITY(1,1) NOT NULL,
     Clave              nvarchar(30)  NOT NULL,
     Nombre             nvarchar(150) NOT NULL,
@@ -247,13 +247,13 @@ CREATE TABLE bdr.Examen (
     FechaCancelacion   datetime2(0)  NULL,
     CONSTRAINT PK_Examen PRIMARY KEY (ExamenId),
     CONSTRAINT UQ_Examen_Clave UNIQUE (Clave),
-    CONSTRAINT FK_Examen_Estatus   FOREIGN KEY (EstatusExamenId)    REFERENCES bdr.CatEstatusExamen (EstatusExamenId),
-    CONSTRAINT FK_Examen_CreadoPor FOREIGN KEY (CreadoPorUsuarioId) REFERENCES bdr.Usuario (UsuarioId)
+    CONSTRAINT FK_Examen_Estatus   FOREIGN KEY (EstatusExamenId)    REFERENCES dbo.CatEstatusExamen (EstatusExamenId),
+    CONSTRAINT FK_Examen_CreadoPor FOREIGN KEY (CreadoPorUsuarioId) REFERENCES dbo.Usuario (UsuarioId)
 );
 GO
 
-IF OBJECT_ID(N'bdr.ExamenReactivo', N'U') IS NULL
-CREATE TABLE bdr.ExamenReactivo (
+IF OBJECT_ID(N'dbo.ExamenReactivo', N'U') IS NULL
+CREATE TABLE dbo.ExamenReactivo (
     ExamenReactivoId         int IDENTITY(1,1) NOT NULL,
     ExamenId                 int          NOT NULL,
     ReactivoId               int          NOT NULL,
@@ -262,15 +262,15 @@ CREATE TABLE bdr.ExamenReactivo (
     FechaSeleccion           datetime2(0) NOT NULL CONSTRAINT DF_ExamenReactivo_Fecha DEFAULT (SYSDATETIME()),
     CONSTRAINT PK_ExamenReactivo PRIMARY KEY (ExamenReactivoId),
     CONSTRAINT UQ_ExamenReactivo UNIQUE (ExamenId, ReactivoId),
-    CONSTRAINT FK_ExamenReactivo_Examen  FOREIGN KEY (ExamenId)                 REFERENCES bdr.Examen (ExamenId),
-    CONSTRAINT FK_ExamenReactivo_Reactivo FOREIGN KEY (ReactivoId)              REFERENCES bdr.Reactivo (ReactivoId),
-    CONSTRAINT FK_ExamenReactivo_Usuario FOREIGN KEY (SeleccionadoPorUsuarioId) REFERENCES bdr.Usuario (UsuarioId)
+    CONSTRAINT FK_ExamenReactivo_Examen  FOREIGN KEY (ExamenId)                 REFERENCES dbo.Examen (ExamenId),
+    CONSTRAINT FK_ExamenReactivo_Reactivo FOREIGN KEY (ReactivoId)              REFERENCES dbo.Reactivo (ReactivoId),
+    CONSTRAINT FK_ExamenReactivo_Usuario FOREIGN KEY (SeleccionadoPorUsuarioId) REFERENCES dbo.Usuario (UsuarioId)
 );
 GO
 
 /* ---------- Bitacora (solo insercion; la alimentan triggers) ---------- */
-IF OBJECT_ID(N'bdr.Bitacora', N'U') IS NULL
-CREATE TABLE bdr.Bitacora (
+IF OBJECT_ID(N'dbo.Bitacora', N'U') IS NULL
+CREATE TABLE dbo.Bitacora (
     BitacoraId    bigint IDENTITY(1,1) NOT NULL,
     FechaHora     datetime2(3)  NOT NULL CONSTRAINT DF_Bitacora_Fecha DEFAULT (SYSDATETIME()),
     UsuarioId     int           NULL,
@@ -283,6 +283,6 @@ CREATE TABLE bdr.Bitacora (
     ValorNuevo    nvarchar(max) NULL,
     Equipo        nvarchar(128) NULL CONSTRAINT DF_Bitacora_Equipo DEFAULT (HOST_NAME()),
     CONSTRAINT PK_Bitacora PRIMARY KEY (BitacoraId),
-    CONSTRAINT FK_Bitacora_Usuario FOREIGN KEY (UsuarioId) REFERENCES bdr.Usuario (UsuarioId)
+    CONSTRAINT FK_Bitacora_Usuario FOREIGN KEY (UsuarioId) REFERENCES dbo.Usuario (UsuarioId)
 );
 GO

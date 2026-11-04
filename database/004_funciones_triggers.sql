@@ -36,14 +36,14 @@ SET ANSI_NULLS ON;
 GO
 
 /* ---------- Funcion: el usuario esta activo y tiene el rol ---------- */
-CREATE OR ALTER FUNCTION bdr.fn_UsuarioTieneRol (@UsuarioId int, @RolClave varchar(20))
+CREATE OR ALTER FUNCTION dbo.fn_UsuarioTieneRol (@UsuarioId int, @RolClave varchar(20))
 RETURNS bit
 AS
 BEGIN
     RETURN CASE WHEN EXISTS (
         SELECT 1
-        FROM bdr.Usuario u
-        JOIN bdr.Rol r ON r.RolId = u.RolId
+        FROM dbo.Usuario u
+        JOIN dbo.Rol r ON r.RolId = u.RolId
         WHERE u.UsuarioId = @UsuarioId AND u.Activo = 1
           AND r.Activo = 1 AND r.Clave = @RolClave)
     THEN 1 ELSE 0 END;
@@ -56,8 +56,8 @@ GO
      y solo cuando cambia su HMAC (evita convertir blobs grandes).
    - Imagenes: solo se registra el HMAC.
    ===================================================================== */
-CREATE OR ALTER TRIGGER bdr.trg_Reactivo_Bitacora
-ON bdr.Reactivo AFTER INSERT, UPDATE, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_Reactivo_Bitacora
+ON dbo.Reactivo AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -78,7 +78,7 @@ BEGIN
         FROM inserted i
         FULL OUTER JOIN deleted d ON d.ReactivoId = i.ReactivoId
     )
-    INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
     SELECT @u, 'Reactivo', Id, Id, Accion, Campo, Ant, Nuevo
     FROM (
         SELECT Id, Accion, N'Clave' AS Campo, CONVERT(nvarchar(max), dClave) AS Ant, CONVERT(nvarchar(max), iClave) AS Nuevo
@@ -105,8 +105,8 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER TRIGGER bdr.trg_Respuesta_Bitacora
-ON bdr.ReactivoRespuesta AFTER INSERT, UPDATE, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_Respuesta_Bitacora
+ON dbo.ReactivoRespuesta AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -125,7 +125,7 @@ BEGIN
         FROM inserted i
         FULL OUTER JOIN deleted d ON d.RespuestaId = i.RespuestaId
     )
-    INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
     SELECT @u, 'ReactivoRespuesta', Id, ReactivoId, Accion, Campo, Ant, Nuevo
     FROM (
         SELECT Id, ReactivoId, Accion, N'TextoCifrado' AS Campo, CONVERT(nvarchar(max), dTxt, 1) AS Ant, CONVERT(nvarchar(max), iTxt, 1) AS Nuevo
@@ -144,8 +144,8 @@ END;
 GO
 
 /* 015 redefine este trigger para registrar tambien las Indicaciones: si ejecuta este script, ejecute 015 despues. */
-CREATE OR ALTER TRIGGER bdr.trg_Asignacion_Bitacora
-ON bdr.ReactivoAsignacion AFTER INSERT, UPDATE, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_Asignacion_Bitacora
+ON dbo.ReactivoAsignacion AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -161,7 +161,7 @@ BEGIN
         FROM inserted i
         FULL OUTER JOIN deleted d ON d.AsignacionId = i.AsignacionId
     )
-    INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
     SELECT @u, 'ReactivoAsignacion', Id, ReactivoId, Accion, Campo, Ant, Nuevo
     FROM (
         SELECT Id, ReactivoId, Accion, N'JuezUsuarioId' AS Campo, CONVERT(nvarchar(max), dJuez) AS Ant, CONVERT(nvarchar(max), iJuez) AS Nuevo
@@ -173,8 +173,8 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER TRIGGER bdr.trg_Evaluacion_Bitacora
-ON bdr.ReactivoEvaluacion AFTER INSERT, UPDATE, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_Evaluacion_Bitacora
+ON dbo.ReactivoEvaluacion AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -182,7 +182,7 @@ BEGIN
 
     ;WITH x AS (
         SELECT Id = COALESCE(i.EvaluacionId, d.EvaluacionId),
-               ReactivoId = (SELECT s.ReactivoId FROM bdr.ReactivoAsignacion s
+               ReactivoId = (SELECT s.ReactivoId FROM dbo.ReactivoAsignacion s
                              WHERE s.AsignacionId = COALESCE(i.AsignacionId, d.AsignacionId)),
                Accion = CASE WHEN d.EvaluacionId IS NULL THEN 'INSERT'
                              WHEN i.EvaluacionId IS NULL THEN 'DELETE' ELSE 'UPDATE' END,
@@ -192,7 +192,7 @@ BEGIN
         FROM inserted i
         FULL OUTER JOIN deleted d ON d.EvaluacionId = i.EvaluacionId
     )
-    INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
     SELECT @u, 'ReactivoEvaluacion', Id, ReactivoId, Accion, Campo, Ant, Nuevo
     FROM (
         SELECT Id, ReactivoId, Accion, N'GradoDificultadId' AS Campo, CONVERT(nvarchar(max), dGrado) AS Ant, CONVERT(nvarchar(max), iGrado) AS Nuevo
@@ -207,14 +207,14 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER TRIGGER bdr.trg_ExamenReactivo_Bitacora
-ON bdr.ExamenReactivo AFTER INSERT, UPDATE, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_ExamenReactivo_Bitacora
+ON dbo.ExamenReactivo AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
     DECLARE @u int = TRY_CONVERT(int, SESSION_CONTEXT(N'UsuarioId'));
 
-    INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
     SELECT @u, 'ExamenReactivo',
            COALESCE(i.ExamenReactivoId, d.ExamenReactivoId),
            COALESCE(i.ReactivoId, d.ReactivoId),
@@ -235,8 +235,8 @@ BEGIN
 END;
 GO
 
-CREATE OR ALTER TRIGGER bdr.trg_Examen_Bitacora
-ON bdr.Examen AFTER INSERT, UPDATE
+CREATE OR ALTER TRIGGER dbo.trg_Examen_Bitacora
+ON dbo.Examen AFTER INSERT, UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -253,7 +253,7 @@ BEGIN
         FROM inserted i
         LEFT JOIN deleted d ON d.ExamenId = i.ExamenId
     )
-    INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
     SELECT @u, 'Examen', Id, NULL, Accion, Campo, Ant, Nuevo
     FROM (
         SELECT Id, Accion, N'Clave' AS Campo, CONVERT(nvarchar(max), dClave) AS Ant, CONVERT(nvarchar(max), iClave) AS Nuevo
@@ -275,8 +275,8 @@ END;
 GO
 
 /* ---------- Inmutabilidad de la bitacora (RN-14, CA-15) ---------- */
-CREATE OR ALTER TRIGGER bdr.trg_Bitacora_Inmutable
-ON bdr.Bitacora INSTEAD OF UPDATE, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_Bitacora_Inmutable
+ON dbo.Bitacora INSTEAD OF UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -291,8 +291,8 @@ GO
 /* RN-12: un reactivo en una evaluacion vigente es de solo lectura (contenido).
    Si el reactivo esta Evaluado, no utilizado, y cambia su contenido, regresa
    a Registrado y abre un nuevo ciclo. Cambiar solo estatus/contador no cuenta. */
-CREATE OR ALTER TRIGGER bdr.trg_Reactivo_Reglas
-ON bdr.Reactivo AFTER UPDATE
+CREATE OR ALTER TRIGGER dbo.trg_Reactivo_Reglas
+ON dbo.Reactivo AFTER UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -309,8 +309,8 @@ BEGIN
 
     IF EXISTS (
         SELECT 1 FROM @c c
-        WHERE EXISTS (SELECT 1 FROM bdr.ExamenReactivo er
-                      JOIN bdr.Examen e ON e.ExamenId = er.ExamenId
+        WHERE EXISTS (SELECT 1 FROM dbo.ExamenReactivo er
+                      JOIN dbo.Examen e ON e.ExamenId = er.ExamenId
                       WHERE er.ReactivoId = c.ReactivoId AND e.EstatusExamenId <> 4))
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -319,15 +319,15 @@ BEGIN
 
     UPDATE r
     SET EstatusReactivoId = 1, CicloActual = r.CicloActual + 1
-    FROM bdr.Reactivo r
+    FROM dbo.Reactivo r
     JOIN @c c ON c.ReactivoId = r.ReactivoId
     WHERE c.EstAnt = 3 AND c.EstNuevo = 3;
 END;
 GO
 
 /* Mismo criterio para las respuestas (RN-12). */
-CREATE OR ALTER TRIGGER bdr.trg_Respuesta_Reglas
-ON bdr.ReactivoRespuesta AFTER INSERT, UPDATE, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_Respuesta_Reglas
+ON dbo.ReactivoRespuesta AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -350,8 +350,8 @@ BEGIN
 
     IF EXISTS (
         SELECT 1 FROM @ids t
-        WHERE EXISTS (SELECT 1 FROM bdr.ExamenReactivo er
-                      JOIN bdr.Examen e ON e.ExamenId = er.ExamenId
+        WHERE EXISTS (SELECT 1 FROM dbo.ExamenReactivo er
+                      JOIN dbo.Examen e ON e.ExamenId = er.ExamenId
                       WHERE er.ReactivoId = t.ReactivoId AND e.EstatusExamenId <> 4))
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -360,7 +360,7 @@ BEGIN
 
     UPDATE r
     SET EstatusReactivoId = 1, CicloActual = r.CicloActual + 1
-    FROM bdr.Reactivo r
+    FROM dbo.Reactivo r
     JOIN @ids t ON t.ReactivoId = r.ReactivoId
     WHERE r.EstatusReactivoId = 3;
 END;
@@ -369,8 +369,8 @@ GO
 /* =====================================================================
    EVALUACIONES (EXAMENES)
    ===================================================================== */
-CREATE OR ALTER TRIGGER bdr.trg_Examen_Reglas
-ON bdr.Examen AFTER INSERT, UPDATE
+CREATE OR ALTER TRIGGER dbo.trg_Examen_Reglas
+ON dbo.Examen AFTER INSERT, UPDATE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -380,7 +380,7 @@ BEGIN
         SELECT 1 FROM inserted i
         LEFT JOIN deleted d ON d.ExamenId = i.ExamenId
         WHERE d.ExamenId IS NULL
-          AND bdr.fn_UsuarioTieneRol(i.CreadoPorUsuarioId, 'DISEÑADOR') = 0)
+          AND dbo.fn_UsuarioTieneRol(i.CreadoPorUsuarioId, 'DISEÑADOR') = 0)
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 50001, N'Solo un usuario con rol DISEÑADOR puede crear evaluaciones.', 1;
@@ -401,15 +401,15 @@ GO
 /* Seleccion de reactivos: contador de uso y reglas RN-09, RN-10, RN-11.
    El UPDATE del contador va antes de la verificacion de duplicidad: toma el
    bloqueo de la fila del reactivo y serializa dos selecciones simultaneas. */
-CREATE OR ALTER TRIGGER bdr.trg_ExamenReactivo_Uso
-ON bdr.ExamenReactivo AFTER INSERT, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_ExamenReactivo_Uso
+ON dbo.ExamenReactivo AFTER INSERT, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
 
     -- RN-09: solo DISEÑADOR selecciona
     IF EXISTS (SELECT 1 FROM inserted
-               WHERE bdr.fn_UsuarioTieneRol(SeleccionadoPorUsuarioId, 'DISEÑADOR') = 0)
+               WHERE dbo.fn_UsuarioTieneRol(SeleccionadoPorUsuarioId, 'DISEÑADOR') = 0)
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
         THROW 50001, N'Solo un usuario con rol DISEÑADOR puede seleccionar reactivos.', 1;
@@ -419,7 +419,7 @@ BEGIN
     IF EXISTS (
         SELECT 1
         FROM (SELECT ExamenId FROM inserted UNION SELECT ExamenId FROM deleted) t
-        JOIN bdr.Examen e ON e.ExamenId = t.ExamenId
+        JOIN dbo.Examen e ON e.ExamenId = t.ExamenId
         WHERE e.EstatusExamenId NOT IN (1, 2))
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -428,7 +428,7 @@ BEGIN
 
     -- RN-09 / CA-08: solo reactivos Evaluados
     IF EXISTS (SELECT 1 FROM inserted i
-               JOIN bdr.Reactivo r ON r.ReactivoId = i.ReactivoId
+               JOIN dbo.Reactivo r ON r.ReactivoId = i.ReactivoId
                WHERE r.EstatusReactivoId <> 3)
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
@@ -438,7 +438,7 @@ BEGIN
     -- RN-11: +1 al agregar, -1 al quitar
     UPDATE r
     SET VecesUtilizado = r.VecesUtilizado + ISNULL(a.N, 0) - ISNULL(b.N, 0)
-    FROM bdr.Reactivo r
+    FROM dbo.Reactivo r
     LEFT JOIN (SELECT ReactivoId, COUNT(*) AS N FROM inserted GROUP BY ReactivoId) a ON a.ReactivoId = r.ReactivoId
     LEFT JOIN (SELECT ReactivoId, COUNT(*) AS N FROM deleted  GROUP BY ReactivoId) b ON b.ReactivoId = r.ReactivoId
     WHERE a.ReactivoId IS NOT NULL OR b.ReactivoId IS NOT NULL;
@@ -447,8 +447,8 @@ BEGIN
     IF EXISTS (
         SELECT 1 FROM inserted i
         WHERE (SELECT COUNT(*)
-               FROM bdr.ExamenReactivo er
-               JOIN bdr.Examen e ON e.ExamenId = er.ExamenId
+               FROM dbo.ExamenReactivo er
+               JOIN dbo.Examen e ON e.ExamenId = er.ExamenId
                WHERE er.ReactivoId = i.ReactivoId AND e.EstatusExamenId <> 4) > 1)
     BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;

@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import { api, ApiError } from '../../api'
-import type { Pagina, ReactivoResumen, ResumenAsignaciones, RolResumen, UsuarioResumen } from '../../tipos'
+import type { Pagina, ReactivoResumen, ResumenAsignaciones, RolResumen, UsuarioResumen } from '../../tipos'
+import Plegable from '../../Plegable'
 
 const TAMANO = 20
 const MAX_REACTIVOS = 200
@@ -164,6 +165,7 @@ export default function Enviar() {
     <div className="dos-columnas">
       <div>
         <h2>1. Reactivos</h2>
+        <Plegable>
         <form className="filtros tarjeta" onSubmit={buscar}>
           <label>Estatus
             <select value={estatusId} onChange={(e) => { setPagina(1); setEstatusId(e.target.value) }}>
@@ -174,6 +176,7 @@ export default function Enviar() {
           <label>Clave (prefijo)<input value={clave} onChange={(e) => setClave(e.target.value)} /></label>
           <div className="acciones"><button type="submit">Buscar</button></div>
         </form>
+        </Plegable>
 
         <div className="tabla-contenedor">
           <table className="tabla">

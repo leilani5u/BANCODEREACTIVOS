@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { useAuth } from '../../auth'
 import { fechaCorta } from '../../fechas'
 import { estatusExamen, type ExamenResumen, type Pagina } from '../../tipos'
+import Plegable from '../../Plegable'
 
 const TAMANO = 20
 
@@ -50,6 +51,7 @@ export default function Listado() {
         {sesion?.rol === 'DISEÑADOR' && <Link to="nueva" className="boton">Nueva evaluación</Link>}
       </div>
 
+      <Plegable>
       <form className="filtros tarjeta" onSubmit={buscar}>
         <label>Clave (prefijo)<input value={clave} onChange={(e) => setClave(e.target.value)} /></label>
         <label>Estatus
@@ -60,6 +62,7 @@ export default function Listado() {
         </label>
         <div className="acciones"><button type="submit">Buscar</button></div>
       </form>
+      </Plegable>
 
       {error && <p className="error" role="alert">{error}</p>}
 

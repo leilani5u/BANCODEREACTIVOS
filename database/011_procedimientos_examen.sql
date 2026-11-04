@@ -15,7 +15,7 @@ SET ANSI_NULLS ON;
 GO
 
 /* Edita los datos de una evaluacion Borrador o Programado (la clave no cambia). */
-CREATE OR ALTER PROCEDURE bdr.usp_ActualizarExamen
+CREATE OR ALTER PROCEDURE dbo.usp_ActualizarExamen
     @ExamenId        int,
     @UsuarioId       int,
     @Nombre          nvarchar(150),
@@ -26,18 +26,18 @@ BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
     EXEC sp_set_session_context N'UsuarioId', @UsuarioId;
 
-    IF bdr.fn_UsuarioTieneRol(@UsuarioId, 'DISEÑADOR') = 0
+    IF dbo.fn_UsuarioTieneRol(@UsuarioId, 'DISEÑADOR') = 0
         THROW 50001, N'Solo un usuario con rol DISEÑADOR puede editar evaluaciones.', 1;
 
     BEGIN TRY
     BEGIN TRAN;
         DECLARE @est tinyint;
-        SELECT @est = EstatusExamenId FROM bdr.Examen WITH (UPDLOCK) WHERE ExamenId = @ExamenId;
+        SELECT @est = EstatusExamenId FROM dbo.Examen WITH (UPDLOCK) WHERE ExamenId = @ExamenId;
 
         IF @est IS NULL THROW 50038, N'La evaluacion no existe.', 1;
         IF @est NOT IN (1, 2) THROW 50034, N'La evaluacion no admite cambios en su estatus actual.', 1;
 
-        UPDATE bdr.Examen
+        UPDATE dbo.Examen
         SET Nombre = @Nombre, Descripcion = @Descripcion, FechaAplicacion = @FechaAplicacion
         WHERE ExamenId = @ExamenId;
     COMMIT;
@@ -50,7 +50,7 @@ END;
 GO
 
 /* Cambia el estatus: Borrador <-> Programado y Programado -> Aplicado. */
-CREATE OR ALTER PROCEDURE bdr.usp_CambiarEstatusExamen
+CREATE OR ALTER PROCEDURE dbo.usp_CambiarEstatusExamen
     @ExamenId   int,
     @UsuarioId  int,
     @EstatusId  tinyint
@@ -59,22 +59,22 @@ BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
     EXEC sp_set_session_context N'UsuarioId', @UsuarioId;
 
-    IF bdr.fn_UsuarioTieneRol(@UsuarioId, 'DISEÑADOR') = 0
+    IF dbo.fn_UsuarioTieneRol(@UsuarioId, 'DISEÑADOR') = 0
         THROW 50001, N'Solo un usuario con rol DISEÑADOR puede cambiar el estatus de evaluaciones.', 1;
 
     BEGIN TRY
     BEGIN TRAN;
         DECLARE @est tinyint;
-        SELECT @est = EstatusExamenId FROM bdr.Examen WITH (UPDLOCK, HOLDLOCK) WHERE ExamenId = @ExamenId;
+        SELECT @est = EstatusExamenId FROM dbo.Examen WITH (UPDLOCK, HOLDLOCK) WHERE ExamenId = @ExamenId;
 
         IF @est IS NULL THROW 50038, N'La evaluacion no existe.', 1;
         IF @EstatusId = 4 THROW 50042, N'Para cancelar una evaluacion use la cancelacion.', 1;
         IF NOT ((@est = 1 AND @EstatusId = 2) OR (@est = 2 AND @EstatusId IN (1, 3)))
             THROW 50042, N'La transicion de estatus solicitada no esta permitida.', 1;
-        IF @EstatusId = 2 AND NOT EXISTS (SELECT 1 FROM bdr.ExamenReactivo WHERE ExamenId = @ExamenId)
+        IF @EstatusId = 2 AND NOT EXISTS (SELECT 1 FROM dbo.ExamenReactivo WHERE ExamenId = @ExamenId)
             THROW 50043, N'La evaluacion necesita al menos un reactivo para programarse.', 1;
 
-        UPDATE bdr.Examen SET EstatusExamenId = @EstatusId WHERE ExamenId = @ExamenId;
+        UPDATE dbo.Examen SET EstatusExamenId = @EstatusId WHERE ExamenId = @ExamenId;
     COMMIT;
     END TRY
     BEGIN CATCH

@@ -26,14 +26,14 @@ public class IntegracionSqlTests
         // Llave registrada en el catálogo (se revierte con la transacción)
         var alias = "kek-it-" + Guid.NewGuid().ToString("N")[..8];
         var llaveId = (short)await Escalar(cn, tx,
-            "UPDATE bdr.CatLlaveCifrado SET Activa = 0 WHERE Activa = 1; " +
-            "INSERT bdr.CatLlaveCifrado (Alias) VALUES (@a); SELECT CAST(SCOPE_IDENTITY() AS smallint);",
+            "UPDATE dbo.CatLlaveCifrado SET Activa = 0 WHERE Activa = 1; " +
+            "INSERT dbo.CatLlaveCifrado (Alias) VALUES (@a); SELECT CAST(SCOPE_IDENTITY() AS smallint);",
             ("@a", alias));
         var usuarioId = (int)await Escalar(cn, tx,
-            "INSERT bdr.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, Correo, PasswordHash) " +
-            "SELECT RolId, @u, @u, N'IT', @u + N'@it.test', N'x' FROM bdr.Rol WHERE Clave = 'CAPT'; " +
+            "INSERT dbo.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, Correo, PasswordHash) " +
+            "SELECT RolId, @u, @u, N'IT', @u + N'@it.test', N'x' FROM dbo.Rol WHERE Clave = 'CAPT'; " +
             "SELECT CAST(SCOPE_IDENTITY() AS int);", ("@u", "it" + Guid.NewGuid().ToString("N")[..8]));
-        var areaId = (int)await Escalar(cn, tx, "SELECT TOP 1 AreaId FROM bdr.CatArea ORDER BY AreaId");
+        var areaId = (int)await Escalar(cn, tx, "SELECT TOP 1 AreaId FROM dbo.CatArea ORDER BY AreaId");
 
         var catalogo = new CatalogoLlavesEnMemoria(alias);
         var servicio = new ServicioCifrado(ProveedorLlavesLocal.CrearAleatorio(alias), catalogo);
@@ -42,7 +42,7 @@ public class IntegracionSqlTests
         var img = await servicio.ProtegerAsync(clave, ImagenSecreta, CampoCifrado.ReactivoImagen);
 
         await using var cmd = new SqlCommand(
-            "INSERT bdr.Reactivo (Clave, AreaId, DescripcionCifrada, DescripcionHmac, ImagenCifrada, ImagenTipoMime, " +
+            "INSERT dbo.Reactivo (Clave, AreaId, DescripcionCifrada, DescripcionHmac, ImagenCifrada, ImagenTipoMime, " +
             "ImagenHmac, DekCifrada, LlaveCifradoId, CreadoPorUsuarioId) " +
             "VALUES (@c, @area, @d, @dh, @i, 'image/png', @ih, @dek, @llave, @u); SELECT CAST(SCOPE_IDENTITY() AS int);",
             cn, tx);
@@ -68,7 +68,7 @@ public class IntegracionSqlTests
     }
 
     private static async Task<byte[]> LeerBytes(SqlConnection cn, SqlTransaction tx, string columna, int id) =>
-        (byte[])await Escalar(cn, tx, $"SELECT {columna} FROM bdr.Reactivo WHERE ReactivoId = @id", ("@id", id));
+        (byte[])await Escalar(cn, tx, $"SELECT {columna} FROM dbo.Reactivo WHERE ReactivoId = @id", ("@id", id));
 
     [SkippableFact]
     public async Task CA11_select_directo_solo_muestra_datos_binarios_ilegibles()
@@ -97,7 +97,7 @@ public class IntegracionSqlTests
         {
             var alterado = await LeerBytes(cn, tx, "DescripcionCifrada", id);
             alterado[alterado.Length / 2] ^= 0x01;
-            await using (var upd = new SqlCommand("UPDATE bdr.Reactivo SET DescripcionCifrada = @v WHERE ReactivoId = @id", cn, tx))
+            await using (var upd = new SqlCommand("UPDATE dbo.Reactivo SET DescripcionCifrada = @v WHERE ReactivoId = @id", cn, tx))
             {
                 upd.Parameters.AddWithValue("@v", alterado);
                 upd.Parameters.AddWithValue("@id", id);
@@ -119,7 +119,7 @@ public class IntegracionSqlTests
         {
             var nuevo = await servicio.ProtegerTextoAsync(clave, "TEXTO-NUEVO-SECRETO", CampoCifrado.ReactivoDescripcion);
             await using (var upd = new SqlCommand(
-                "UPDATE bdr.Reactivo SET DescripcionCifrada = @c, DescripcionHmac = @h WHERE ReactivoId = @id", cn, tx))
+                "UPDATE dbo.Reactivo SET DescripcionCifrada = @c, DescripcionHmac = @h WHERE ReactivoId = @id", cn, tx))
             {
                 upd.Parameters.AddWithValue("@c", nuevo.Cifrado);
                 upd.Parameters.AddWithValue("@h", nuevo.Hmac);
@@ -128,7 +128,7 @@ public class IntegracionSqlTests
             }
 
             await using var cmd = new SqlCommand(
-                "SELECT ValorAnterior, ValorNuevo FROM bdr.Bitacora " +
+                "SELECT ValorAnterior, ValorNuevo FROM dbo.Bitacora " +
                 "WHERE ReactivoId = @id AND Campo = N'DescripcionCifrada' AND Accion = 'UPDATE'", cn, tx);
             cmd.Parameters.AddWithValue("@id", id);
             await using var r = await cmd.ExecuteReaderAsync();

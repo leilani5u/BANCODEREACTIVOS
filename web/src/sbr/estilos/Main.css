@@ -1,5 +1,14 @@
 .sbr-fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;color:var(--sbr-t2)}
-.sbr-fld input,.sbr-fld select,.sbr-fld textarea{font:inherit;font-weight:400;font-size:15px;color:var(--sbr-texto);border:1px solid var(--sbr-borde-c);border-radius:8px;padding:11px 12px;background:var(--sbr-sup);min-height:44px;box-sizing:border-box}
-.sbr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:8px;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.sbr-fld input,.sbr-fld select,.sbr-fld textarea{font:inherit;font-weight:400;font-size:15px;color:var(--sbr-texto);border:1px solid var(--sbr-borde-c);border-radius:4px;padding:11px 12px;background:var(--sbr-sup);min-height:44px;box-sizing:border-box}
+.sbr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:4px;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;box-sizing:border-box}
 .sbr-btn-p{background:var(--sbr-prim);color:#fff;border:1px solid var(--sbr-prim)}
 .sbr-btn-p:hover{background:var(--sbr-prim-h);color:#fff}
+/* Móvil: panel azul compacto (logo al lado del título) para que el formulario se vea sin desplazarse */
+@media (max-width:720px){
+.sbr-login-main{padding:16px !important;align-items:flex-start !important}
+.sbr-login-panel{display:grid !important;grid-template-columns:72px 1fr;column-gap:14px;row-gap:2px;align-items:center;text-align:left !important;padding:16px !important;flex:0 0 auto !important;width:100%}
+.sbr-login-logo{grid-row:1 / span 2;width:72px !important;height:72px !important}
+.sbr-login-panel p{font-size:11px !important;letter-spacing:.06em !important;align-self:end}
+.sbr-login-panel h2{font-size:20px !important;align-self:start}
+.sbr-login-form{padding:24px 16px !important;flex:0 0 auto !important;width:100%;gap:18px !important}
+}

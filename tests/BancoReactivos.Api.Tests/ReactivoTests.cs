@@ -158,9 +158,9 @@ public class ReactivoTests(ApiFixture api)
         e.Imagen = ApiFixture.PngMinimo;
         var creado = await Crear(capt, e);
 
-        var desc = api.Escalar<byte[]>("SELECT DescripcionCifrada FROM bdr.Reactivo WHERE ReactivoId = @id", new { id = creado.ReactivoId });
-        var img = api.Escalar<byte[]>("SELECT ImagenCifrada FROM bdr.Reactivo WHERE ReactivoId = @id", new { id = creado.ReactivoId });
-        var txt = api.Escalar<byte[]>("SELECT TextoCifrado FROM bdr.ReactivoRespuesta WHERE ReactivoId = @id AND Orden = 1", new { id = creado.ReactivoId });
+        var desc = api.Escalar<byte[]>("SELECT DescripcionCifrada FROM dbo.Reactivo WHERE ReactivoId = @id", new { id = creado.ReactivoId });
+        var img = api.Escalar<byte[]>("SELECT ImagenCifrada FROM dbo.Reactivo WHERE ReactivoId = @id", new { id = creado.ReactivoId });
+        var txt = api.Escalar<byte[]>("SELECT TextoCifrado FROM dbo.ReactivoRespuesta WHERE ReactivoId = @id AND Orden = 1", new { id = creado.ReactivoId });
 
         Assert.True(desc.AsSpan().IndexOf(Encoding.UTF8.GetBytes(marca)) < 0);
         Assert.True(txt.AsSpan().IndexOf(Encoding.UTF8.GetBytes(marca)) < 0);
@@ -177,11 +177,11 @@ public class ReactivoTests(ApiFixture api)
         var creado = await Crear(capt, api.Nuevo());
 
         var usuario = api.Escalar<int?>(
-            "SELECT TOP 1 UsuarioId FROM bdr.Bitacora WHERE ReactivoId = @id AND Entidad = 'Reactivo' AND Accion = 'INSERT'",
+            "SELECT TOP 1 UsuarioId FROM dbo.Bitacora WHERE ReactivoId = @id AND Entidad = 'Reactivo' AND Accion = 'INSERT'",
             new { id = creado.ReactivoId });
         Assert.Equal(api.UsuarioId("it_capt1"), usuario);
         Assert.Equal(2, api.Escalar<int>(
-            "SELECT COUNT(DISTINCT EntidadId) FROM bdr.Bitacora WHERE ReactivoId = @id AND Entidad = 'ReactivoRespuesta' AND UsuarioId = @u",
+            "SELECT COUNT(DISTINCT EntidadId) FROM dbo.Bitacora WHERE ReactivoId = @id AND Entidad = 'ReactivoRespuesta' AND UsuarioId = @u",
             new { id = creado.ReactivoId, u = api.UsuarioId("it_capt1") }));
     }
 
@@ -192,9 +192,9 @@ public class ReactivoTests(ApiFixture api)
         var capt = await api.ClienteAsync("it_capt1");
         var marca = "ALTERADO" + Guid.NewGuid().ToString("N");
         var creado = await Crear(capt, api.Nuevo(descripcion: marca));
-        var bytes = api.Escalar<byte[]>("SELECT DescripcionCifrada FROM bdr.Reactivo WHERE ReactivoId = @id", new { id = creado.ReactivoId });
+        var bytes = api.Escalar<byte[]>("SELECT DescripcionCifrada FROM dbo.Reactivo WHERE ReactivoId = @id", new { id = creado.ReactivoId });
         bytes[bytes.Length / 2] ^= 0x01;
-        api.Ejecutar("UPDATE bdr.Reactivo SET DescripcionCifrada = @bytes WHERE ReactivoId = @id", new { bytes, id = creado.ReactivoId });
+        api.Ejecutar("UPDATE dbo.Reactivo SET DescripcionCifrada = @bytes WHERE ReactivoId = @id", new { bytes, id = creado.ReactivoId });
 
         var r = await capt.GetAsync($"/api/reactivos/{creado.ReactivoId}");
 
@@ -334,7 +334,7 @@ public class ReactivoTests(ApiFixture api)
         Skip.If(ApiFixture.Conexion is null, Omitir);
         var capt = await api.ClienteAsync("it_capt1");
         var creado = await Crear(capt, api.Nuevo());
-        var antesResp = api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE ReactivoId = @id AND Entidad = 'ReactivoRespuesta' AND Accion = 'UPDATE'", new { id = creado.ReactivoId });
+        var antesResp = api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE ReactivoId = @id AND Entidad = 'ReactivoRespuesta' AND Accion = 'UPDATE'", new { id = creado.ReactivoId });
 
         var e = Entrada(creado);
         e.Descripcion = "Descripción modificada " + Guid.NewGuid();
@@ -345,10 +345,10 @@ public class ReactivoTests(ApiFixture api)
         Assert.Equal(e.Descripcion, editado.Descripcion);
         Assert.NotEqual(creado.RowVer, editado.RowVer);
         // las respuestas no cambiaron: no se vuelven a cifrar ni a registrar
-        Assert.Equal(antesResp, api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE ReactivoId = @id AND Entidad = 'ReactivoRespuesta' AND Accion = 'UPDATE'", new { id = creado.ReactivoId }));
+        Assert.Equal(antesResp, api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE ReactivoId = @id AND Entidad = 'ReactivoRespuesta' AND Accion = 'UPDATE'", new { id = creado.ReactivoId }));
         // CA-14: una fila con valor anterior y nuevo cifrados, a nombre del usuario
         var fila = api.Escalar<int>(
-            @"SELECT COUNT(*) FROM bdr.Bitacora WHERE ReactivoId = @id AND Campo = N'DescripcionCifrada' AND Accion = 'UPDATE'
+            @"SELECT COUNT(*) FROM dbo.Bitacora WHERE ReactivoId = @id AND Campo = N'DescripcionCifrada' AND Accion = 'UPDATE'
                 AND ValorAnterior LIKE '0x%' AND ValorNuevo LIKE '0x%' AND UsuarioId = @u",
             new { id = creado.ReactivoId, u = api.UsuarioId("it_capt1") });
         Assert.Equal(1, fila);

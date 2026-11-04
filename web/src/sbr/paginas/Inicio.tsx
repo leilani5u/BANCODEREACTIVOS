@@ -4,8 +4,9 @@ import { api } from '../../api'
 import { useAuth } from '../../auth'
 import type { AvanceJuez, BitacoraEntrada, Pagina, ReactivosPorArea, ReactivosPorEstatus, ResumenUso, UsuarioResumen } from '../../tipos'
 import css from '../estilos/Inicio.css?inline'
+import IconoSistema from '../IconoSistema'
 import { CHIP, CHIP_ACCION, fecha, fechaHora, hoyIso, num } from '../formato'
-import { valorLegible } from '../valoresBitacora'
+import { valorLegible, nombreAccion } from '../valoresBitacora'
 
 const DIAS_PROXIMO = 2
 const ACTIVIDAD = 4
@@ -60,15 +61,15 @@ export default function Inicio() {
       <title>Inicio · Banco de Reactivos</title>
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '28px' }}>
-<section style={{ background: '#004a8a', color: 'rgb(255, 255, 255)', borderRadius: '14px', padding: '24px 32px', display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}><img alt="Banco de Reactivos · Guanajuato" src="/img/logo-banco-reactivos.png" style={{ width: '96px', height: '96px', display: 'block' }} /><div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '13px', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Sistema de Banco de Reactivos</p><h2 style={{ margin: '0px', fontSize: '30px' }}>{saludo()}, {nombre}</h2></div></section>
+<section style={{ background: '#004B87', color: '#FFFFFF', borderRadius: '4px', padding: '24px 32px', display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}><span style={{ width: '90px', height: '80px', background: 'rgba(255,255,255,.12)', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 auto' }}><IconoSistema /></span><div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '13px', fontWeight: '700' }}>Banco de Reactivos</p><h2 style={{ margin: '0px', fontSize: '24px' }}>{saludo()}, {nombre}</h2></div></section>
 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-end', gap: '16px' }}>
-<div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><Link className="sbr-btn sbr-btn-s" to="/sbr/asignaciones">Enviar a jueces</Link><Link className="sbr-btn sbr-btn-p" to="/sbr/reactivos/nuevo"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 24 24" width="18"><path d="M12 5v14M5 12h14" /></svg>Registrar reactivo</Link></div>
+<div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><Link className="sbr-btn sbr-btn-s sbr-ico-enviar" to="/sbr/asignaciones">Asignar jueces</Link><Link className="sbr-btn sbr-btn-p" to="/sbr/reactivos/nuevo"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeWidth="2.4" viewBox="0 0 24 24" width="18"><path d="M12 5v14M5 12h14" /></svg>Registrar reactivo</Link></div>
 </div>
 {error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-err)' }}>{error}</p>}
-<section aria-label="Reactivos por estatus" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}><Link className="sbr-card" to="/sbr/reactivos" style={{ padding: '20px', textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid var(--sbr-acento2)' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)', fontWeight: '700' }}>Registrados</span><span style={{ fontSize: '36px', fontWeight: '700', color: 'var(--sbr-texto)' }}>{cifra(estatus(1))}</span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Sin evaluación vigente</span></Link><Link className="sbr-card" to="/sbr/reactivos" style={{ padding: '20px', textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid rgb(199, 119, 0)' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)', fontWeight: '700' }}>En evaluación</span><span style={{ fontSize: '36px', fontWeight: '700', color: 'var(--sbr-texto)' }}>{cifra(estatus(2))}</span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Con asignaciones pendientes</span></Link><Link className="sbr-card" to="/sbr/reactivos" style={{ padding: '20px', textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid rgb(27, 122, 67)' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)', fontWeight: '700' }}>Evaluados disponibles</span><span style={{ fontSize: '36px', fontWeight: '700', color: 'var(--sbr-texto)' }}>{cifra(uso?.disponibles)}</span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Listos para el Diseñador</span></Link><Link className="sbr-card" to="/sbr/reactivos" style={{ padding: '20px', textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid rgb(122, 118, 134)' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)', fontWeight: '700' }}>Utilizados en evaluación</span><span style={{ fontSize: '36px', fontWeight: '700', color: 'var(--sbr-texto)' }}>{cifra(uso?.utilizados)}</span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Solo lectura</span></Link></section>
+<section aria-label="Reactivos por estatus" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}><Link className="sbr-card" to="/sbr/reactivos" style={{ padding: '20px', textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid var(--sbr-acento2)' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)', fontWeight: '700' }}>Registrados</span><span style={{ fontSize: '28px', fontWeight: '700', color: 'var(--sbr-texto)' }}>{cifra(estatus(1))}</span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Sin evaluación vigente</span></Link><Link className="sbr-card" to="/sbr/reactivos" style={{ padding: '20px', textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid #DF9400' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)', fontWeight: '700' }}>En evaluación</span><span style={{ fontSize: '28px', fontWeight: '700', color: 'var(--sbr-texto)' }}>{cifra(estatus(2))}</span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Con asignaciones pendientes</span></Link><Link className="sbr-card" to="/sbr/reactivos" style={{ padding: '20px', textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid #95B625' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)', fontWeight: '700' }}>Evaluados disponibles</span><span style={{ fontSize: '28px', fontWeight: '700', color: 'var(--sbr-texto)' }}>{cifra(uso?.disponibles)}</span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Listos para el Diseñador</span></Link><Link className="sbr-card" to="/utilizados" style={{ padding: '20px', textDecoration: 'none', color: 'inherit', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '4px solid #6D7B93' }}><span style={{ fontSize: '14px', color: 'var(--sbr-suave)', fontWeight: '700' }}>Utilizados en evaluación</span><span style={{ fontSize: '28px', fontWeight: '700', color: 'var(--sbr-texto)' }}>{cifra(uso?.utilizados)}</span><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Solo lectura</span></Link></section>
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'flex-start' }}>
 <section className="sbr-card" style={{ flex: '999 1 560px', minWidth: '0px', overflow: 'hidden' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '18px 20px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>Avance de evaluación por juez</h3><Link to="/sbr/asignaciones" style={{ fontSize: '14px', fontWeight: '700' }}>Ver seguimiento</Link></div>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '18px 20px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>Avance de evaluación por juez</h3><Link to="/sbr/asignaciones" style={{ fontSize: '14px', fontWeight: '700' }}>Ver seguimiento</Link></div>
 <div style={{ overflowX: 'auto' }}>
 <table className="sbr-tbl">
 <thead>
@@ -82,7 +83,7 @@ export default function Inicio() {
 <tr key={a.juezUsuarioId}><td><strong>{a.nombreCompleto || a.juez}</strong></td><td>{vigentes}</td><td>{a.concluidos}</td><td>
 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
 <div style={{ flex: '1 1 0%', height: '8px', background: 'var(--sbr-chip)', borderRadius: '4px' }}>
-<div style={{ width: `${pct}%`, height: '8px', background: pct === 100 ? 'rgb(27, 122, 67)' : '#004a8a', borderRadius: '4px' }} />
+<div style={{ width: `${pct}%`, height: '8px', background: pct === 100 ? '#95B625' : '#004B87', borderRadius: '4px' }} />
 </div>
 <span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>{pct}%</span></div>
 </td><td><Vencimiento a={a} /></td></tr>
@@ -93,7 +94,7 @@ export default function Inicio() {
 </table>
 </div>
 </section>
-<section className="sbr-card" style={{ flex: '1 1 320px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>Reactivos por área</h3>
+<section className="sbr-card" style={{ flex: '1 1 320px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>Reactivos por área</h3><Link to="/reportes" style={{ fontSize: '14px', fontWeight: '700' }}>Ver reportes</Link></div>
 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '14px' }}>
 {areas.map((a) => (
 <div key={a.areaId} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -107,7 +108,7 @@ export default function Inicio() {
 </section>
 </div>
 <section className="sbr-card" style={{ overflow: 'hidden' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '18px 20px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-acento)' }}>Actividad reciente</h3><Link to="/sbr/bitacora" style={{ fontSize: '14px', fontWeight: '700' }}>Ver bitácora completa</Link></div>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '18px 20px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>Actividad reciente</h3><Link to="/sbr/bitacora" style={{ fontSize: '14px', fontWeight: '700' }}>Ver bitácora completa</Link></div>
 <div style={{ overflowX: 'auto' }}>
 <table className="sbr-tbl">
 <thead>
@@ -119,7 +120,7 @@ export default function Inicio() {
   const nuevo = valorLegible(b.campo, b.valorNuevo, usuarios)
   const usuario = b.usuarioId !== null && usuarios.get(b.usuarioId)
   return (
-<tr key={b.bitacoraId}><td>{fechaHora(b.fechaHora)}</td><td>{usuario ? [usuario.nombre, usuario.apellidoPaterno].join(' ') : b.usuario ?? '—'}</td><td><span className="sbr-chip" style={CHIP_ACCION[b.accion] ?? CHIP.gris}>{b.accion}</span></td><td>{b.reactivoClave ?? '—'}</td><td>{b.entidad} · {b.campo ?? '—'}: {ant.texto} → {nuevo.texto}</td></tr>
+<tr key={b.bitacoraId}><td>{fechaHora(b.fechaHora)}</td><td>{usuario ? [usuario.nombre, usuario.apellidoPaterno].join(' ') : b.usuario ?? '—'}</td><td><span className="sbr-chip" style={CHIP_ACCION[b.accion] ?? CHIP.gris}>{nombreAccion(b.accion)}</span></td><td>{b.reactivoClave ?? '—'}</td><td>{b.entidad} · {b.campo ?? '—'}: {ant.texto} → {nuevo.texto}</td></tr>
   )
 })}
 {actividad && actividad.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--sbr-suave)' }}>Sin actividad registrada.</td></tr>}

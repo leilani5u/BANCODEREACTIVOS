@@ -4,7 +4,7 @@ using Microsoft.Data.SqlClient;
 namespace BancoReactivos.Api.Infraestructura;
 
 /// <summary>
-/// Catálogo de llaves sobre bdr.CatLlaveCifrado (solo metadatos: el material vive en el almacén).
+/// Catálogo de llaves sobre dbo.CatLlaveCifrado (solo metadatos: el material vive en el almacén).
 /// La llave activa se guarda en caché un minuto; una rotación se aplica en ese plazo.
 /// </summary>
 public sealed class LlaveCatalogoSql : ILlaveCatalogo
@@ -28,17 +28,17 @@ public sealed class LlaveCatalogoSql : ILlaveCatalogo
     {
         if (_activa is not null && DateTimeOffset.UtcNow < _activaExpira) return _activa;
 
-        var llave = await ConsultarAsync("SELECT LlaveCifradoId, Alias FROM bdr.CatLlaveCifrado WHERE Activa = 1", null, ct)
-            ?? throw new LlaveNoDisponibleException("No hay una llave de cifrado activa en bdr.CatLlaveCifrado.");
+        var llave = await ConsultarAsync("SELECT LlaveCifradoId, Alias FROM dbo.CatLlaveCifrado WHERE Activa = 1", null, ct)
+            ?? throw new LlaveNoDisponibleException("No hay una llave de cifrado activa en dbo.CatLlaveCifrado.");
         _activa = llave;
         _activaExpira = DateTimeOffset.UtcNow + Vigencia;
         return llave;
     }
 
     public async Task<LlaveCifrado> ObtenerAsync(short llaveId, CancellationToken ct = default) =>
-        await ConsultarAsync("SELECT LlaveCifradoId, Alias FROM bdr.CatLlaveCifrado WHERE LlaveCifradoId = @id",
+        await ConsultarAsync("SELECT LlaveCifradoId, Alias FROM dbo.CatLlaveCifrado WHERE LlaveCifradoId = @id",
             new SqlParameter("@id", llaveId), ct)
-        ?? throw new LlaveNoDisponibleException($"La llave {llaveId} no está registrada en bdr.CatLlaveCifrado.");
+        ?? throw new LlaveNoDisponibleException($"La llave {llaveId} no está registrada en dbo.CatLlaveCifrado.");
 
     private async Task<LlaveCifrado?> ConsultarAsync(string sql, SqlParameter? parametro, CancellationToken ct)
     {

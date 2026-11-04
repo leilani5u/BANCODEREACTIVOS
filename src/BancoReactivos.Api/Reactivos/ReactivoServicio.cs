@@ -309,7 +309,7 @@ internal sealed class ReactivoServicio(
     {
         ExigirRol(Roles.Admin, Roles.Capturista);
         await using var cn = await fabrica.AbrirAsync(ct);
-        await cn.ExecuteAsync(new CommandDefinition("bdr.usp_InactivarReactivo",
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_InactivarReactivo",
             new { ReactivoId = id, UsuarioId = usuario.Id }, commandType: System.Data.CommandType.StoredProcedure, cancellationToken: ct));
     }
 

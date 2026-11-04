@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError, descargar } from '../../api'
 import type { BitacoraEntrada, Pagina, UsuarioResumen } from '../../tipos'
+import Plegable from '../../Plegable'
 
 const TAMANO = 50
 
@@ -111,6 +112,7 @@ export default function Bitacora() {
       </div>
       <p className="suave">La exportación usa los filtros aplicados. Los valores cifrados se muestran en hexadecimal; las imágenes, por su huella (HMAC).</p>
 
+      <Plegable>
       <form className="filtros tarjeta" onSubmit={buscar}>
         <label>Clave de reactivo (prefijo)<input value={borrador.reactivoClave} onChange={campo('reactivoClave')} /></label>
         <label>Usuario
@@ -139,6 +141,7 @@ export default function Bitacora() {
           <button type="button" className="secundario" onClick={() => { setBorrador(vacios); setPagina(1); setAplicados(vacios) }}>Limpiar</button>
         </div>
       </form>
+      </Plegable>
 
       {error && <p className="error" role="alert">{error}</p>}
       {Object.entries(errores).map(([k, ms]) => ms.map((m) => <p key={k + m} className="error" role="alert">{m}</p>))}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { fechaCorta } from '../fechas'
 import type { Pagina, ReactivoUtilizado } from '../tipos'
+import Plegable from '../Plegable'
 
 const TAMANO = 20
 
@@ -43,10 +44,12 @@ export default function Utilizados() {
     <section>
       <h1>Reactivos utilizados</h1>
 
+      <Plegable>
       <form className="filtros tarjeta" onSubmit={buscar}>
         <label>Clave del reactivo (prefijo)<input value={clave} onChange={(e) => setClave(e.target.value)} /></label>
         <div className="acciones"><button type="submit">Buscar</button></div>
       </form>
+      </Plegable>
 
       {error && <p className="error" role="alert">{error}</p>}
 

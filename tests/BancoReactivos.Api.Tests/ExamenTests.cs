@@ -43,7 +43,7 @@ public class ExamenTests(ApiFixture api)
     }
 
     private int Veces(int reactivoId) =>
-        api.Escalar<int>("SELECT VecesUtilizado FROM bdr.Reactivo WHERE ReactivoId = @reactivoId", new { reactivoId });
+        api.Escalar<int>("SELECT VecesUtilizado FROM dbo.Reactivo WHERE ReactivoId = @reactivoId", new { reactivoId });
 
     private static async Task<Pagina<ReactivoDisponible>> Disponibles(HttpClient c, string consulta) =>
         (await c.GetFromJsonAsync<Pagina<ReactivoDisponible>>($"/api/reactivos/disponibles?{consulta}"))!;
@@ -267,7 +267,7 @@ public class ExamenTests(ApiFixture api)
         Assert.Equal(0, Veces(r.ReactivoId));
         Assert.Single((await Disponibles(dis, $"clave={prefijo}")).Items);
         Assert.Equal(HttpStatusCode.NotFound, (await dis.DeleteAsync($"/api/examenes/{examen.ExamenId}/reactivos/{r.ReactivoId}")).StatusCode);
-        Assert.Equal(1, api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE ReactivoId = @id AND Accion = 'QUITAR_EXAMEN'", new { id = r.ReactivoId }));
+        Assert.Equal(1, api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE ReactivoId = @id AND Accion = 'QUITAR_EXAMEN'", new { id = r.ReactivoId }));
     }
 
     [SkippableFact]
@@ -288,7 +288,7 @@ public class ExamenTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var detalle = (await r.Content.ReadFromJsonAsync<ExamenDetalle>())!;
         Assert.Equal([$"{prefijo}-3", $"{prefijo}-1", $"{prefijo}-2"], detalle.Reactivos.Select(x => x.Clave));
-        Assert.Equal(3, api.Escalar<int>("SELECT COUNT(*) FROM bdr.Bitacora WHERE Accion = 'ORDEN_EXAMEN' AND ReactivoId IN (@a, @b, @c)",
+        Assert.Equal(3, api.Escalar<int>("SELECT COUNT(*) FROM dbo.Bitacora WHERE Accion = 'ORDEN_EXAMEN' AND ReactivoId IN (@a, @b, @c)",
             new { a = r1.ReactivoId, b = r2.ReactivoId, c = r3.ReactivoId }));
 
         // faltan, sobran o se repiten reactivos
@@ -315,10 +315,10 @@ public class ExamenTests(ApiFixture api)
         Assert.Equal(examen.Clave, editado.Clave);
         Assert.Equal(DateTime.Today.AddDays(30), editado.FechaAplicacion);
         Assert.Equal(1, api.Escalar<int>(
-            "SELECT COUNT(*) FROM bdr.Bitacora WHERE Entidad = 'Examen' AND EntidadId = @id AND Campo = N'Nombre' AND Accion = 'UPDATE' AND ValorNuevo = N'Nombre actualizado' AND UsuarioId = @u",
+            "SELECT COUNT(*) FROM dbo.Bitacora WHERE Entidad = 'Examen' AND EntidadId = @id AND Campo = N'Nombre' AND Accion = 'UPDATE' AND ValorNuevo = N'Nombre actualizado' AND UsuarioId = @u",
             new { id = examen.ExamenId, u = api.UsuarioId("it_dis") }));
         Assert.Equal(2, api.Escalar<int>(
-            "SELECT COUNT(*) FROM bdr.Bitacora WHERE Entidad = 'Examen' AND EntidadId = @id AND Campo IN (N'Descripcion', N'FechaAplicacion') AND Accion = 'UPDATE'", new { id = examen.ExamenId }));
+            "SELECT COUNT(*) FROM dbo.Bitacora WHERE Entidad = 'Examen' AND EntidadId = @id AND Campo IN (N'Descripcion', N'FechaAplicacion') AND Accion = 'UPDATE'", new { id = examen.ExamenId }));
     }
 
     [SkippableFact]
@@ -385,17 +385,17 @@ public class ExamenTests(ApiFixture api)
 
         try
         {
-            api.Ejecutar("UPDATE bdr.Parametro SET Valor = N'0' WHERE Clave = 'EXAMEN_CANCELAR_APLICADO'");
+            api.Ejecutar("UPDATE dbo.Parametro SET Valor = N'0' WHERE Clave = 'EXAMEN_CANCELAR_APLICADO'");
             Assert.Equal(HttpStatusCode.Conflict, (await dis.PostAsync($"/api/examenes/{examen.ExamenId}/cancelar", null)).StatusCode);
             Assert.Equal(1, Veces(r.ReactivoId));
 
-            api.Ejecutar("UPDATE bdr.Parametro SET Valor = N'1' WHERE Clave = 'EXAMEN_CANCELAR_APLICADO'");
+            api.Ejecutar("UPDATE dbo.Parametro SET Valor = N'1' WHERE Clave = 'EXAMEN_CANCELAR_APLICADO'");
             Assert.Equal(HttpStatusCode.NoContent, (await dis.PostAsync($"/api/examenes/{examen.ExamenId}/cancelar", null)).StatusCode);
             Assert.Equal(0, Veces(r.ReactivoId));
         }
         finally
         {
-            api.Ejecutar("UPDATE bdr.Parametro SET Valor = N'0' WHERE Clave = 'EXAMEN_CANCELAR_APLICADO'");   // valor por omision (CU-06)
+            api.Ejecutar("UPDATE dbo.Parametro SET Valor = N'0' WHERE Clave = 'EXAMEN_CANCELAR_APLICADO'");   // valor por omision (CU-06)
         }
     }
 
@@ -475,7 +475,7 @@ public class ExamenTests(ApiFixture api)
         Assert.Equal(1, resumenes.Sum(x => x!.Fallidos));
         Assert.Equal(1, Veces(r.ReactivoId));
         Assert.Equal(1, api.Escalar<int>(
-            "SELECT COUNT(*) FROM bdr.ExamenReactivo er JOIN bdr.Examen e ON e.ExamenId = er.ExamenId WHERE er.ReactivoId = @id AND e.EstatusExamenId <> 4",
+            "SELECT COUNT(*) FROM dbo.ExamenReactivo er JOIN dbo.Examen e ON e.ExamenId = er.ExamenId WHERE er.ReactivoId = @id AND e.EstatusExamenId <> 4",
             new { id = r.ReactivoId }));
     }
 }

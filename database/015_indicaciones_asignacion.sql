@@ -1,7 +1,7 @@
 /* =====================================================================
    SISTEMA DE BANCO DE REACTIVOS (SBR)
    Script   : 015 - Indicaciones para el juez (v2.1)
-   Contenido: columna Indicaciones en bdr.ReactivoAsignacion (migracion de
+   Contenido: columna Indicaciones en dbo.ReactivoAsignacion (migracion de
               bases creadas antes de este script; las instalaciones nuevas ya
               la traen en 002), usp_AsignarReactivo con el parametro
               @Indicaciones y bitacora de su cambio.
@@ -16,11 +16,11 @@ SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
 
-IF COL_LENGTH(N'bdr.ReactivoAsignacion', N'Indicaciones') IS NULL
-    ALTER TABLE bdr.ReactivoAsignacion ADD Indicaciones nvarchar(500) NULL;
+IF COL_LENGTH(N'dbo.ReactivoAsignacion', N'Indicaciones') IS NULL
+    ALTER TABLE dbo.ReactivoAsignacion ADD Indicaciones nvarchar(500) NULL;
 GO
 
-CREATE OR ALTER PROCEDURE bdr.usp_AsignarReactivo
+CREATE OR ALTER PROCEDURE dbo.usp_AsignarReactivo
     @ReactivoId     int,
     @JuezUsuarioId  int,
     @AdminUsuarioId int,
@@ -31,7 +31,7 @@ BEGIN
     SET NOCOUNT ON; SET XACT_ABORT ON;
     EXEC sp_set_session_context N'UsuarioId', @AdminUsuarioId;
 
-    IF bdr.fn_UsuarioTieneRol(@AdminUsuarioId, 'ADMIN') = 0
+    IF dbo.fn_UsuarioTieneRol(@AdminUsuarioId, 'ADMIN') = 0
         THROW 50001, N'Solo un administrador puede asignar reactivos a jueces.', 1;
 
     SET @Indicaciones = NULLIF(LTRIM(RTRIM(@Indicaciones)), N'');
@@ -40,36 +40,36 @@ BEGIN
     BEGIN TRAN;
         DECLARE @est tinyint, @ciclo smallint;
         SELECT @est = EstatusReactivoId, @ciclo = CicloActual
-        FROM bdr.Reactivo WITH (UPDLOCK, HOLDLOCK) WHERE ReactivoId = @ReactivoId;
+        FROM dbo.Reactivo WITH (UPDLOCK, HOLDLOCK) WHERE ReactivoId = @ReactivoId;
 
         IF @est IS NULL THROW 50038, N'El reactivo no existe.', 1;
         IF @est NOT IN (1, 2)                                              -- RN-03
             THROW 50010, N'Solo se asignan reactivos Registrados o En evaluacion.', 1;
-        IF bdr.fn_UsuarioTieneRol(@JuezUsuarioId, 'JUEZ') = 0              -- RN-04
+        IF dbo.fn_UsuarioTieneRol(@JuezUsuarioId, 'JUEZ') = 0              -- RN-04
             THROW 50012, N'El usuario a asignar no es un juez activo.', 1;
-        IF (SELECT COUNT(*) FROM bdr.ReactivoRespuesta WHERE ReactivoId = @ReactivoId) < 2
-           OR NOT EXISTS (SELECT 1 FROM bdr.ReactivoRespuesta
+        IF (SELECT COUNT(*) FROM dbo.ReactivoRespuesta WHERE ReactivoId = @ReactivoId) < 2
+           OR NOT EXISTS (SELECT 1 FROM dbo.ReactivoRespuesta
                           WHERE ReactivoId = @ReactivoId AND EsCorrecta = 1)  -- RN-02 / CA-02
             THROW 50011, N'El reactivo requiere al menos 2 respuestas y 1 correcta para asignarse.', 1;
 
         DECLARE @asigId int, @asigEst tinyint;
         SELECT @asigId = AsignacionId, @asigEst = EstatusAsignacionId
-        FROM bdr.ReactivoAsignacion
+        FROM dbo.ReactivoAsignacion
         WHERE ReactivoId = @ReactivoId AND JuezUsuarioId = @JuezUsuarioId AND Ciclo = @ciclo;
 
         IF @asigId IS NOT NULL AND @asigEst <> 4
             THROW 50013, N'El juez ya tiene una asignacion de este reactivo en el ciclo vigente.', 1;
 
         IF @asigId IS NOT NULL      -- reasignacion de una asignacion cancelada
-            UPDATE bdr.ReactivoAsignacion
+            UPDATE dbo.ReactivoAsignacion
             SET EstatusAsignacionId = 1, FechaConclusion = NULL, FechaAsignacion = SYSDATETIME(),
                 FechaLimite = @FechaLimite, Indicaciones = @Indicaciones, AsignadoPorUsuarioId = @AdminUsuarioId
             WHERE AsignacionId = @asigId;
         ELSE
-            INSERT bdr.ReactivoAsignacion (ReactivoId, JuezUsuarioId, AsignadoPorUsuarioId, Ciclo, FechaLimite, Indicaciones)
+            INSERT dbo.ReactivoAsignacion (ReactivoId, JuezUsuarioId, AsignadoPorUsuarioId, Ciclo, FechaLimite, Indicaciones)
             VALUES (@ReactivoId, @JuezUsuarioId, @AdminUsuarioId, @ciclo, @FechaLimite, @Indicaciones);
 
-        UPDATE bdr.Reactivo SET EstatusReactivoId = 2
+        UPDATE dbo.Reactivo SET EstatusReactivoId = 2
         WHERE ReactivoId = @ReactivoId AND EstatusReactivoId = 1;
     COMMIT;
     END TRY
@@ -81,8 +81,8 @@ END;
 GO
 
 /* Igual que en 004, mas el cambio de Indicaciones. */
-CREATE OR ALTER TRIGGER bdr.trg_Asignacion_Bitacora
-ON bdr.ReactivoAsignacion AFTER INSERT, UPDATE, DELETE
+CREATE OR ALTER TRIGGER dbo.trg_Asignacion_Bitacora
+ON dbo.ReactivoAsignacion AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -99,7 +99,7 @@ BEGIN
         FROM inserted i
         FULL OUTER JOIN deleted d ON d.AsignacionId = i.AsignacionId
     )
-    INSERT bdr.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
     SELECT @u, 'ReactivoAsignacion', Id, ReactivoId, Accion, Campo, Ant, Nuevo
     FROM (
         SELECT Id, ReactivoId, Accion, N'JuezUsuarioId' AS Campo, CONVERT(nvarchar(max), dJuez) AS Ant, CONVERT(nvarchar(max), iJuez) AS Nuevo
