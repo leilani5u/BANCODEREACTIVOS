@@ -5,6 +5,7 @@ import Marco from './Marco'
 import { menu, type Rol } from './roles'
 import CambiarPassword from './pages/CambiarPassword'
 import Pendiente from './pages/Pendiente'
+import Resultados from './pages/Resultados'
 import Utilizados from './pages/Utilizados'
 import Administracion from './pages/admin'
 import Asignaciones from './pages/asignaciones'
@@ -54,6 +55,10 @@ export default function App() {
           element={<SoloRoles roles={['DISEÑADOR', 'ADMIN']}><Utilizados /></SoloRoles>}
         />
         <Route
+          path="resultados"
+          element={<SoloRoles roles={['DISEÑADOR']}><Resultados /></SoloRoles>}
+        />
+        <Route
           path="bitacora"
           element={<Navigate to="/sbr/bitacora" replace />}
         />
@@ -69,7 +74,7 @@ export default function App() {
           path="juez/*"
           element={<SoloRoles roles={['JUEZ']}><Juez /></SoloRoles>}
         />
-        {menu.filter((o) => !['/reactivos', '/juez', '/asignaciones', '/examenes', '/utilizados', '/bitacora', '/reportes', '/admin'].includes(o.ruta)).map((o) => (
+        {menu.filter((o) => !['/reactivos', '/juez', '/asignaciones', '/examenes', '/utilizados', '/resultados', '/bitacora', '/reportes', '/admin'].includes(o.ruta)).map((o) => (
           <Route
             key={o.ruta}
             path={`${o.ruta}/*`}

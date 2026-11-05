@@ -20,6 +20,7 @@ export const menu: OpcionMenu[] = [
   { ruta: '/juez', texto: 'Mis reactivos', roles: ['JUEZ'] },
   { ruta: '/examenes', texto: 'Evaluaciones', roles: ['DISEÑADOR', 'ADMIN'] },
   { ruta: '/utilizados', texto: 'Reactivos utilizados', roles: ['DISEÑADOR', 'ADMIN'] },
+  { ruta: '/resultados', texto: 'Resultados', roles: ['DISEÑADOR'] },
   { ruta: '/reportes', texto: 'Reportes', roles: ['ADMIN', 'DISEÑADOR'] },
   { ruta: '/bitacora', texto: 'Bitácora', roles: ['ADMIN'] },
   { ruta: '/admin', texto: 'Administración', roles: ['ADMIN'] },

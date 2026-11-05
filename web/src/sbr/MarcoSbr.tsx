@@ -26,12 +26,12 @@ const opciones: Record<Rol, Opcion[]> = {
   ],
   CAPT: [{ texto: 'Reactivos', ruta: '/sbr/reactivos', otros: ['/reactivos'] }],
   JUEZ: [{ texto: 'Mis reactivos', ruta: '/sbr/juez', otros: ['/juez'] }],
-  // La selección siempre es de una evaluación: desde el menú se elige primero en el listado de evaluaciones.
+  // La selección siempre es de una evaluación: se abre desde el detalle de cada una ("Agregar reactivos"), por eso
+  // "Evaluaciones" también marca como activa la pantalla de selección.
   DISEÑADOR: [
-    { texto: 'Evaluaciones', ruta: '/examenes', prefijo: '/examenes' },
-    { texto: 'Selección', ruta: '/examenes', prefijo: '/sbr/evaluaciones' },
+    { texto: 'Evaluaciones', ruta: '/examenes', prefijo: '/examenes', otros: ['/sbr/evaluaciones'] },
     { texto: 'Utilizados', ruta: '/utilizados' },
-    { texto: 'Resultados' },
+    { texto: 'Resultados', ruta: '/resultados' },
     { texto: 'Reportes', ruta: '/reportes' },
   ],
 }

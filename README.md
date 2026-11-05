@@ -32,7 +32,7 @@ captura, evaluación por jueces, armado de exámenes y auditoría. El contenido 
 
 ### 1. Crear la base de datos
 
-Ejecute los scripts en este orden (el `010` es un script de PowerShell de pruebas de concurrencia; los demás son idempotentes):
+Ejecute los scripts en este orden (el `010` es un script de PowerShell de pruebas de concurrencia; los demás son idempotentes). El `015` debe ir después del `005`, porque redefine `usp_AsignarReactivo`: si vuelve a aplicar el `005` sin el `015`, la API falla al asignar reactivos a jueces.
 
 ```
 001_base_datos_esquema.sql
@@ -44,6 +44,8 @@ Ejecute los scripts en este orden (el `010` es un script de PowerShell de prueba
 011_procedimientos_examen.sql
 012_indices_bitacora.sql
 013_administracion.sql
+015_indicaciones_asignacion.sql
+016_acentos_catalogos.sql
 ```
 
 Con `sqlcmd`, desde la raíz del repositorio (PowerShell):
@@ -51,10 +53,12 @@ Con `sqlcmd`, desde la raíz del repositorio (PowerShell):
 ```powershell
 $srv = "(localdb)\MSSQLLocalDB"
 sqllocaldb start MSSQLLocalDB
-foreach ($f in "001_base_datos_esquema","002_tablas","003_indices_catalogos","004_funciones_triggers","005_vistas_procedimientos","007_complementos","011_procedimientos_examen","012_indices_bitacora","013_administracion") {
-    sqlcmd -S $srv -E -C -b -i "database\$f.sql"
+foreach ($f in "001_base_datos_esquema","002_tablas","003_indices_catalogos","004_funciones_triggers","005_vistas_procedimientos","007_complementos","011_procedimientos_examen","012_indices_bitacora","013_administracion","015_indicaciones_asignacion","016_acentos_catalogos") {
+    sqlcmd -S $srv -E -C -b -f 65001 -i "database\$f.sql"
 }
 ```
+
+**Use siempre `-f 65001`.** Los scripts están en UTF-8; sin esa opción `sqlcmd` lee mal las letras acentuadas y la `Ñ` de `DISEÑADOR` queda como `DISEÃ‘ADOR`. La clave del rol no coincide con la de la API y no se puede crear el usuario `diseñador` ni los exámenes.
 
 El `014_cuenta_aplicacion.sql` es solo para producción (cuenta con permisos mínimos, ver `docs/operacion.md`). Los scripts `006`, `008` y `009` son pruebas de la base de datos. Úselos solo en una base de pruebas vacía, nunca en la de trabajo.
 
