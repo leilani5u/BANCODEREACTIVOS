@@ -27,3 +27,9 @@ appsettings.*.local.json
 secrets.json
 .env
 .env.*
+
+# Salida de publicación (dotnet publish)
+publicar/
+
+# Archivos temporales de Office
+~$*

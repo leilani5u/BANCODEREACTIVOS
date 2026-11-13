@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { api } from '../../api'
 import { useAuth } from '../../auth'
 import { fechaCorta } from '../../fechas'
@@ -18,6 +18,17 @@ export default function Listado() {
   const [datos, setDatos] = useState<Pagina<ExamenResumen> | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
+
+  // Al llegar desde guardar una evaluación (selección o edición) se recibe su id: se fija arriba y se resalta.
+  const { state } = useLocation() as { state: { guardada?: number } | null }
+  const guardada = state?.guardada
+  const [fijada, setFijada] = useState<ExamenResumen | null>(null)
+  useEffect(() => {
+    if (!guardada) return
+    let vigente = true
+    api.get<ExamenResumen>(`/api/examenes/${guardada}`).then((x) => vigente && setFijada(x)).catch(() => vigente && setFijada(null))
+    return () => { vigente = false }
+  }, [guardada])
 
   useEffect(() => {
     let vigente = true
@@ -43,6 +54,11 @@ export default function Listado() {
   }
 
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / datos.tamano)) : 1
+  // Solo se fija en la primera página y sin filtros: con filtros el listado debe mostrar exactamente lo buscado.
+  const sinFiltros = pagina === 1 && !aplicados.clave && !aplicados.estatusId
+  const filas = datos
+    ? fijada && sinFiltros ? [fijada, ...datos.items.filter((x) => x.examenId !== fijada.examenId)] : datos.items
+    : []
 
   return (
     <section>
@@ -65,6 +81,7 @@ export default function Listado() {
       </Plegable>
 
       {error && <p className="error" role="alert">{error}</p>}
+      {fijada && sinFiltros && <p role="status"><strong>Evaluación {fijada.clave} guardada.</strong> Aparece primero en el listado.</p>}
 
       <div className="tabla-contenedor">
         <table className="tabla">
@@ -72,8 +89,8 @@ export default function Listado() {
             <tr><th>Clave</th><th>Nombre</th><th>Estatus</th><th>Aplicación</th><th>Reactivos</th><th>Creada por</th></tr>
           </thead>
           <tbody>
-            {datos?.items.map((x) => (
-              <tr key={x.examenId}>
+            {filas.map((x) => (
+              <tr key={x.examenId} style={fijada && sinFiltros && x.examenId === fijada.examenId ? { background: 'var(--azul-f)' } : undefined}>
                 <td><Link to={String(x.examenId)}>{x.clave}</Link></td>
                 <td>{x.nombre}</td>
                 <td><span className={`insignia examen-${x.estatusExamenId}`}>{x.estatus}</span></td>

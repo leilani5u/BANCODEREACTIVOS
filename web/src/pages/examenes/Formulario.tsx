@@ -56,7 +56,9 @@ export default function Formulario() {
       const guardado = edicion
         ? await api.put<ExamenDetalle>(`/api/examenes/${id}`, cuerpo)
         : await api.post<ExamenDetalle>('/api/examenes', { clave: clave.trim(), ...cuerpo })
-      navegar(`/examenes/${guardado.examenId}`, { replace: true })
+      // Alta: al detalle, para agregar reactivos. Edición: de regreso al listado, con esta evaluación primero.
+      if (edicion) navegar('/examenes', { replace: true, state: { guardada: guardado.examenId } })
+      else navegar(`/examenes/${guardado.examenId}`, { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)

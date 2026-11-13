@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api'
 import { EXAMEN, type Area, type ExamenDetalle, type GradoDificultad, type Pagina, type ReactivoDisponible, type ResumenSeleccion } from '../../tipos'
 import css from '../estilos/Seleccion.css?inline'
@@ -24,6 +24,7 @@ const mismaLista = (a: number[], b: number[]) => a.length === b.length && a.ever
 export default function Seleccion() {
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const { id } = useParams()
+  const navegar = useNavigate()
   const [examen, setExamen] = useState<ExamenDetalle | null>(null)
   const [elegidos, setElegidos] = useState<Elegido[]>([])
   const [areas, setAreas] = useState<Area[]>([])
@@ -127,7 +128,12 @@ export default function Seleccion() {
       const ordenServidor = [...actual.reactivos].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map((r) => r.reactivoId)
       if (orden.length > 0 && !mismaLista(orden, ordenServidor)) await api.put(`/api/examenes/${examen.examenId}/orden`, { reactivoIds: orden })
 
-      setResultado({ ok: errores.length === 0 ? 'Selección guardada.' : 'Se guardó lo demás; revisa los reactivos con error.', errores })
+      // Guardado sin errores: se sale al listado de evaluaciones, con esta primera. Con errores se queda para mostrarlos.
+      if (errores.length === 0) {
+        navegar('/examenes', { state: { guardada: examen.examenId } })
+        return
+      }
+      setResultado({ ok: 'Se guardó lo demás; revisa los reactivos con error.', errores })
       setRecarga((n) => n + 1)
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'No se pudo guardar la selección.')
