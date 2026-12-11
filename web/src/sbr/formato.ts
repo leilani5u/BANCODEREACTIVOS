@@ -33,8 +33,11 @@ export const CHIP = {
 /** Etiqueta de estatus del reactivo. */
 export const CHIP_ESTATUS: Record<number, { background: string; color: string }> = {
   [ESTATUS.REGISTRADO]: CHIP.azul,
-  [ESTATUS.EN_EVALUACION]: CHIP.ambar,
-  [ESTATUS.EVALUADO]: CHIP.verde,
+  [ESTATUS.REVISADO]: CHIP.azul,
+  [ESTATUS.PILOTEADO]: CHIP.morado,
+  [ESTATUS.EN_JUECEO]: CHIP.ambar,
+  [ESTATUS.VALIDADO]: CHIP.verde,
+  [ESTATUS.NO_VALIDADO]: CHIP.rojo,
   [ESTATUS.INACTIVO]: CHIP.gris,
 }
 
@@ -52,6 +55,14 @@ export const CHIP_ASIGNACION: Record<number, { background: string; color: string
   2: CHIP.ambar,
   3: CHIP.verde,
   4: CHIP.rojo,
+}
+
+/** Etiqueta de estatus de la revisión par (el nombre viene de la API). */
+export const CHIP_REVISION: Record<number, { background: string; color: string }> = {
+  1: CHIP.azul,     // Asignada
+  2: CHIP.verde,    // Aprobada
+  3: CHIP.ambar,    // Devuelta con observaciones
+  4: CHIP.gris,     // Cancelada
 }
 
 /** Etiqueta de la acción de bitácora. */

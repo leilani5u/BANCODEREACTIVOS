@@ -32,6 +32,10 @@ public static class ExamenEndpoints
         g.MapPost("/{id:int}/estatus", async (int id, CambioEstatusExamen c, ExamenServicio s, CancellationToken ct) =>
             Results.Ok(await s.CambiarEstatusAsync(id, c, ct)));
 
+        // ADMIN: Ensamble 0 → Pilotaje → Jueceo → Ensamble 1
+        g.MapPost("/{id:int}/avanzar-etapa", async (int id, ExamenServicio s, CancellationToken ct) =>
+            Results.Ok(await s.AvanzarEtapaAsync(id, ct)));
+
         g.MapPost("/{id:int}/cancelar", async (int id, ExamenServicio s, CancellationToken ct) =>
         {
             await s.CancelarAsync(id, ct);

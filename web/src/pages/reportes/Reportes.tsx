@@ -44,7 +44,7 @@ export default function Reportes() {
       <h2>Uso del banco</h2>
       <div className="rejilla indicadores">
         <div className="tarjeta indicador"><span className="cifra">{num(uso.total)}</span><span className="suave">Reactivos en total</span></div>
-        <div className="tarjeta indicador"><span className="cifra">{num(uso.evaluados)}</span><span className="suave">Evaluados</span></div>
+        <div className="tarjeta indicador"><span className="cifra">{num(uso.evaluados)}</span><span className="suave">Validados</span></div>
         <div className="tarjeta indicador"><span className="cifra">{num(uso.utilizados)}</span><span className="suave">Utilizados</span></div>
         <div className="tarjeta indicador"><span className="cifra">{num(uso.disponibles)}</span><span className="suave">Disponibles</span></div>
         <div className="tarjeta indicador"><span className="cifra">{uso.porcentajeUtilizado.toFixed(1)}%</span><span className="suave">Utilizado</span></div>
@@ -69,7 +69,7 @@ export default function Reportes() {
         <table className="tabla">
           <thead>
             <tr>
-              <th>Área</th><th>Total</th><th>Registrados</th><th>En evaluación</th><th>Evaluados</th>
+              <th>Área</th><th>Total</th><th>Registrados</th><th>En jueceo</th><th>Validados</th>
               <th>Inactivos</th><th>Utilizados</th><th>Disponibles</th>
             </tr>
           </thead>

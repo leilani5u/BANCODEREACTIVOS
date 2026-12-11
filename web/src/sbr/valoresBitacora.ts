@@ -36,5 +36,7 @@ export const NOMBRE_ACCION: Record<string, string> = {
   SELECCION_EXAMEN: 'Selección en examen',
   QUITAR_EXAMEN: 'Retiro de examen',
   ORDEN_EXAMEN: 'Orden en examen',
+  ACEPTAR_CARTA: 'Aceptación de carta',
+  CARGA_DIAGNOSTICO: 'Carga de diagnóstico',
 }
 export const nombreAccion = (a: string) => NOMBRE_ACCION[a] ?? a

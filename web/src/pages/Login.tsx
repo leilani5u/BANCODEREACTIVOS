@@ -33,8 +33,8 @@ export default function Login() {
         {sesionExpirada && <p className="aviso" role="status">Su sesión expiró o se cerró. Inicie sesión de nuevo para continuar.</p>}
 
         <label>
-          Usuario
-          <input value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="username" autoFocus required />
+          Correo institucional
+          <input type="email" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="username" placeholder="nombre@seg.guanajuato.gob.mx" autoFocus required />
         </label>
         <label>
           Contraseña

@@ -86,20 +86,21 @@ export default function Listado() {
       <div className="tabla-contenedor">
         <table className="tabla">
           <thead>
-            <tr><th>Clave</th><th>Nombre</th><th>Estatus</th><th>Aplicación</th><th>Reactivos</th><th>Creada por</th></tr>
+            <tr><th>Clave</th><th>Nombre</th><th>Etapa</th><th>Estatus</th><th>Aplicación</th><th>Reactivos</th><th>Creada por</th></tr>
           </thead>
           <tbody>
             {filas.map((x) => (
               <tr key={x.examenId} style={fijada && sinFiltros && x.examenId === fijada.examenId ? { background: 'var(--azul-f)' } : undefined}>
                 <td><Link to={String(x.examenId)}>{x.clave}</Link></td>
                 <td>{x.nombre}</td>
+                <td>{x.etapa}</td>
                 <td><span className={`insignia examen-${x.estatusExamenId}`}>{x.estatus}</span></td>
                 <td>{fechaCorta(x.fechaAplicacion)}</td>
                 <td>{x.numReactivos}</td>
                 <td>{x.creadoPor}</td>
               </tr>
             ))}
-            {datos && datos.items.length === 0 && <tr><td colSpan={6} className="suave">No hay evaluaciones con esos filtros.</td></tr>}
+            {datos && datos.items.length === 0 && <tr><td colSpan={7} className="suave">No hay evaluaciones con esos filtros.</td></tr>}
           </tbody>
         </table>
       </div>

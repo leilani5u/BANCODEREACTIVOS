@@ -162,9 +162,22 @@ public sealed class ResultadoReactivo
     public List<ResultadoJuez> Jueces { get; set; } = [];
 }
 
+/// <summary>
+/// Grado de dificultad. El área usuaria trabaja con letra (F, M, D); <see cref="Clave"/> es esa letra.
+/// Se devuelven también los grados retirados (<see cref="Activo"/> falso) para poder mostrar el nombre de
+/// los dictámenes emitidos con la escala anterior; las pantallas solo ofrecen los activos para elegir.
+/// </summary>
 public sealed class GradoDificultad
 {
     public byte GradoDificultadId { get; set; }
     public byte Valor { get; set; }
     public string Nombre { get; set; } = "";
+    public string? Clave { get; set; }
+    public bool Activo { get; set; }
+}
+
+/// <summary>Dictamen del ADMIN al terminar el jueceo: true = Validado, false = No validado.</summary>
+public sealed class DictamenSolicitud
+{
+    public bool? Validado { get; set; }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api'
-import { EXAMEN, type Area, type ExamenDetalle, type GradoDificultad, type Pagina, type ReactivoDisponible, type ResumenSeleccion } from '../../tipos'
+import { ETAPA, EXAMEN, type Area, type ExamenDetalle, type GradoDificultad, type Pagina, type ReactivoDisponible, type ResumenSeleccion } from '../../tipos'
 import css from '../estilos/Seleccion.css?inline'
 import { CHIP, CHIP_EXAMEN, fecha, num } from '../formato'
 
@@ -9,10 +9,11 @@ const TAMANO = 20
 const ROJO = 'var(--sbr-err)'
 
 /** Reactivo en la lista "En la evaluación" (viene del detalle de la evaluación o de los disponibles). */
-interface Elegido { reactivoId: number; clave: string; puntuacionPromedio: number | null; dificultadPromedio: number | null }
+interface Elegido { reactivoId: number; clave: string; dificultadPromedio: number | null }
 
-interface Filtros { areaId: string; grado: string; puntuacionMin: string; clave: string }
-const vacios: Filtros = { areaId: '', grado: '', puntuacionMin: '', clave: '' }
+// Sin filtro de puntuación: desde el 11/12/2026 el juez ya no la captura.
+interface Filtros { areaId: string; grado: string; clave: string }
+const vacios: Filtros = { areaId: '', grado: '', clave: '' }
 
 const mismaLista = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i])
 
@@ -20,6 +21,8 @@ const mismaLista = (a: number[], b: number[]) => a.length === b.length && a.ever
  * Pantalla del diseño: design/static/Seleccion.html (marcado y estilos sin cambios).
  * Selección de reactivos del Diseñador (RF-18 a RF-20, CU-05). "Agregar", ↑ y ✕ arman un borrador de la lista; "Guardar
  * selección" lo aplica: quita (DELETE), agrega (POST: ExamenReactivo + trg_ExamenReactivo_Uso) y fija el orden (PUT).
+ * Por etapas (11/12/2026): en Ensamble 0 se ofrecen reactivos Revisados y en Ensamble 1 solo Validados (la API filtra
+ * por la etapa con `examenId`); en Pilotaje y Jueceo la lista no admite cambios.
  */
 export default function Seleccion() {
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
@@ -68,7 +71,7 @@ export default function Seleccion() {
     const q = new URLSearchParams({ pagina: String(pagina), tamano: String(TAMANO) })
     if (aplicados.areaId) q.set('areaId', aplicados.areaId)
     if (aplicados.clave.trim()) q.set('clave', aplicados.clave.trim())
-    if (aplicados.puntuacionMin.trim()) q.set('puntuacionMin', aplicados.puntuacionMin.trim())
+    if (id) q.set('examenId', id)
     if (aplicados.grado) {
       // El promedio es decimal: un grado cubre de medio punto abajo a medio punto arriba de su valor.
       const v = Number(aplicados.grado)
@@ -79,7 +82,7 @@ export default function Seleccion() {
       .then((d) => vigente && setDatos(d))
       .catch((e) => vigente && setError(e instanceof Error ? e.message : 'No se pudieron cargar los reactivos disponibles.'))
     return () => { vigente = false }
-  }, [aplicados, pagina, recarga])
+  }, [aplicados, pagina, recarga, id])
 
   /** Nombre del grado más cercano al promedio de dificultad. */
   const nombreGrado = (prom: number | null) => {
@@ -87,7 +90,10 @@ export default function Seleccion() {
     return grados.reduce((a, b) => (Math.abs(b.valor - prom) < Math.abs(a.valor - prom) ? b : a)).nombre
   }
 
-  const modificable = examen?.estatusExamenId === EXAMEN.BORRADOR || examen?.estatusExamenId === EXAMEN.PROGRAMADO
+  const enEnsamble = examen?.etapaExamenId === ETAPA.ENSAMBLE_0 || examen?.etapaExamenId === ETAPA.ENSAMBLE_1
+  const abierta = examen?.estatusExamenId === EXAMEN.BORRADOR || examen?.estatusExamenId === EXAMEN.PROGRAMADO
+  const modificable = abierta && enEnsamble
+  const enE0 = examen?.etapaExamenId === ETAPA.ENSAMBLE_0
   const enLista = new Set(elegidos.map((e) => e.reactivoId))
   const originales = [...(examen?.reactivos ?? [])].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)).map((r) => r.reactivoId)
   const cambios = !mismaLista(originales, elegidos.map((e) => e.reactivoId))
@@ -181,9 +187,9 @@ export default function Seleccion() {
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/examenes">Evaluaciones</Link> / <Link to={`/examenes/${examen.examenId}`}>{examen.clave}</Link> / Selección de reactivos</p>
 <section className="sbr-card" style={{ padding: '24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '20px', alignItems: 'center' }}>
 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-<div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}><span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--sbr-suave)' }}>{examen.clave}</span><span className="sbr-chip" style={CHIP_EXAMEN[examen.estatusExamenId] ?? CHIP.gris}>{examen.estatus}</span></div>
+<div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}><span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--sbr-suave)' }}>{examen.clave}</span><span className="sbr-chip" style={CHIP.azul}>{examen.etapa}</span><span className="sbr-chip" style={CHIP_EXAMEN[examen.estatusExamenId] ?? CHIP.gris}>{examen.estatus}</span></div>
 <h2 style={{ margin: '0px', fontSize: '24px', color: 'var(--sbr-titulo, #004B87)' }}>{examen.nombre}</h2><span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>{examen.fechaAplicacion ? `Aplicación prevista: ${fecha(examen.fechaAplicacion)}` : 'Sin fecha de aplicación'}</span></div>
-{modificable && <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><button className="sbr-btn sbr-btn-d sbr-ico-borrar" type="button" onClick={cancelarEvaluacion}>Cancelar evaluación</button><Link className="sbr-btn sbr-btn-s sbr-ico-editar" to={`/examenes/${examen.examenId}/editar`}>Editar datos</Link>{examen.estatusExamenId === EXAMEN.BORRADOR
+{abierta && <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}><button className="sbr-btn sbr-btn-d sbr-ico-borrar" type="button" onClick={cancelarEvaluacion}>Cancelar evaluación</button><Link className="sbr-btn sbr-btn-s sbr-ico-editar" to={`/examenes/${examen.examenId}/editar`}>Editar datos</Link>{examen.etapaExamenId !== ETAPA.ENSAMBLE_1 ? null : examen.estatusExamenId === EXAMEN.BORRADOR
   ? <button className="sbr-btn sbr-btn-p sbr-ico-ok" type="button" onClick={() => cambiarEstatus(EXAMEN.PROGRAMADO)}>Programar evaluación</button>
   : <button className="sbr-btn sbr-btn-p sbr-ico-ok" type="button" onClick={() => cambiarEstatus(EXAMEN.APLICADO)}>Marcar aplicada</button>}</div>}
 </section>
@@ -191,25 +197,24 @@ export default function Seleccion() {
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'flex-start' }}>
 <section className="sbr-card" style={{ flex: '999 1 620px', minWidth: '0px', overflow: 'hidden' }}>
 <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px', borderBottom: '1px solid var(--sbr-borde)' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>Reactivos disponibles</h3><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>Solo reactivos Evaluados y no utilizados en otra evaluación vigente</span></div>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>Reactivos disponibles</h3><span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>{enE0 ? 'Ensamble 0: reactivos Revisados por par' : 'Ensamble 1: solo reactivos Validados'} y no utilizados en otra evaluación vigente</span></div>
 <button className="sbr-btn sbr-btn-s sbr-ico-filtro sbr-filtro-btn" type="button" aria-expanded={filtrosAbiertos} aria-controls="sbr-filtros" onClick={() => setFiltrosAbiertos(!filtrosAbiertos)}>{filtrosAbiertos ? 'Ocultar filtros' : 'Filtros'}</button>
 <div id="sbr-filtros" className={`sbr-filtros${filtrosAbiertos ? ' abierto' : ''}`} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
 <label className="sbr-fld">Área<select value={filtros.areaId} onChange={campo('areaId')}><option value="">Todas</option>{areas.map((a) => <option key={a.areaId} value={a.areaId}>{a.nombre}</option>)}</select></label>
 <label className="sbr-fld">Dificultad<select value={filtros.grado} onChange={campo('grado')}><option value="">Todas</option>{grados.map((g) => <option key={g.gradoDificultadId} value={g.valor}>{g.nombre}</option>)}</select></label>
-<label className="sbr-fld">Puntuación mínima<input max="10" min="0" step="0.5" type="number" value={filtros.puntuacionMin} onChange={campo('puntuacionMin')} /></label>
 <label className="sbr-fld">Clave<input placeholder="MAT-" type="text" value={filtros.clave} onChange={campo('clave')} /></label>
 </div>
 </div>
 <div style={{ overflowX: 'auto' }}>
 <table className="sbr-tbl">
 <thead>
-<tr><th>Clave</th><th>Vista previa</th><th>Puntuación prom.</th><th>Dificultad prom.</th><th>Jueces</th><th style={{ textAlign: 'right' }}>Acción</th></tr>
+<tr><th>Clave</th><th>Vista previa</th><th>Dificultad prom.</th><th>Jueces</th><th style={{ textAlign: 'right' }}>Acción</th></tr>
 </thead>
 <tbody>
 {visibles.map((r) => (
-<tr key={r.reactivoId}><td><strong><span className="sc-interp">{r.clave}</span></strong></td><td style={{ maxWidth: '280px', color: 'var(--sbr-t2)' }}><span className="sc-interp">{r.extracto ?? 'Contenido no disponible por el momento.'}</span></td><td><strong><span className="sc-interp">{r.puntuacionPromedio?.toFixed(2) ?? '—'}</span></strong></td><td><span className="sc-interp">{nombreGrado(r.dificultadPromedio)}</span></td><td><span className="sc-interp">{r.juecesConcluidos}</span></td><td style={{ textAlign: 'right' }}><button aria-label={`Agregar ${r.clave}`} className="sbr-btn sbr-btn-s sbr-ico-mas" style={{ minHeight: '40px' }} type="button" disabled={!modificable} onClick={() => agregar(r)}>Agregar</button></td></tr>
+<tr key={r.reactivoId}><td><strong><span className="sc-interp">{r.clave}</span></strong></td><td style={{ maxWidth: '280px', color: 'var(--sbr-t2)' }}><span className="sc-interp">{r.extracto ?? 'Contenido no disponible por el momento.'}</span></td><td><span className="sc-interp">{nombreGrado(r.dificultadPromedio)}</span></td><td><span className="sc-interp">{r.juecesConcluidos}</span></td><td style={{ textAlign: 'right' }}><button aria-label={`Agregar ${r.clave}`} className="sbr-btn sbr-btn-s sbr-ico-mas" style={{ minHeight: '40px' }} type="button" disabled={!modificable} onClick={() => agregar(r)}>Agregar</button></td></tr>
 ))}
-{datos && visibles.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--sbr-suave)' }}>No hay reactivos disponibles con esos filtros.</td></tr>}
+{datos && visibles.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--sbr-suave)' }}>No hay reactivos disponibles con esos filtros.</td></tr>}
 </tbody>
 </table>
 </div>
@@ -224,13 +229,13 @@ export default function Seleccion() {
 <ol style={{ margin: '0px', padding: '0px', listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px' }}>
 {elegidos.map((e, i) => (
 <li key={e.reactivoId} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', border: '1px solid var(--sbr-borde)', borderRadius: '4px' }}><span style={{ width: '28px', height: '28px', borderRadius: '4px', background: 'var(--sbr-prim)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: '700', flex: '0 0 auto' }}><span className="sc-interp">{i + 1}</span></span>
-<div style={{ flex: '1 1 0%', minWidth: '0px', display: 'flex', flexDirection: 'column', gap: '2px' }}><strong style={{ fontSize: '14px' }}><span className="sc-interp">{e.clave}</span></strong><span style={{ fontSize: '12px', color: 'var(--sbr-suave)' }}><span className="sc-interp">{e.puntuacionPromedio?.toFixed(2) ?? '—'}</span> · <span className="sc-interp">{nombreGrado(e.dificultadPromedio)}</span></span></div>
+<div style={{ flex: '1 1 0%', minWidth: '0px', display: 'flex', flexDirection: 'column', gap: '2px' }}><strong style={{ fontSize: '14px' }}><span className="sc-interp">{e.clave}</span></strong><span style={{ fontSize: '12px', color: 'var(--sbr-suave)' }}><span className="sc-interp">{nombreGrado(e.dificultadPromedio)}</span></span></div>
 <button aria-label={`Subir ${e.clave}`} className="sbr-act" type="button" disabled={!modificable || i === 0} onClick={() => subir(i)}><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" viewBox="0 0 24 24" width="18"><path d="m18 15-6-6-6 6" /></svg>Subir</button><button aria-label={`Quitar ${e.clave}`} className="sbr-act sbr-act-peligro" type="button" disabled={!modificable} onClick={() => quitar(e.reactivoId)}><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" viewBox="0 0 24 24" width="18"><path d="M18 6 6 18M6 6l12 12" /></svg>Quitar</button></li>
 ))}
 </ol>
 {elegidos.length === 0 && <span style={{ fontSize: '14px', color: 'var(--sbr-suave)' }}>Aún no hay reactivos. Agrégalos desde la lista de disponibles.</span>}
 <p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)', lineHeight: '1.5', paddingTop: '12px', borderTop: '1px solid var(--sbr-borde)' }}>Cada reactivo agregado incrementa su contador <strong>Veces utilizado</strong> y deja de ofrecerse a otras evaluaciones. Si la evaluación se cancela, vuelven a estar disponibles.</p>
-{!modificable && <span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>La evaluación está {examen.estatus.toLowerCase()}: ya no admite cambios de reactivos.</span>}
+{!modificable && <span style={{ fontSize: '13px', color: 'var(--sbr-suave)' }}>{abierta ? `La evaluación está en ${examen.etapa}: los reactivos solo cambian en Ensamble 0 y Ensamble 1.` : `La evaluación está ${examen.estatus.toLowerCase()}: ya no admite cambios de reactivos.`}</span>}
 {resultado && <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '14px' }}><span style={{ color: resultado.errores.length ? ROJO : 'var(--sbr-ok)', fontWeight: '700' }}>{resultado.ok}</span>{resultado.errores.map((m) => <span key={m} style={{ color: ROJO }}>{m}</span>)}</div>}
 <button className="sbr-btn sbr-btn-p sbr-ico-ok" type="button" disabled={!modificable || !cambios || ocupado} onClick={guardar}>{ocupado ? 'Guardando…' : 'Guardar selección'}</button></aside>
 </div>

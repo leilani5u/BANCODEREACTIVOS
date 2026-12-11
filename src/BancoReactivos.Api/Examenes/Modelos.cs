@@ -41,6 +41,9 @@ public class ExamenResumen
     public DateTime? FechaAplicacion { get; set; }
     public byte EstatusExamenId { get; set; }
     public string Estatus { get; set; } = "";
+    /// <summary>0 Ensamble 0, 1 Pilotaje, 2 Jueceo, 3 Ensamble 1 (script 026). La avanza el ADMIN.</summary>
+    public byte EtapaExamenId { get; set; }
+    public string Etapa { get; set; } = "";
     public int NumReactivos { get; set; }
     public string CreadoPor { get; set; } = "";
     public DateTime FechaCreacion { get; set; }
@@ -53,6 +56,8 @@ public sealed class ExamenReactivoItem
     public string Clave { get; set; } = "";
     public string Area { get; set; } = "";
     public short? Orden { get; set; }
+    public byte EstatusReactivoId { get; set; }
+    public string EstatusReactivo { get; set; } = "";
     public decimal? PuntuacionPromedio { get; set; }
     public decimal? DificultadPromedio { get; set; }
     public DateTime FechaSeleccion { get; set; }
@@ -95,13 +100,13 @@ public sealed class OrdenReactivos
 
 public sealed class FiltroDisponibles
 {
+    /// <summary>Evaluación para la que se selecciona: su etapa decide qué se ofrece (Ensamble 0: Revisados; Ensamble 1: Validados).</summary>
+    public int? ExamenId { get; set; }
     public string? Clave { get; set; }          // prefijo
     public int? AreaId { get; set; }
-    public decimal? PuntuacionMin { get; set; }
-    public decimal? PuntuacionMax { get; set; }
     public decimal? DificultadMin { get; set; }
     public decimal? DificultadMax { get; set; }
-    /// <summary>clave (por omisión), puntuacion, dificultad o usos.</summary>
+    /// <summary>clave (por omisión), dificultad o usos. La puntuación ya no se usa (11/12/2026).</summary>
     public string? OrdenarPor { get; set; }
     public bool? Descendente { get; set; }
     public int? Pagina { get; set; }

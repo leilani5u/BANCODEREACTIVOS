@@ -247,6 +247,41 @@ internal sealed class EvaluacionServicio(
         return await ObtenerEvaluacionAsync(asignacionId, ct);
     }
 
+    /// <summary>
+    /// El juez edita todo el instrumento (también las respuestas) mientras su asignación está pendiente. La edición y el
+    /// paso de la asignación a "En evaluación" se guardan en una sola transacción.
+    /// </summary>
+    public async Task<EvaluacionJuezDetalle> EditarReactivoAsync(int asignacionId, ReactivoEntrada e, CancellationToken ct)
+    {
+        ExigirRol(Roles.Juez);
+        int reactivoId;
+        await using (var cn = await fabrica.AbrirAsync(ct))
+        {
+            var a = await CargarPropiaAsync(cn, asignacionId, ct);
+            if (a.EstatusAsignacionId is not (1 or 2))
+                throw new ConflictoException("La evaluación ya fue concluida o cancelada y no puede modificarse.");
+            reactivoId = a.ReactivoId;
+        }
+        await reactivos.EditarComoJuezAsync(reactivoId, e, (cn, tx) =>
+            cn.ExecuteAsync(new CommandDefinition("dbo.usp_GuardarEvaluacion",
+                new { AsignacionId = asignacionId, JuezUsuarioId = usuario.Id },
+                tx, commandType: CommandType.StoredProcedure, cancellationToken: ct)), ct);
+        return await ObtenerEvaluacionAsync(asignacionId, ct);
+    }
+
+    // ---------- ADMIN: dictamen después del jueceo ----------
+
+    /// <summary>Validado o No validado (decisión del área del 11/12/2026: lo decide el ADMIN, no los jueces).</summary>
+    public async Task DictaminarAsync(int reactivoId, DictamenSolicitud d, CancellationToken ct)
+    {
+        ExigirRol(Roles.Admin);
+        if (d.Validado is null) throw new ValidacionException("validado", "Indique si el reactivo queda Validado o No validado.");
+        await using var cn = await fabrica.AbrirAsync(ct);
+        await cn.ExecuteAsync(new CommandDefinition("dbo.usp_DictaminarReactivo",
+            new { ReactivoId = reactivoId, Validado = d.Validado.Value, AdminUsuarioId = usuario.Id },
+            commandType: CommandType.StoredProcedure, cancellationToken: ct));
+    }
+
     // ---------- ADMIN y DISEÑADOR: resultados ----------
 
     public async Task<ResultadoReactivo> ResultadosAsync(int reactivoId, CancellationToken ct)
@@ -260,9 +295,9 @@ internal sealed class EvaluacionServicio(
               FROM dbo.vw_ReactivoResumen WHERE ReactivoId = @reactivoId", new { reactivoId }, cancellationToken: ct))
             ?? throw new NoEncontradoException("El reactivo no existe.");
 
-        // El Diseñador solo trabaja con reactivos Evaluados (matriz de permisos 4.3).
+        // El Diseñador solo consulta los resultados de reactivos Validados (matriz de permisos 4.3).
         if (usuario.Rol == Roles.Diseñador && r.EstatusId != 3)
-            throw new ProhibidoException("Solo puede consultar los resultados de reactivos Evaluados.");
+            throw new ProhibidoException("Solo puede consultar los resultados de reactivos Validados.");
 
         r.Jueces = (await cn.QueryAsync<ResultadoJuez>(new CommandDefinition(
             @"SELECT AsignacionId, JuezUsuarioId, Juez, EstatusAsignacionId, EstatusAsignacion, DificultadValor, Dificultad,
@@ -275,8 +310,11 @@ internal sealed class EvaluacionServicio(
     public async Task<List<GradoDificultad>> DificultadesAsync(CancellationToken ct)
     {
         await using var cn = await fabrica.AbrirAsync(ct);
+        // Los activos primero: las pantallas ofrecen esos para elegir y usan los retirados solo para
+        // resolver el nombre de los dictámenes emitidos con la escala anterior (script 018).
         return (await cn.QueryAsync<GradoDificultad>(new CommandDefinition(
-            "SELECT GradoDificultadId, Valor, Nombre FROM dbo.CatGradoDificultad ORDER BY Valor", cancellationToken: ct))).ToList();
+            "SELECT GradoDificultadId, Valor, Nombre, Clave, Activo FROM dbo.CatGradoDificultad ORDER BY Activo DESC, Valor",
+            cancellationToken: ct))).ToList();
     }
 
     // ---------- Apoyo ----------
@@ -303,6 +341,14 @@ internal sealed class EvaluacionServicio(
         var a = await CargarPropiaAsync(cn, asignacionId, ct);
         if (a.EstatusAsignacionId is not (1 or 2))
             throw new ConflictoException("La evaluación ya fue concluida o cancelada y no puede modificarse.");
+
+        // Un dictamen nuevo solo puede usar un grado vigente del catálogo: los grados retirados (script 018)
+        // se conservan por los dictámenes ya emitidos, no para emitir otros.
+        if (e.GradoDificultadId is { } grado && !await cn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                @"SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.CatGradoDificultad
+                                                WHERE GradoDificultadId = @grado AND Activo = 1)
+                                  THEN 1 ELSE 0 END AS bit)", new { grado }, cancellationToken: ct)))
+            throw new ValidacionException("gradoDificultadId", "El grado de dificultad no existe o ya no está vigente.");
 
         // Una sola transacción: el contenido del reactivo y la evaluación se guardan juntos o no se guardan.
         await using var tx = (SqlTransaction)await cn.BeginTransactionAsync(ct);

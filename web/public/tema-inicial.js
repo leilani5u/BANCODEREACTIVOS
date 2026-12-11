@@ -1,7 +1,7 @@
-// Aplica el tema guardado antes de pintar, para que no haya un destello del tema equivocado.
-// "sistema" (o nada guardado) no pone atributo: manda la preferencia del sistema operativo.
+// El sistema usa solo el tema claro: se fija antes de pintar para que no haya destello oscuro
+// (con preferencia oscura del sistema operativo) y se borra la elección guardada por versiones anteriores.
 // Es un archivo aparte (no un script en línea) para que la CSP pueda prohibir los scripts en línea.
+document.documentElement.setAttribute('data-tema', 'claro')
 try {
-  var t = localStorage.getItem('sbr.tema')
-  if (t === 'claro' || t === 'oscuro') document.documentElement.setAttribute('data-tema', t)
+  localStorage.removeItem('sbr.tema')
 } catch {}

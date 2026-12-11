@@ -7,6 +7,8 @@ export interface Sesion {
   nombreUsuario: string
   rol: Rol
   debeCambiarPassword: boolean
+  /** Carta de confidencialidad vigente aún sin aceptar (reunión del 03/12/2026). */
+  debeAceptarCarta: boolean
 }
 
 interface RespuestaLogin extends Sesion {
@@ -18,8 +20,12 @@ interface ContextoAuth {
   sesion: Sesion | null | undefined
   /** Verdadero si se perdió una sesión que estaba abierta (expiró o se cerró en otro lugar): el login lo avisa. */
   sesionExpirada: boolean
+  /** De quién era la sesión que expiró: solo esa misma cuenta puede volver a la pantalla donde se quedó. */
+  usuarioExpirado: number | null
   iniciarSesion: (usuario: string, password: string) => Promise<void>
   cambiarPassword: (actual: string, nueva: string) => Promise<void>
+  /** Registra la aceptación de la carta vigente y libera el resto del sistema. */
+  aceptarCarta: (cartaId: number) => Promise<void>
   cerrarSesion: () => Promise<void>
 }
 
@@ -28,6 +34,7 @@ const Auth = createContext<ContextoAuth | null>(null)
 export function ProveedorAuth({ children }: { children: ReactNode }) {
   const [sesion, setSesion] = useState<Sesion | null | undefined>(undefined)
   const [sesionExpirada, setSesionExpirada] = useState(false)
+  const [usuarioExpirado, setUsuarioExpirado] = useState<number | null>(null)
   const sesionActual = useRef(sesion)
 
   useEffect(() => {
@@ -45,6 +52,7 @@ export function ProveedorAuth({ children }: { children: ReactNode }) {
   useEffect(() => {
     const alExpirar = () => {
       if (!sesionActual.current) return          // sin sesión previa no hay nada que avisar
+      setUsuarioExpirado(sesionActual.current.usuarioId)
       setSesion(null)
       setSesionExpirada(true)
     }
@@ -63,20 +71,27 @@ export function ProveedorAuth({ children }: { children: ReactNode }) {
     setSesion(r)
   }, [])
 
+  const aceptarCarta = useCallback(async (cartaId: number) => {
+    await api.post('/api/auth/carta/aceptar', { cartaId })
+    setSesion((s) => (s ? { ...s, debeAceptarCarta: false } : s))
+  }, [])
+
   const cerrarSesion = useCallback(async () => {
     try {
       await api.post('/api/auth/logout')
     } catch {
       /* si ya había expirado, de todos modos se sale */
     } finally {
+      // Cierre voluntario: no se recuerda la pantalla; quien entre después empieza en su inicio.
+      setUsuarioExpirado(null)
       setSesionExpirada(false)
       setSesion(null)
     }
   }, [])
 
   const valor = useMemo(
-    () => ({ sesion, sesionExpirada, iniciarSesion, cambiarPassword, cerrarSesion }),
-    [sesion, sesionExpirada, iniciarSesion, cambiarPassword, cerrarSesion],
+    () => ({ sesion, sesionExpirada, usuarioExpirado, iniciarSesion, cambiarPassword, aceptarCarta, cerrarSesion }),
+    [sesion, sesionExpirada, usuarioExpirado, iniciarSesion, cambiarPassword, aceptarCarta, cerrarSesion],
   )
   return <Auth.Provider value={valor}>{children}</Auth.Provider>
 }

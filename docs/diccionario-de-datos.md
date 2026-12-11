@@ -1,6 +1,6 @@
 # Diccionario de datos — Sistema de Banco de Reactivos
 
-Versión 2.0 (corresponde a `database/002_tablas.sql`, EDT octubre/2026 y Diagrama ER). Reemplaza al diccionario v1.1, que describía el contenido en claro, guardaba el nombre de los archivos de imagen y no incluía el rol DISEÑADOR.
+Versión 2.2 (corresponde a `database/002_tablas.sql` más las migraciones 015 y 017, EDT octubre/2026 y Diagrama ER). Reemplaza al diccionario v1.1, que describía el contenido en claro, guardaba el nombre de los archivos de imagen y no incluía el rol DISEÑADOR.
 
 PK = llave primaria · FK = llave foránea · UQ = única. Esquema `dbo`. **La base de datos nunca recibe contenido en claro de descripciones, textos ni imágenes (RN-15).**
 
@@ -10,7 +10,7 @@ PK = llave primaria · FK = llave foránea · UQ = única. Esquema `dbo`. **La b
 | Columna | Tipo | Nulo | Descripción |
 |---|---|---|---|
 | RolId | int IDENTITY | NO | PK |
-| Clave | varchar(20) | NO | UQ. ADMIN, CAPT, JUEZ, DISEÑADOR |
+| Clave | varchar(20) | NO | UQ. ADMIN (Administrador general), CAPT (Elaborador de reactivos y revisor par), ELAB (solo elaborador), REVPAR (solo revisor par), JUEZ, DISEÑADOR. ELAB y REVPAR desde el script 026 |
 | Nombre | nvarchar(60) | NO | Nombre del rol |
 | Descripcion | nvarchar(250) | SÍ | Funciones del rol |
 | Activo | bit | NO | Default 1 |
@@ -39,10 +39,12 @@ PK = llave primaria · FK = llave foránea · UQ = única. Esquema `dbo`. **La b
 | Tabla | Columnas | Valores |
 |---|---|---|
 | **CatArea** | AreaId int IDENTITY PK; Clave varchar(20) UQ; Nombre nvarchar(120); Activo bit | General (GEN) y las que defina la organización |
-| **CatEstatusReactivo** | EstatusReactivoId tinyint PK; Clave varchar(20) UQ; Nombre nvarchar(60) | 1 Registrado, 2 En evaluación, 3 Evaluado, 4 Inactivo |
+| **CatEstatusReactivo** | EstatusReactivoId tinyint PK; Clave varchar(20) UQ; Nombre nvarchar(60) | 1 Registrado, 2 En jueceo, 3 Validado, 4 Inactivo, 5 Revisado, 6 Piloteado, 7 No validado (script 026; antes 2 En evaluación y 3 Evaluado) |
 | **CatEstatusAsignacion** | EstatusAsignacionId tinyint PK; Clave UQ; Nombre | 1 Asignado, 2 En evaluación, 3 Evaluado, 4 Cancelado (nombres corregidos por el script 016) |
 | **CatGradoDificultad** | GradoDificultadId tinyint PK; Valor tinyint UQ; Nombre nvarchar(60) | 1 Muy fácil … 5 Muy difícil |
 | **CatEstatusExamen** | EstatusExamenId tinyint PK; Clave UQ; Nombre | 1 Borrador, 2 Programado, 3 Aplicado, 4 Cancelado |
+| **CatEtapaExamen** | EtapaExamenId tinyint PK; Clave UQ; Nombre | 0 Ensamble 0, 1 Pilotaje, 2 Jueceo, 3 Ensamble 1 (script 026) |
+| **CatEstatusRevisionPar** | EstatusRevisionParId tinyint PK; Clave UQ; Nombre | 1 Asignada, 2 Aprobada, 3 Devuelta con observaciones, 4 Cancelada (script 026) |
 
 ### dbo.CatLlaveCifrado
 Metadatos de las llaves maestras (KEK). El material de la llave vive en Azure Key Vault, nunca aquí.
@@ -74,6 +76,9 @@ Parámetro vigente: `EXAMEN_CANCELAR_APLICADO` (default **0**: no se cancelan ev
 | AreaId | int | NO | FK → CatArea. En claro |
 | DescripcionCifrada | varbinary(max) | NO | **Cifrada** (AES-256-GCM: versión + nonce + texto + etiqueta) |
 | DescripcionHmac | binary(32) | NO | HMAC-SHA256 del texto en claro; detecta cambios sin descifrar |
+| ArgumentacionCifrada | varbinary(max) | SÍ | **Cifrada**. Sustento de la respuesta correcta (script 017). Nula solo en reactivos anteriores a ese script: la API la exige al guardar |
+| ArgumentacionHmac | binary(32) | SÍ | Las dos columnas van juntas o ambas nulas (CK_Reactivo_Argumentacion) |
+| GradoDificultadPropuestoId | tinyint | SÍ | FK → CatGradoDificultad. Dificultad que **propone** quien captura (script 017); la que dictamina cada juez vive en ReactivoEvaluacion |
 | ImagenCifrada | varbinary(max) | SÍ | **Cifrada**. Una imagen por reactivo |
 | ImagenTipoMime | varchar(100) | SÍ | image/png, image/jpeg, image/gif. No se guarda el nombre del archivo |
 | ImagenHmac | binary(32) | SÍ | Las tres columnas de imagen van juntas o todas nulas (CK_Reactivo_Imagen) |
@@ -131,6 +136,21 @@ Restricción RN-16 / CA-13: debe existir texto, imagen o ambos (CK_Respuesta_Tex
 | FechaCreacion | datetime2(0) | NO | |
 | FechaActualizacion | datetime2(0) | SÍ | |
 
+### dbo.RevisionPar
+Revisión par (script 026). El ADMIN asigna un reactivo Registrado a un revisor par que no es su autor; el revisor no ve quién lo elaboró y no edita.
+| Columna | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| RevisionParId | int IDENTITY | NO | PK |
+| ReactivoId | int | NO | FK → Reactivo. Solo una revisión pendiente por reactivo (índice único filtrado `UX_RevisionPar_Pendiente`) |
+| RevisorUsuarioId | int | NO | FK → Usuario; rol CAPT o REVPAR y distinto del autor (`trg_RevisionPar_Reglas`) |
+| AsignadoPorUsuarioId | int | NO | FK → Usuario (ADMIN) |
+| Ciclo | smallint | NO | Ciclo del reactivo al asignar |
+| EstatusRevisionParId | tinyint | NO | FK → CatEstatusRevisionPar. Default 1. Aprobada → reactivo Revisado; Devuelta → sigue Registrado |
+| FechaAsignacion | datetime2(0) | NO | Default SYSDATETIME() |
+| FechaLimite | date | SÍ | |
+| FechaConclusion | datetime2(0) | SÍ | |
+| Observaciones | nvarchar(2000) | SÍ | Comentarios de trabajo del revisor (obligatorias al devolver) |
+
 ## Evaluaciones (exámenes)
 
 ### dbo.Examen
@@ -141,7 +161,8 @@ Restricción RN-16 / CA-13: debe existir texto, imagen o ambos (CK_Respuesta_Tex
 | Nombre | nvarchar(150) | NO | |
 | Descripcion | nvarchar(500) | SÍ | |
 | FechaAplicacion | date | SÍ | |
-| EstatusExamenId | tinyint | NO | FK → CatEstatusExamen. Default 1 |
+| EstatusExamenId | tinyint | NO | FK → CatEstatusExamen. Default 1. Programar y aplicar solo en Ensamble 1 |
+| EtapaExamenId | tinyint | NO | FK → CatEtapaExamen. Default 0. La avanza el ADMIN con `usp_AvanzarEtapaExamen` (script 026; las evaluaciones anteriores quedaron en 3) |
 | CreadoPorUsuarioId | int | NO | FK → Usuario; debe tener rol **DISEÑADOR** (RN-09) |
 | FechaCreacion | datetime2(0) | NO | |
 | FechaCancelacion | datetime2(0) | SÍ | |
@@ -179,6 +200,7 @@ Solo inserción (`trg_Bitacora_Inmutable` rechaza UPDATE y DELETE; además el ro
 | Rol | Usuario | RolId |
 | CatArea | Reactivo | AreaId |
 | CatEstatusReactivo | Reactivo | EstatusReactivoId |
+| CatGradoDificultad | Reactivo | GradoDificultadPropuestoId |
 | CatLlaveCifrado | Reactivo, ReactivoRespuesta | LlaveCifradoId |
 | Usuario | Reactivo | CreadoPorUsuarioId |
 | Reactivo | ReactivoRespuesta | ReactivoId |

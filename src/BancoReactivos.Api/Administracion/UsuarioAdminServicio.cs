@@ -246,6 +246,15 @@ internal sealed partial class UsuarioAdminServicio(
     /// <summary>Un juez con asignaciones pendientes no puede salir del rol ni de baja: primero se cancelan o se reasignan.</summary>
     private static async Task ExigirSinAsignacionesPendientesAsync(SqlConnection cn, Objetivo o, CancellationToken ct)
     {
+        // Lo mismo para el revisor par con revisiones pendientes (script 026).
+        if (Roles.EsRevisorPar(o.Rol))
+        {
+            var revisiones = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
+                "SELECT COUNT(*) FROM dbo.RevisionPar WHERE RevisorUsuarioId = @id AND EstatusRevisionParId = 1",
+                new { id = o.UsuarioId }, cancellationToken: ct));
+            if (revisiones > 0)
+                throw new ConflictoException($"El revisor par tiene {revisiones} revisión(es) pendiente(s): cancélelas antes.");
+        }
         if (o.Rol != Roles.Juez) return;
         var pendientes = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
             "SELECT COUNT(*) FROM dbo.ReactivoAsignacion WHERE JuezUsuarioId = @id AND EstatusAsignacionId IN (1, 2)",

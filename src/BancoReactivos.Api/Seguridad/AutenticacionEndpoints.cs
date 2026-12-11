@@ -1,13 +1,21 @@
 using System.Security.Claims;
+using BancoReactivos.Api.Datos;
 using BancoReactivos.Api.Infraestructura;
+using Dapper;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace BancoReactivos.Api.Seguridad;
 
+/// <summary>`Usuario` lleva el correo institucional (se conserva el nombre del campo por compatibilidad).</summary>
 public sealed record LoginSolicitud(string? Usuario, string? Password);
 public sealed record CambioPasswordSolicitud(string? Actual, string? Nueva);
+public sealed class PerfilUsuario
+{
+    public string NombreCompleto { get; init; } = "";
+    public string? Correo { get; init; }
+}
 
 public static class AutenticacionEndpoints
 {
@@ -19,20 +27,22 @@ public static class AutenticacionEndpoints
     {
         var grupo = rutas.MapGroup("/api/auth");
 
-        grupo.MapPost("/login", async (LoginSolicitud solicitud, ServicioAutenticacion auth, HttpContext http, CancellationToken ct) =>
+        grupo.MapPost("/login", async (LoginSolicitud solicitud, ServicioAutenticacion auth, CartaServicio carta, HttpContext http,
+            CancellationToken ct) =>
         {
             var r = await auth.IniciarSesionAsync(solicitud.Usuario, solicitud.Password, ct);
             switch (r.Estado)
             {
                 case EstadoLogin.Exito:
-                    await IniciarSesionCookie(http, r.Usuario!);
-                    return Results.Ok(Respuesta(r.Usuario!));
+                    var sesion = r.Usuario! with { DebeAceptarCarta = await carta.DebeAceptarAsync(r.Usuario!.UsuarioId, r.Usuario.Rol, ct) };
+                    await IniciarSesionCookie(http, sesion);
+                    return Results.Ok(Respuesta(sesion));
                 case EstadoLogin.Bloqueado:
                     return Results.Problem(statusCode: 423, title: "Cuenta bloqueada",
                         detail: $"Demasiados intentos fallidos. Intente de nuevo en {r.MinutosRestantes} minuto(s).");
                 default:
                     return Results.Problem(statusCode: 401, title: "Credenciales inválidas",
-                        detail: "Usuario o contraseña incorrectos.");
+                        detail: "Correo o contraseña incorrectos.");
             }
         }).AllowAnonymous().RequireRateLimiting("login");
 
@@ -46,23 +56,52 @@ public static class AutenticacionEndpoints
         {
             usuarioId = usuario.Id, nombreUsuario = usuario.NombreUsuario, rol = usuario.Rol,
             debeCambiarPassword = http.User.HasClaim(Reclamaciones.DebeCambiarPassword, "1"),
+            debeAceptarCarta = http.User.HasClaim(Reclamaciones.DebeAceptarCarta, "1"),
         })).RequireAuthorization();
+
+        // Datos de la tarjeta de usuario del encabezado. Se piden al abrirla, no en cada pantalla.
+        grupo.MapGet("/perfil", async (IUsuarioActual usuario, FabricaConexiones fabrica, CancellationToken ct) =>
+        {
+            await using var cn = await fabrica.AbrirAsync(ct);
+            var p = await cn.QuerySingleOrDefaultAsync<PerfilUsuario>(new CommandDefinition(
+                @"SELECT CONCAT_WS(' ', u.Nombre, u.ApellidoPaterno, u.ApellidoMaterno) AS NombreCompleto, u.Correo
+                  FROM dbo.Usuario u WHERE u.UsuarioId = @Id", new { usuario.Id }, cancellationToken: ct));
+            return p is null ? Results.NotFound() : Results.Ok(p);
+        }).RequireAuthorization();
 
         // Permitido también con contraseña temporal: es la única salida de ese estado.
         grupo.MapPost("/cambiar-password", async (CambioPasswordSolicitud s, IUsuarioActual usuario, ServicioAutenticacion auth,
-            IMemoryCache cache, HttpContext http, CancellationToken ct) =>
+            CartaServicio carta, IMemoryCache cache, HttpContext http, CancellationToken ct) =>
         {
             var sesion = await auth.CambiarPasswordAsync(usuario.Id, s.Actual, s.Nueva, ct);
+            sesion = sesion with { DebeAceptarCarta = await carta.DebeAceptarAsync(sesion.UsuarioId, sesion.Rol, ct) };
             ValidadorSesion.Invalidar(cache, sesion.UsuarioId);
             await IniciarSesionCookie(http, sesion);        // la sesión actual se renueva con la nueva versión
             return Results.Ok(Respuesta(sesion));
+        }).RequireAuthorization();
+
+        // Carta de confidencialidad (reunión del 03/12/2026). Permitidas también antes de aceptarla: son la única salida.
+        grupo.MapGet("/carta", (IUsuarioActual usuario, CartaServicio carta, CancellationToken ct) =>
+            carta.ObtenerAsync(usuario.Id, usuario.Rol, ct)).RequireAuthorization();
+
+        grupo.MapPost("/carta/aceptar", async (AceptacionCartaSolicitud s, IUsuarioActual usuario, CartaServicio carta,
+            HttpContext http, CancellationToken ct) =>
+        {
+            var aceptada = await carta.AceptarAsync(usuario.Id, usuario.Rol, s.CartaId,
+                http.Connection.RemoteIpAddress?.ToString(), ct);
+            // La sesión se renueva sin la marca: desde ahora puede usar el resto de la API.
+            var sesion = new UsuarioSesion(usuario.Id, usuario.NombreUsuario, http.User.FindFirstValue(ClaimTypes.Name) ?? usuario.NombreUsuario,
+                usuario.Rol, http.User.HasClaim(Reclamaciones.DebeCambiarPassword, "1"),
+                int.Parse(http.User.FindFirstValue(Reclamaciones.VersionSesion)!), DebeAceptarCarta: false);
+            await IniciarSesionCookie(http, sesion);
+            return Results.Ok(aceptada);
         }).RequireAuthorization();
 
         return rutas;
     }
 
     private static object Respuesta(UsuarioSesion u) =>
-        new { u.UsuarioId, u.NombreUsuario, u.Nombre, u.Rol, u.DebeCambiarPassword };
+        new { u.UsuarioId, u.NombreUsuario, u.Nombre, u.Rol, u.DebeCambiarPassword, u.DebeAceptarCarta };
 
     private static Task IniciarSesionCookie(HttpContext http, UsuarioSesion u)
     {
@@ -73,6 +112,7 @@ public static class AutenticacionEndpoints
             new Claim(ClaimTypes.Role, u.Rol),
             new Claim(Reclamaciones.VersionSesion, u.VersionSesion.ToString()),
             new Claim(Reclamaciones.DebeCambiarPassword, u.DebeCambiarPassword ? "1" : "0"),
+            new Claim(Reclamaciones.DebeAceptarCarta, u.DebeAceptarCarta ? "1" : "0"),
         ], CookieAuthenticationDefaults.AuthenticationScheme);
         return http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identidad));
     }

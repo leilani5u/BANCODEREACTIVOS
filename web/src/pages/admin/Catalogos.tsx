@@ -100,7 +100,12 @@ export function Areas() {
   )
 }
 
-/** Grados de dificultad (RF-04): el valor numérico no se repite ni se modifica; solo cambia el nombre. */
+/**
+ * Grados de dificultad (RF-04). El área usuaria trabaja con letra: F, M, D (reunión 19/11/2026).
+ * El valor numérico no se repite ni se modifica, porque ya forma parte de los promedios de las evaluaciones.
+ * Un grado se retira con «Activo», nunca se borra: los dictámenes que lo usan se conservan y la API deja
+ * de ofrecerlo para dictaminar.
+ */
 export function Dificultades() {
   const [grados, setGrados] = useState<GradoDificultad[] | null>(null)
   const [error, setError] = useState('')
@@ -108,6 +113,8 @@ export function Dificultades() {
   const [editando, setEditando] = useState<'nuevo' | GradoDificultad | null>(null)
   const [valor, setValor] = useState('')
   const [nombre, setNombre] = useState('')
+  const [clave, setClave] = useState('')
+  const [activo, setActivo] = useState(true)
   const [errores, setErrores] = useState<Record<string, string[]>>({})
   const [errorForm, setErrorForm] = useState('')
 
@@ -122,6 +129,8 @@ export function Dificultades() {
   function abrir(g: GradoDificultad | 'nuevo') {
     setValor(g === 'nuevo' ? '' : String(g.valor))
     setNombre(g === 'nuevo' ? '' : g.nombre)
+    setClave(g === 'nuevo' ? '' : (g.clave ?? ''))
+    setActivo(g === 'nuevo' ? true : g.activo)
     setErrores({})
     setErrorForm('')
     setEditando(g)
@@ -133,12 +142,14 @@ export function Dificultades() {
     const locales: Record<string, string[]> = {}
     if (nuevo && (!valor || Number(valor) < 1 || Number(valor) > 10)) locales.valor = ['El valor debe estar entre 1 y 10.']
     if (!nombre.trim()) locales.nombre = ['El nombre es obligatorio.']
+    if (!/^[A-Za-z]$/.test(clave.trim()) && (nuevo || activo)) locales.clave = ['La letra es una sola letra (F, M, D).']
     setErrores(locales)
     if (Object.keys(locales).length > 0) return
     setErrorForm('')
     try {
-      if (nuevo) await api.post('/api/admin/dificultades', { valor: Number(valor), nombre: nombre.trim() })
-      else await api.put(`/api/admin/dificultades/${(editando as GradoDificultad).gradoDificultadId}`, { nombre: nombre.trim() })
+      const letra = clave.trim().toUpperCase()
+      if (nuevo) await api.post('/api/admin/dificultades', { valor: Number(valor), nombre: nombre.trim(), clave: letra })
+      else await api.put(`/api/admin/dificultades/${(editando as GradoDificultad).gradoDificultadId}`, { nombre: nombre.trim(), clave: letra, activo })
       setEditando(null)
       setRecarga((n) => n + 1)
     } catch (e) {
@@ -162,9 +173,17 @@ export function Dificultades() {
         <form className="tarjeta formulario-ancho" onSubmit={guardar} noValidate>
           <h2>{nuevo ? 'Nuevo grado de dificultad' : `Editar grado ${(editando as GradoDificultad).valor}`}</h2>
           <div className="fila">
-            <label>Valor (1 a 10)<input type="number" min={1} max={10} value={valor} onChange={(e) => setValor(e.target.value)} readOnly={!nuevo} />{msg('valor')}</label>
+            <label>Letra<input value={clave} onChange={(e) => setClave(e.target.value)} maxLength={1} placeholder="F" />{msg('clave')}</label>
             <label>Nombre<input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} />{msg('nombre')}</label>
+            <label>Valor (1 a 10)<input type="number" min={1} max={10} value={valor} onChange={(e) => setValor(e.target.value)} readOnly={!nuevo} />{msg('valor')}</label>
           </div>
+          {!nuevo && (
+            <label className="casilla">
+              <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
+              Vigente en el catálogo
+              <span className="suave"> · al retirarlo deja de ofrecerse para dictaminar, y los dictámenes que ya lo usan se conservan</span>
+            </label>
+          )}
           {errorForm && <p className="error" role="alert">{errorForm}</p>}
           <div className="acciones">
             <button type="submit">Guardar</button>
@@ -178,12 +197,14 @@ export function Dificultades() {
       {grados && (
         <div className="tabla-contenedor">
           <table className="tabla">
-            <thead><tr><th>Valor</th><th>Nombre</th><th></th></tr></thead>
+            <thead><tr><th>Letra</th><th>Valor</th><th>Nombre</th><th>Estado</th><th></th></tr></thead>
             <tbody>
               {grados.map((g) => (
                 <tr key={g.gradoDificultadId}>
+                  <td>{g.clave ?? <span className="suave">—</span>}</td>
                   <td>{g.valor}</td><td>{g.nombre}</td>
-                  <td><button type="button" className="secundario" onClick={() => abrir(g)}>Editar nombre</button></td>
+                  <td>{g.activo ? <span className="insignia estatus-3">Vigente</span> : <span className="insignia estatus-4">Retirado</span>}</td>
+                  <td><button type="button" className="secundario" onClick={() => abrir(g)}>Editar</button></td>
                 </tr>
               ))}
             </tbody>

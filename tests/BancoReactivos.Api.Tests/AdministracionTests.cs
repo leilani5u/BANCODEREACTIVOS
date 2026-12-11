@@ -37,8 +37,8 @@ public class AdministracionTests(ApiFixture api)
         return creado;
     }
 
-    private static Task<HttpResponseMessage> Login(HttpClient c, string usuario, string password) =>
-        c.PostAsJsonAsync("/api/auth/login", new LoginSolicitud(usuario, password));
+    private Task<HttpResponseMessage> Login(HttpClient c, string usuario, string password) =>
+        c.PostAsJsonAsync("/api/auth/login", new LoginSolicitud(api.CorreoDe(usuario), password));
 
     private async Task<HttpClient> ClienteDe(string usuario, string password)
     {

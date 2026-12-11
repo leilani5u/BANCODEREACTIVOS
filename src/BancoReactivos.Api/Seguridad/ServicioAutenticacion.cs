@@ -9,7 +9,8 @@ namespace BancoReactivos.Api.Seguridad;
 public enum EstadoLogin { Exito, CredencialesInvalidas, Bloqueado }
 
 public sealed record UsuarioSesion(
-    int UsuarioId, string NombreUsuario, string Nombre, string Rol, bool DebeCambiarPassword, int VersionSesion);
+    int UsuarioId, string NombreUsuario, string Nombre, string Rol, bool DebeCambiarPassword, int VersionSesion,
+    bool DebeAceptarCarta = false);
 
 public sealed record ResultadoLogin(EstadoLogin Estado, UsuarioSesion? Usuario = null, int MinutosRestantes = 0);
 
@@ -56,13 +57,15 @@ public sealed class ServicioAutenticacion(
                           THEN DATEDIFF(MINUTE, SYSDATETIME(), u.BloqueadoHasta) + 1 ELSE 0 END AS MinutosRestantes
               FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId";
 
-    public async Task<ResultadoLogin> IniciarSesionAsync(string? usuario, string? password, CancellationToken ct)
+    /// <summary>Se entra con el correo institucional (único por usuario), no con el nombre de usuario.</summary>
+    public async Task<ResultadoLogin> IniciarSesionAsync(string? correo, string? password, CancellationToken ct)
     {
         var o = opciones.Value;
         await using var cn = await fabrica.AbrirAsync(ct);
 
-        var fila = string.IsNullOrWhiteSpace(usuario) ? null : await cn.QuerySingleOrDefaultAsync<FilaUsuario>(new CommandDefinition(
-            $"{SelectUsuario} WHERE u.NombreUsuario = @usuario", new { usuario }, cancellationToken: ct));
+        correo = correo?.Trim();
+        var fila = string.IsNullOrWhiteSpace(correo) ? null : await cn.QuerySingleOrDefaultAsync<FilaUsuario>(new CommandDefinition(
+            $"{SelectUsuario} WHERE u.Correo = @correo", new { correo }, cancellationToken: ct));
 
         if (fila is null)
         {

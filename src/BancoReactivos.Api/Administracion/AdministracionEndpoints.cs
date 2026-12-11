@@ -86,6 +86,21 @@ public static class AdministracionEndpoints
         llaves.MapPost("/reenvolver", async (int? lote, LlaveServicio s, CancellationToken ct) =>
             Results.Ok(await s.ReenvolverAsync(lote ?? 200, ct)));
 
+        // ---- Diagnóstico de pilotaje (reunión 19/11/2026): solo ADMIN, lo exige el grupo ----
+        var diagnosticos = admin.MapGroup("/diagnosticos");
+        diagnosticos.MapGet("/", async (DiagnosticoServicio s, CancellationToken ct) => Results.Ok(await s.ListarAsync(ct)));
+        // Reunión 03/12/2026: cargar la base de respuestas del pilotaje y calcular el diagnóstico en el sistema.
+        diagnosticos.MapPost("/calcular", async (DiagnosticoCargaEntrada e, DiagnosticoCargaServicio s, CancellationToken ct) =>
+        {
+            var r = await s.CargarAsync(e, ct);
+            return Results.Created($"/api/admin/diagnosticos/{r.DiagnosticoId}", r);
+        });
+        diagnosticos.MapGet("/{id:int}/exportar", async (int id, DiagnosticoServicio s, CancellationToken ct) =>
+        {
+            var archivo = await s.ExportarAsync(id, ct);
+            return Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
+        });
+
         return rutas;
     }
 }

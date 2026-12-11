@@ -10,7 +10,6 @@ import Utilizados from './pages/Utilizados'
 import Administracion from './pages/admin'
 import Asignaciones from './pages/asignaciones'
 import Examenes from './pages/examenes'
-import Juez from './pages/juez'
 import Reactivos from './pages/reactivos'
 import Reportes from './pages/reportes/Reportes'
 import RutasSbr from './sbr/RutasSbr'
@@ -40,7 +39,7 @@ export default function App() {
         <Route index element={<InicioRol />} />
         <Route
           path="reactivos/*"
-          element={<SoloRoles roles={['ADMIN', 'CAPT']}><Reactivos /></SoloRoles>}
+          element={<SoloRoles roles={['ADMIN', 'CAPT', 'ELAB']}><Reactivos /></SoloRoles>}
         />
         <Route
           path="asignaciones/*"
@@ -72,7 +71,7 @@ export default function App() {
         />
         <Route
           path="juez/*"
-          element={<SoloRoles roles={['JUEZ']}><Juez /></SoloRoles>}
+          element={<Navigate to="/sbr/juez" replace />}
         />
         {menu.filter((o) => !['/reactivos', '/juez', '/asignaciones', '/examenes', '/utilizados', '/resultados', '/bitacora', '/reportes', '/admin'].includes(o.ruta)).map((o) => (
           <Route

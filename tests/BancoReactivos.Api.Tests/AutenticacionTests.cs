@@ -10,7 +10,7 @@ public class AutenticacionTests(ApiFixture api)
     private const string Omitir = "Defina SBR_TEST_CONNECTION para las pruebas de integración.";
 
     private async Task<HttpResponseMessage> Login(HttpClient c, string usuario, string password) =>
-        await c.PostAsJsonAsync("/api/auth/login", new LoginSolicitud(usuario, password));
+        await c.PostAsJsonAsync("/api/auth/login", new LoginSolicitud(api.CorreoDe(usuario), password));
 
     [SkippableFact]
     public async Task Login_correcto_crea_sesion_con_el_rol()

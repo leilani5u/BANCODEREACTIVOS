@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco de Reactivos: brief de diseño</title>
+<meta name="claude:search" content="Brief para diseño gráfico de un sistema web de banco de reactivos de examen: objetivo, perfiles de usuario, mapa de pantallas, funciones esenciales e identidad visual actual. Incluye una galería de capturas de pantalla agrupadas por rol, con vistas en móvil y modo oscuro. Se parece a un documento de handoff o guía de producto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vollkorn:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: formal, institucional, claro; un handoff para una diseñadora.
+   IDEA: la ficha técnica de un expediente: portada azul SEG y luego secciones numeradas por tema.
+   PICTURE: el propio sistema: la pantalla de inicio grande en la portada y después la galería por rol.
+   COLOUR and TYPE: azul SEG #004B87 dominante, #1065C6 de apoyo, blanco; Vollkorn para títulos y Arial para el texto, igual que el sistema.
+   LAYOUT: portada a dos columnas que se apilan; texto a 70ch; galería en cuadrícula auto-fill; visor en <dialog>. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1626);--ink:light-dark(#1b2533,#e6edf6);--t2:light-dark(#4e5b6e,#b9c6d6);
+--seg:light-dark(#004b87,#7fb4e8);--acc:light-dark(#1065c6,#69b3e7);--band:light-dark(#eef3fa,#0f2036);--line:light-dark(#d7e3f4,#28425f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Vollkorn,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,50px)}h2{font-size:32px;color:var(--seg)}h3{font-size:20px;color:var(--seg);font-family:Arial,Helvetica,sans-serif}
+p,li{max-width:70ch}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.hero{background:#004b87;color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:center}
+.hero p{color:#dce8f6;font-size:17px}.hero h1{color:#fff}
+.hero .lead{font-size:14px;color:#a9c7ff;margin:0 0 10px}
+.hero img{width:100%;border-radius:8px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:block;cursor:zoom-in}
+nav.scroll{display:flex;gap:6px 22px;flex-wrap:nowrap;overflow-x:auto;padding:12px max(5vw,16px);background:var(--band);border-bottom:1px solid var(--line);font-size:15px}
+nav.scroll a{flex:none;color:var(--seg);font-weight:700;text-decoration:none;padding:8px 0}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.alt{background:var(--band)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:20px}
+.card p{margin:.3em 0 0;color:var(--t2);font-size:15px}
+.card ul{margin:.4em 0 0;padding-left:1.1em;font-size:15px;color:var(--t2)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--band);color:var(--seg)}
+.sw{display:flex;flex-wrap:wrap;gap:14px}
+.sw div{width:150px;font-size:13px;color:var(--t2)}.sw i{display:block;height:56px;border-radius:6px;border:1px solid var(--line);margin-bottom:6px}
+.sw b{display:block;color:var(--ink);font-size:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;margin-top:14px}
+figure{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+figure button{all:unset;display:block;width:100%;cursor:zoom-in}
+figure button:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+figure img{width:100%;height:210px;object-fit:cover;object-position:top;display:block;border-bottom:1px solid var(--line)}
+figure.tall img{object-fit:contain;background:var(--band)}
+figcaption{padding:12px 14px;font-size:14px;color:var(--t2)}figcaption b{display:block;color:var(--ink);font-size:15px}
+.note{border-left:4px solid var(--acc);padding:4px 0 4px 16px;color:var(--t2)}
+dialog{border:0;padding:0;max-width:96vw;max-height:94vh;background:#0b1626;border-radius:8px}
+dialog::backdrop{background:rgba(5,12,24,.8)}
+dialog img{display:block;max-width:96vw;max-height:86vh}
+dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;color:#dce8f6;font-size:14px}
+dialog button{min-height:44px;min-width:44px;background:#1065c6;color:#fff;border:0;border-radius:6px;font:700 15px Arial,sans-serif;padding:0 14px;cursor:pointer}
+footer{font-size:14px;color:var(--t2)}
+@media(max-width:600px){.hero .wrap{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--seg)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+  <div>
+    <p class="lead">Brief para diseño gráfico · Secretaría de Educación de Guanajuato</p>
+    <h1>Banco de Reactivos (SBR)</h1>
+    <p>Sistema web interno donde se escriben, revisan y resguardan las preguntas (reactivos) de los exámenes estatales, y desde donde se arman los cuadernillos que se aplican a los alumnos.</p>
+    <p>Este documento resume qué es el sistema, quién lo usa, cómo está organizado y cómo se ve hoy, con capturas de cada pantalla.</p>
+  </div>
+  <img src="a01-admin-inicio.png" alt="Pantalla de inicio del administrador" data-cap="Inicio del administrador: indicadores, avance de jueces y reactivos por área">
+</div></header>
+
+<nav class="scroll" aria-label="Secciones">
+  <a href="#objetivo">Objetivo</a><a href="#perfiles">Perfiles</a><a href="#mapa">Mapa de pantallas</a><a href="#funciones">Funciones esenciales</a><a href="#identidad">Identidad visual</a><a href="#observaciones">Observaciones</a><a href="#capturas">Capturas</a>
+</nav>
+
+<section class="band" id="objetivo"><div class="wrap">
+  <h2>Objetivo principal</h2>
+  <p>Concentrar en un solo lugar, seguro y auditable, todo el ciclo de vida de un reactivo de evaluación:</p>
+  <div class="grid2">
+    <div class="card"><h3>1. Captura</h3><p>Docentes registran el reactivo: disciplina, grado, contenido del plan, PDA, opciones de respuesta, imagen y la argumentación de la respuesta correcta.</p></div>
+    <div class="card"><h3>2. Jueceo</h3><p>Jueces expertos lo califican (puntuación y dificultad fácil, media o difícil) y dejan observaciones.</p></div>
+    <div class="card"><h3>3. Diseño del instrumento</h3><p>El diseñador elige reactivos ya evaluados, arma la evaluación y genera el cuadernillo imprimible con su hoja de clave.</p></div>
+    <div class="card"><h3>4. Diagnóstico</h3><p>Tras el pilotaje se cargan las respuestas de los alumnos y el sistema calcula la confiabilidad y señala los reactivos a revisar o descartar.</p></div>
+  </div>
+  <p class="note">El contenido de los reactivos es confidencial: se guarda cifrado, cada acción queda en una bitácora que no se puede modificar y cada usuario debe aceptar una carta de confidencialidad antes de entrar.</p>
+</div></section>
+
+<section class="band alt" id="perfiles"><div class="wrap">
+  <h2>Perfiles de usuario</h2>
+  <p>Cada perfil ve un menú distinto, con un máximo de seis opciones.</p>
+  <table class="stack">
+    <thead><tr><th>Perfil</th><th>Quién es</th><th>Qué hace</th><th>Menú</th></tr></thead>
+    <tbody>
+      <tr><td>Administrador</td><td>Personal de la Dirección de evaluación</td><td>Supervisa todo, asigna jueces, gestiona usuarios y catálogos, carga diagnósticos</td><td>Inicio · Reactivos · Asignaciones · Evaluaciones · Bitácora · Administración</td></tr>
+      <tr><td>Capturista</td><td>Docente que redacta reactivos</td><td>Registra y corrige sus reactivos</td><td>Reactivos</td></tr>
+      <tr><td>Juez</td><td>Especialista de la disciplina</td><td>Evalúa los reactivos que se le asignan</td><td>Mis reactivos</td></tr>
+      <tr><td>Diseñador de instrumentos</td><td>Responsable de armar el examen</td><td>Selecciona reactivos, ordena, genera cuadernillo, revisa resultados</td><td>Evaluaciones · Utilizados · Resultados · Reportes</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section class="band" id="mapa"><div class="wrap">
+  <h2>Mapa de pantallas</h2>
+  <div class="grid2">
+    <div class="card"><h3>Acceso</h3><ul><li>Inicio de sesión</li><li>Cambio de contraseña obligatorio</li><li>Carta de confidencialidad</li><li>Mantenimiento y página no encontrada</li></ul></div>
+    <div class="card"><h3>Reactivos</h3><ul><li>Lista con filtros y exportación</li><li>Formulario de registro y edición</li><li>Detalle del reactivo</li></ul></div>
+    <div class="card"><h3>Jueceo</h3><ul><li>Asignaciones (admin)</li><li>Bandeja del juez</li><li>Formulario de evaluación</li></ul></div>
+    <div class="card"><h3>Evaluaciones</h3><ul><li>Lista y detalle de evaluaciones</li><li>Selección de reactivos</li><li>Cuadernillo imprimible</li><li>Utilizados, resultados y reportes</li></ul></div>
+    <div class="card"><h3>Administración</h3><ul><li>Usuarios y roles</li><li>Disciplinas, dificultades y estatus</li><li>Llaves de cifrado</li><li>Diagnóstico de pilotaje</li></ul></div>
+    <div class="card"><h3>Control</h3><ul><li>Bitácora de movimientos</li><li>Inicio con indicadores (admin)</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="funciones"><div class="wrap">
+  <h2>Funciones esenciales</h2>
+  <div class="grid2">
+    <div class="card"><h3>Seguridad</h3><p>Contenido cifrado, sesión por perfil, contraseña inicial que se cambia al entrar y aceptación de la carta de confidencialidad.</p></div>
+    <div class="card"><h3>Trazabilidad</h3><p>Bitácora de cada alta, cambio, evaluación y descarga, con usuario y fecha.</p></div>
+    <div class="card"><h3>Estatus visibles</h3><p>Cada reactivo pasa por Registrado, En evaluación, Evaluado, Utilizado o Inactivo; se muestran como etiquetas de color.</p></div>
+    <div class="card"><h3>Tablas con filtros</h3><p>Casi todas las pantallas de trabajo son listas filtrables con acciones por fila (Ver, Editar, Asignar) y exportación a Excel.</p></div>
+    <div class="card"><h3>Impresión</h3><p>El cuadernillo y la hoja de clave se generan con un diseño propio para papel.</p></div>
+    <div class="card"><h3>Adaptable</h3><p>Funciona en escritorio y en móvil (menú plegable) y tiene modo claro, oscuro o según el sistema.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="identidad"><div class="wrap">
+  <h2>Identidad visual actual</h2>
+  <p>Sigue los lineamientos de imagen de la SEG: logotipo institucional en el encabezado, pie con derechos y aviso de privacidad, menú de seis opciones como máximo y textos en minúsculas (sin mayúsculas sostenidas).</p>
+  <div class="sw">
+    <div><i style="background:#004B87"></i><b>#004B87</b>Azul SEG: títulos y encabezados</div>
+    <div><i style="background:#1065C6"></i><b>#1065C6</b>Azul de acción: botones y enlaces</div>
+    <div><i style="background:#D7E3F4"></i><b>#D7E3F4</b>Banda del menú y bordes</div>
+    <div><i style="background:#EEF3FA"></i><b>#EEF3FA</b>Encabezados de tabla</div>
+    <div><i style="background:#0B1626"></i><b>#0B1626</b>Fondo en modo oscuro</div>
+    <div><i style="background:#DF9400"></i><b>#DF9400</b>Alerta: en evaluación</div>
+    <div><i style="background:#DE5139"></i><b>#DE5139</b>Error y descartes</div>
+  </div>
+  <p><b>Tipografía:</b> Vollkorn para títulos institucionales y Arial/Helvetica para todo el texto de la interfaz. <b>Iconos:</b> de línea, monocromos, junto a la etiqueta del botón.</p>
+</div></section>
+
+<section class="band alt" id="observaciones"><div class="wrap">
+  <h2>Puntos donde el diseño puede aportar</h2>
+  <ul>
+    <li>El logotipo tiene fondo blanco y se ve como un recuadro en el modo oscuro: hace falta una versión en negativo o con fondo transparente.</li>
+    <li>El pie de página usa un tono lila que no aparece en ninguna otra parte de la interfaz.</li>
+    <li>Las tablas anchas (lista de reactivos) se desplazan de lado en móvil; conviene definir una vista de tarjetas.</li>
+    <li>Las etiquetas de estatus y los indicadores de inicio usan colores definidos sin una guía formal; se agradece una paleta de estados.</li>
+    <li>Los botones de búsqueda no son uniformes: en Evaluaciones y Resultados ocupan una columna completa y en Reactivos son compactos.</li>
+    <li>Solo el Inicio del administrador tiene banda de bienvenida; el resto de las pantallas abre con migas de pan y título.</li>
+  </ul>
+</div></section>
+
+<section class="band" id="capturas"><div class="wrap">
+  <h2>Capturas por perfil</h2>
+  <p>Toca una imagen para verla completa. Los datos que aparecen son de prueba.</p>
+  <div id="gal"></div>
+</div></section>
+
+<footer class="band alt"><div class="wrap">Capturas tomadas el 8 de diciembre de 2026 en el ambiente local de desarrollo, a 1366 px de ancho (escritorio) y 390 px (móvil).</div></footer>
+
+<dialog id="dlg" aria-label="Captura ampliada"><div class="bar"><span id="dcap"></span><button id="dclose" type="button">Cerrar</button></div><img id="dimg" alt=""></dialog>
+
+<script>
+{
+const grupos=[
+ ['Acceso',[['e01-login','Inicio de sesión','Pantalla pública con logotipo y formulario.'],['e02-carta-confidencialidad','Carta de confidencialidad','Se acepta una vez antes de usar el sistema.'],['m01-movil-login','Inicio de sesión en móvil','Vista a 390 px.',1],['a10-pagina-no-encontrada','Página no encontrada','Estado de error con ilustración.']]],
+ ['Administrador',[['a01-admin-inicio','Inicio','Indicadores, avance por juez y reactivos por área.'],['a02-admin-reactivos','Reactivos','Lista con filtros, selección múltiple y exportación.'],['a03-admin-asignaciones','Asignaciones','Seguimiento de reactivos asignados a jueces.'],['a04-admin-evaluaciones','Evaluaciones','Lista de instrumentos.'],['a05-admin-bitacora','Bitácora','Registro de movimientos.'],['a06-admin-usuarios','Administración · Usuarios','Pestañas de catálogos.'],['a07-admin-disciplinas','Administración · Disciplinas','Catálogo editable.'],['e14-dificultad-F-M-D','Administración · Dificultades','Escala fácil, media, difícil.'],['a08-admin-diagnostico','Diagnóstico de pilotaje','Carga de respuestas y resultados.'],['a09-admin-reportes','Reportes','Indicadores de uso, reactivos por estatus y por área.']]],
+ ['Capturista',[['c01-capturista-reactivos','Mis reactivos','Lista del docente.'],['c02-capturista-nuevo-reactivo','Registrar reactivo','Formulario completo (página larga).',1],['e10-reactivo-detalle','Detalle del reactivo','Vista de solo lectura.'],['m02-movil-reactivos','Reactivos en móvil','Menú plegable y filtros ocultos.',1]]],
+ ['Juez',[['j01-juez-bandeja','Bandeja','Reactivos asignados y su vencimiento.'],['j02-juez-evaluar','Evaluar reactivo','Puntuación, dificultad y observaciones (página larga).',1]]],
+ ['Diseñador de instrumentos',[['d01-disenador-evaluaciones','Evaluaciones','Lista con acceso al detalle.'],['d02-disenador-seleccion','Selección de reactivos','Disponibles a la izquierda, elegidos a la derecha.'],['d03-disenador-cuadernillo','Cuadernillo','Vista previa en pantalla.'],['e06-cuadernillo-vista-impresion','Cuadernillo impreso','Cómo sale en papel.',1],['d04-disenador-utilizados','Utilizados','Reactivos ya usados en evaluaciones.'],['d05-disenador-resultados','Resultados','Reactivos evaluados con la calificación de cada juez.']]],
+ ['Modo oscuro',[['t01-modo-oscuro-reactivos','Reactivos en modo oscuro','El mismo diseño con la paleta nocturna.']]]
+];
+document.getElementById('gal').innerHTML=grupos.map(([g,items])=>`<h3 style="margin-top:34px">${g}</h3><div class="gal">${items.map(([f,t,d,tall])=>`<figure${tall?' class="tall"':''}><button type="button" data-src="${f}.png" data-cap="${t}"><img loading="lazy" src="${f}.png" alt="${t}"></button><figcaption><b>${t}</b>${d}</figcaption></figure>`).join('')}</div>`).join('');
+const dlg=document.getElementById('dlg'),dimg=document.getElementById('dimg'),dcap=document.getElementById('dcap');
+const abrir=(src,cap)=>{dimg.src=src;dimg.alt=cap;dcap.textContent=cap;dlg.showModal()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-src]');if(b)abrir(b.dataset.src,b.dataset.cap);const h=e.target.closest('.hero img');if(h)abrir(h.getAttribute('src'),h.dataset.cap)});
+document.getElementById('dclose').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+}
+</script>
+</body>
+</html>

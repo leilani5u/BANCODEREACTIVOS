@@ -123,11 +123,19 @@ public sealed class DificultadEntrada
     /// <summary>Valor numérico de la escala (1 a 10); no se repite ni se modifica después.</summary>
     public int Valor { get; set; }
     public string Nombre { get; set; } = "";
+    /// <summary>Letra con la que el área usuaria trabaja el grado (F, M, D). Obligatoria: el catálogo exige
+    /// que todo grado activo tenga su letra, y no puede repetirse entre los activos (script 018).</summary>
+    public string Clave { get; set; } = "";
 }
 
 public sealed class DificultadActualizacion
 {
     public string Nombre { get; set; } = "";
+    /// <summary>Letra del grado. Nula conserva la actual.</summary>
+    public string? Clave { get; set; }
+    /// <summary>Retira el grado del catálogo sin borrarlo: los dictámenes que lo usan se conservan y
+    /// la API deja de ofrecerlo. Nulo conserva el estado actual.</summary>
+    public bool? Activo { get; set; }
 }
 
 public sealed class ElementoCatalogo

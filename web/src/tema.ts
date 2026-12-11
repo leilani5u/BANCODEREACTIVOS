@@ -1,40 +1,28 @@
 import { createContext, useContext } from 'react'
 
-export type Tema = 'claro' | 'oscuro' | 'sistema'
-
-export const TEMAS: { valor: Tema; texto: string }[] = [
-  { valor: 'claro', texto: 'Claro' },
-  { valor: 'oscuro', texto: 'Oscuro' },
-  { valor: 'sistema', texto: 'Sistema' },
-]
+/**
+ * El sistema usa solo el tema claro. data-tema="claro" se fija siempre para que no apliquen las reglas oscuras de los
+ * CSS (ni las de data-tema="oscuro" ni las de prefers-color-scheme: dark sin atributo).
+ */
+export type Tema = 'claro'
 
 const CLAVE = 'sbr.tema'
 
-/** Tema guardado en este navegador. El almacenamiento puede no estar disponible (modo privado, bloqueado): se ignora. */
 export function leerTema(): Tema {
+  return 'claro'
+}
+
+/** Borra la preferencia que guardaban versiones anteriores, cuando se podía elegir tema. */
+export function guardarTema(_tema: Tema) {
   try {
-    const t = localStorage.getItem(CLAVE)
-    if (t === 'claro' || t === 'oscuro') return t
+    localStorage.removeItem(CLAVE)
   } catch {
     /* sin almacenamiento */
   }
-  return 'sistema'
 }
 
-export function guardarTema(tema: Tema) {
-  try {
-    if (tema === 'sistema') localStorage.removeItem(CLAVE)
-    else localStorage.setItem(CLAVE, tema)
-  } catch {
-    /* sin almacenamiento: el tema vale solo para esta visita */
-  }
-}
-
-/** "sistema" quita el atributo para que mande prefers-color-scheme; "claro" y "oscuro" lo fuerzan. */
-export function aplicarTema(tema: Tema) {
-  const raiz = document.documentElement
-  if (tema === 'sistema') raiz.removeAttribute('data-tema')
-  else raiz.setAttribute('data-tema', tema)
+export function aplicarTema(_tema: Tema) {
+  document.documentElement.setAttribute('data-tema', 'claro')
 }
 
 interface ContextoTema {

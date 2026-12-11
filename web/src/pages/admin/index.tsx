@@ -1,5 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import AsistenteIa from './AsistenteIa'
 import { Areas, Dificultades, Estatus } from './Catalogos'
+import Diagnosticos from './Diagnosticos'
 import Llaves from './Llaves'
 import Roles from './Roles'
 import Usuarios from './Usuarios'
@@ -11,6 +13,8 @@ const pestanas = [
   { ruta: 'dificultades', texto: 'Dificultad' },
   { ruta: 'estatus', texto: 'Estatus' },
   { ruta: 'llaves', texto: 'Llaves de cifrado' },
+  { ruta: 'diagnostico', texto: 'Diagnóstico de pilotaje' },
+  { ruta: 'asistente-ia', texto: 'Asistente IA' },
 ]
 
 export default function Administracion() {
@@ -28,6 +32,8 @@ export default function Administracion() {
         <Route path="dificultades" element={<Dificultades />} />
         <Route path="estatus" element={<Estatus />} />
         <Route path="llaves" element={<Llaves />} />
+        <Route path="diagnostico" element={<Diagnosticos />} />
+        <Route path="asistente-ia" element={<AsistenteIa />} />
       </Routes>
     </section>
   )

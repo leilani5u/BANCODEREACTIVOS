@@ -1,0 +1,555 @@
+<title>Casos de uso SBR</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: cabecera amable, franja de "camino" entre roles, pestañas por rol con tarjetas de caso desplegables y casillas de prueba. */
+:root {
+  --bg: #F4F6FC; --surface: #FFFFFF; --ink: #1B2340; --muted: #5B6483; --line: #E1E5F2; --soft: #EBEEFA;
+  --brand: #004B87; --accent: #3A4DB8;
+  --capt: #0C8F80; --capt-t: #DDF4F0; --admin: #3A4DB8; --admin-t: #E4E8FB;
+  --juez: #B86E00; --juez-t: #FCEFD9; --dis: #C23C7E; --dis-t: #FBE3EF;
+  --ok: #1E7D45; --ok-t: #E0F3E7; --err: #B42318; --err-t: #FDE7E4; --perm: #6B4FC4; --perm-t: #ECE6FB;
+  --display: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11142A; --surface: #1A1F38; --ink: #E8EBF7; --muted: #A3AACA; --line: #2C3354; --soft: #232946;
+  --brand: #8FB8E8; --accent: #8C9BFF;
+  --capt: #4FD1BE; --capt-t: #143A36; --admin: #9AA7FF; --admin-t: #252C55; --juez: #F2B24C; --juez-t: #3B2C12; --dis: #F08CBC; --dis-t: #3C1C2D;
+  --ok: #6FD49A; --ok-t: #173525; --err: #FF8B7E; --err-t: #3D1B18; --perm: #B9A4FF; --perm-t: #2B2448; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11142A; --surface: #1A1F38; --ink: #E8EBF7; --muted: #A3AACA; --line: #2C3354; --soft: #232946;
+  --brand: #8FB8E8; --accent: #8C9BFF;
+  --capt: #4FD1BE; --capt-t: #143A36; --admin: #9AA7FF; --admin-t: #252C55; --juez: #F2B24C; --juez-t: #3B2C12; --dis: #F08CBC; --dis-t: #3C1C2D;
+  --ok: #6FD49A; --ok-t: #173525; --err: #FF8B7E; --err-t: #3D1B18; --perm: #B9A4FF; --perm-t: #2B2448; color-scheme: dark }
+
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 400 15.5px/1.6 var(--body); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.2 }
+h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 900; color: var(--brand) }
+h2 { font-size: 24px; font-weight: 800 }
+h3 { font-size: 18px; font-weight: 800 }
+p { margin: 0 }
+code, .mono { font-family: var(--mono); font-size: .88em; background: var(--soft); padding: 1px 6px; border-radius: 6px }
+.muted { color: var(--muted) }
+.eyebrow { font: 800 12px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--accent) }
+button { font: inherit; cursor: pointer }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px }
+
+/* Cabecera */
+.hero { display: grid; gap: 14px }
+.hero p.lead { font-size: 17px; max-width: 64ch; color: var(--muted) }
+.chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 700; font-size: 13px }
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px }
+.switch { display: inline-flex; align-items: center; gap: 10px; font-weight: 700 }
+.switch input { appearance: none; width: 42px; height: 24px; border-radius: 999px; background: var(--line); position: relative; transition: background .2s; margin: 0 }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: transform .2s; box-shadow: 0 1px 2px rgb(0 0 0 / .25) }
+.switch input:checked { background: var(--accent) }
+.switch input:checked::after { transform: translateX(18px) }
+.progreso { display: flex; align-items: center; gap: 10px; min-width: 220px; flex: 1; max-width: 420px }
+.barra { flex: 1; height: 10px; background: var(--soft); border-radius: 999px; overflow: hidden }
+.barra span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--capt), var(--admin), var(--dis)); transition: width .3s }
+.progreso b { font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap }
+.linkbtn { background: none; border: 0; color: var(--accent); font-weight: 700; padding: 4px 6px }
+
+/* Resumen para jefatura */
+.resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px }
+.resumen div { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 4px }
+.resumen strong { font-family: var(--display); font-size: 16px }
+
+/* Camino */
+.camino { display: grid; gap: 14px }
+.pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; counter-reset: p }
+.pasos li { counter-increment: p; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 4px; position: relative }
+.pasos li::before { content: counter(p); font: 900 13px/1 var(--display); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--surface); background: var(--c) }
+.pasos li b { font-family: var(--display); color: var(--c) }
+.pasos li span { font-size: 13.5px; color: var(--muted) }
+
+/* Datos de prueba */
+.tabla { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { font: 800 12px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+tr:last-child td { border-bottom: 0 }
+.aviso { font-size: 13.5px; color: var(--muted) }
+
+/* Pestañas por rol */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px }
+.tab { border: 2px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 16px; font-family: var(--display); font-weight: 800; display: inline-flex; align-items: center; gap: 8px }
+.tab .av { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--ct); color: var(--c) }
+.tab[aria-selected="true"] { border-color: var(--c); background: var(--ct) }
+.tab small { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums }
+
+.rol { display: grid; gap: 16px }
+.ficha { background: var(--ct); border-radius: 20px; padding: 18px 20px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)) }
+.ficha .t { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+.ficha .t .av { width: 52px; height: 52px; border-radius: 50%; background: var(--surface); color: var(--c); display: grid; place-items: center; font: 900 20px var(--display) }
+.ficha .t h2 { color: var(--c) }
+.ficha .t p { color: var(--ink) }
+.dato { display: grid; gap: 6px; min-width: 0 }
+.dato > span { font: 800 11.5px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--c) }
+.dato ul { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14.5px }
+.pills { display: flex; flex-wrap: wrap; gap: 6px }
+.pill { background: var(--surface); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13.5px }
+
+.caso { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden }
+.caso > summary { list-style: none; cursor: pointer; padding: 14px 18px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center }
+.caso > summary::-webkit-details-marker { display: none }
+.caso .id { font: 800 12px/1 var(--mono); color: var(--c); background: var(--ct); padding: 6px 8px; border-radius: 8px; white-space: nowrap }
+.caso .cuenta { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center }
+.caso .cuenta::after { content: "+"; font: 800 18px/1 var(--display); color: var(--c); width: 18px; text-align: center }
+.caso[open] .cuenta::after { content: "–" }
+.caso .cuenta.listo { color: var(--ok) }
+.cuerpo { padding: 0 18px 18px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) }
+.cuerpo .obj { grid-column: 1 / -1; color: var(--muted) }
+.bloque { display: grid; gap: 8px; align-content: start; min-width: 0 }
+.bloque > b { font: 800 12px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted) }
+ol.flujo { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14.5px }
+.esperado { background: var(--ok-t); color: var(--ink); border-radius: 12px; padding: 10px 12px; font-size: 14.5px }
+.esperado::before { content: "Resultado: "; font-weight: 800; color: var(--ok) }
+.pruebas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.prueba { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 12px; background: var(--soft) }
+.prueba input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ok) }
+.prueba label { cursor: pointer; display: grid; gap: 4px; font-size: 14.5px }
+.prueba .tipo { font: 800 11px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; justify-self: start }
+.tipo.ok { background: var(--ok-t); color: var(--ok) }
+.tipo.error { background: var(--err-t); color: var(--err) }
+.tipo.permiso { background: var(--perm-t); color: var(--perm) }
+.prueba .espera { color: var(--muted); font-size: 13.5px }
+.prueba:has(input:checked) { background: var(--ok-t) }
+.prueba:has(input:checked) .txt { text-decoration: line-through; text-decoration-color: var(--ok) }
+.tec { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; color: var(--muted); display: grid; gap: 4px }
+.tec b { font: 800 11.5px/1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--accent) }
+body:not(.con-tec) .tec { display: none }
+
+/* Transversales y guion */
+.trans { --c: var(--accent); --ct: var(--admin-t) }
+.guion { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px }
+.guion li { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px }
+.guion .min { font: 900 20px/1 var(--display); color: var(--c); font-variant-numeric: tabular-nums }
+.guion .min small { display: block; font: 700 11px/1.4 var(--body); color: var(--muted) }
+.guion li > div { display: grid; gap: 2px; min-width: 0 }
+.guion b { font-family: var(--display) }
+pre.plantilla { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; font: 13.5px/1.7 var(--mono); overflow-x: auto; white-space: pre }
+.copiar { justify-self: start; border: 2px solid var(--accent); color: var(--accent); background: var(--surface); border-radius: 999px; padding: 6px 14px; font-weight: 800 }
+
+section { display: grid; gap: 14px }
+footer { color: var(--muted); font-size: 13px }
+
+@media (max-width: 720px) {
+  .cuerpo { grid-template-columns: minmax(0, 1fr) }
+  .caso > summary { grid-template-columns: 1fr auto }
+  .caso > summary .id { grid-column: 1 / -1; justify-self: start }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <span class="eyebrow">Sistema de Banco de Reactivos · Guía de demostración</span>
+    <h1>Casos de uso por rol</h1>
+    <p class="lead">Qué camino sigue cada usuario dentro del sistema y qué pruebas hacer para mostrarlo funcionando. Sigue los roles en el orden del recorrido: cada uno deja listos los datos que usa el siguiente.</p>
+    <div class="chips" aria-label="Para quién es esta guía">
+      <span class="chip"><i style="background:var(--capt)"></i>Área usuaria: el camino y lo que se espera ver</span>
+      <span class="chip"><i style="background:var(--admin)"></i>Jefatura: resumen y guion de la demo</span>
+      <span class="chip"><i style="background:var(--dis)"></i>Equipo técnico: active las notas técnicas</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <label class="switch" for="ver-tec"><input type="checkbox" id="ver-tec"> Mostrar notas técnicas</label>
+    <div class="progreso" aria-live="polite"><div class="barra"><span id="barra"></span></div><b id="cuenta">0 de 0 pruebas</b></div>
+    <button type="button" class="linkbtn" id="reiniciar">Desmarcar todo</button>
+  </div>
+
+  <section aria-labelledby="t-resumen">
+    <h2 id="t-resumen">En una mirada</h2>
+    <div class="resumen">
+      <div><strong>4 roles, 4 caminos</strong><span class="muted">Cada usuario entra directo a su pantalla y solo ve el menú de su rol.</span></div>
+      <div><strong>Del reactivo al examen</strong><span class="muted">Se captura, lo evalúan jueces, el diseñador lo usa en una evaluación.</span></div>
+      <div><strong>Contenido protegido</strong><span class="muted">Enunciado, argumentación, respuestas e imágenes se guardan cifrados.</span></div>
+      <div><strong>Todo queda registrado</strong><span class="muted">La bitácora guarda quién hizo qué y cuándo; ver contenido descifrado también deja huella.</span></div>
+    </div>
+  </section>
+
+  <section class="camino" aria-labelledby="t-camino">
+    <h2 id="t-camino">El camino de un reactivo</h2>
+    <ol class="pasos">
+      <li style="--c:var(--capt)"><b>Capturista</b><span>Registra el reactivo con grado, contenido, PDA y argumentación.</span></li>
+      <li style="--c:var(--admin)"><b>Administrador</b><span>Lo envía a uno o varios jueces.</span></li>
+      <li style="--c:var(--juez)"><b>Juez</b><span>Lo revisa, dictamina la dificultad F, M o D y lo califica.</span></li>
+      <li style="--c:var(--admin)"><b>Administrador</b><span>Revisa resultados; el reactivo queda Evaluado.</span></li>
+      <li style="--c:var(--dis)"><b>Diseñador</b><span>Lo agrega a una evaluación y la programa.</span></li>
+      <li style="--c:var(--admin)"><b>Administrador</b><span>Descarga el diagnóstico de pilotaje en Excel.</span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="t-datos">
+    <h2 id="t-datos">Antes de empezar</h2>
+    <div class="tabla">
+      <table>
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Entra a</th></tr></thead>
+        <tbody>
+          <tr><td><code>capturista</code></td><td>Capturista</td><td>Reactivos</td></tr>
+          <tr><td><code>admin</code></td><td>Administrador</td><td>Inicio con indicadores</td></tr>
+          <tr><td><code>juez</code></td><td>Juez</td><td>Mis reactivos</td></tr>
+          <tr><td><code>diseñador</code></td><td>Diseñador de instrumentos</td><td>Evaluaciones</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="aviso">Usuarios del ambiente de pruebas (contraseña inicial <code>Cambiar-123!</code>). En el servidor los usuarios los da de alta el administrador. Abra <code>http://localhost:5173</code>. Ya hay contenidos y PDA de ejemplo para cada grado (3.º de primaria a 3.º de secundaria) en Español, Matemáticas y Ciencias naturales, y un diagnóstico de pilotaje de pruebas.</p>
+  </section>
+
+  <section aria-labelledby="t-roles">
+    <h2 id="t-roles">Casos de uso por rol</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="paneles"></div>
+  </section>
+
+  <section class="trans" aria-labelledby="t-trans" id="transversales"></section>
+
+  <section aria-labelledby="t-guion">
+    <h2 id="t-guion">Guion sugerido para la demostración</h2>
+    <p class="muted">Unos 30 minutos. Use dos ventanas del navegador (una normal y una privada) para cambiar de usuario sin perder el hilo.</p>
+    <ol class="guion">
+      <li style="--c:var(--capt)"><span class="min">5<small>min</small></span><div><b>Capturista registra un reactivo</b><span class="muted">6.º de primaria, Ciencias naturales. Mostrar cómo el contenido filtra los PDA y el panel de validación.</span></div></li>
+      <li style="--c:var(--admin)"><span class="min">3<small>min</small></span><div><b>Administrador lo envía al juez</b><span class="muted">Asignaciones: elegir el reactivo y al juez. Pasa a En evaluación.</span></div></li>
+      <li style="--c:var(--juez)"><span class="min">4<small>min</small></span><div><b>Juez lo evalúa</b><span class="muted">Dificultad M, puntuación 8.5, concluir. Mostrar que queda de solo lectura.</span></div></li>
+      <li style="--c:var(--admin)"><span class="min">4<small>min</small></span><div><b>Administrador ve resultados y bitácora</b><span class="muted">El reactivo está Evaluado; la bitácora muestra cada paso anterior.</span></div></li>
+      <li style="--c:var(--dis)"><span class="min">5<small>min</small></span><div><b>Diseñador arma la evaluación</b><span class="muted">Crear, agregar el reactivo, ordenar y programar.</span></div></li>
+      <li style="--c:var(--admin)"><span class="min">3<small>min</small></span><div><b>Administrador descarga el diagnóstico</b><span class="muted">Abrir el Excel: mismas hojas que el archivo del área más las columnas del sistema.</span></div></li>
+      <li style="--c:var(--accent)"><span class="min">3<small>min</small></span><div><b>Seguridad de la sesión</b><span class="muted">Cerrar sesión con una captura a medias y entrar con otro rol: empieza en su inicio.</span></div></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="t-hall">
+    <h2 id="t-hall">Si algo falla, anótelo así</h2>
+    <pre class="plantilla" id="plantilla">Rol y pantalla:
+Qué hice:
+Qué esperaba:
+Qué pasó (o captura):
+Gravedad: bloquea / molesta / detalle visual</pre>
+    <button type="button" class="copiar" id="copiar">Copiar plantilla</button>
+  </section>
+
+  <footer>Sistema de Banco de Reactivos (SBR) · Secretaría de Educación de Guanajuato · Guía para la demostración del 24/11/2026. Las marcas de prueba se guardan solo en este navegador.</footer>
+</div>
+
+<script>
+const ROLES = [
+  { id: 'capt', nombre: 'Capturista', ini: 'C', usuario: 'capturista',
+    resumen: 'Da de alta los reactivos del banco y los corrige mientras siguen en Registrado.',
+    entra: 'Reactivos (su listado)', menu: ['Reactivos'],
+    noPuede: ['Enviar a jueces, Evaluaciones, Bitácora ni Administración', 'Modificar reactivos capturados por otra persona', 'Editar un reactivo que ya está en evaluación'],
+    casos: [
+      { id: 'CU-C1', titulo: 'Registrar un reactivo',
+        obj: 'Dejar un reactivo completo y clasificado, listo para que lo evalúen los jueces.',
+        pasos: ['Reactivos → «Nuevo reactivo». La clave llega sugerida (por ejemplo CLAS-154402) y se puede cambiar.',
+                'Elegir disciplina y grado. Después elegir el contenido del plan analítico y su PDA: las listas dependen del grado y la disciplina.',
+                'Opcional: proponer la dificultad F, M o D.',
+                'Escribir la descripción (enunciado) y la argumentación de la respuesta correcta.',
+                'Capturar al menos 2 respuestas, marcar la correcta y «Guardar reactivo».'],
+        esperado: 'El reactivo aparece en el listado con estatus Registrado.',
+        pruebas: [
+          ['ok', '6.º de primaria + Ciencias naturales muestra los contenidos de ese grado; al elegir uno aparecen sus 2 PDA.', 'Por ejemplo «El sistema solar y los movimientos de la Tierra».'],
+          ['ok', 'El panel «Validación» cambia a palomita conforme se llena el formulario.', 'En un formulario nuevo dice «0 respuestas capturadas (mínimo 2)».'],
+          ['error', 'Guardar con campos vacíos.', 'Mensajes bajo cada campo («El grado es obligatorio.», «La argumentación es obligatoria.»…) y «Revise los campos marcados.»'],
+          ['error', 'Usar una clave que ya existe.', '«Esta clave ya la usa otro reactivo.»'],
+          ['error', 'Dejar una respuesta sin texto ni imagen.', '«La respuesta debe tener texto, imagen o ambos.»'],
+        ],
+        tec: 'POST /api/reactivos. Descripción, argumentación, respuestas e imágenes se cifran con AES-256-GCM antes de guardarse; clave, grado, contenido, PDA y dificultad propuesta quedan como metadatos. El contenido y el PDA se validan contra CatContenido y CatPda (CK_Reactivo_ContenidoPda).' },
+      { id: 'CU-C2', titulo: 'Buscar y consultar mis reactivos',
+        obj: 'Encontrar rápido un reactivo para revisarlo o corregirlo.',
+        pasos: ['En Reactivos, filtrar por clave o por texto.', 'Abrir el detalle con «Ver».'],
+        esperado: 'La lista se reduce a lo que coincide y el detalle muestra respuestas e imágenes, con la correcta resaltada.',
+        pruebas: [
+          ['ok', 'Filtrar por el prefijo de clave (CLAS) muestra solo esos reactivos; «Limpiar» restablece la lista.', ''],
+          ['ok', 'Un filtro sin coincidencias muestra un aviso en lugar de una tabla vacía.', ''],
+        ],
+        tec: 'El texto cifrado no se busca en la base: el filtro de texto se aplica sobre lo que el servidor descifra para la página consultada.' },
+      { id: 'CU-C3', titulo: 'Corregir un reactivo',
+        obj: 'Ajustar un reactivo antes de que lo evalúen.',
+        pasos: ['Abrir un reactivo en estatus Registrado → «Editar».', 'Cambiar lo necesario y guardar.'],
+        esperado: 'El detalle muestra los cambios y conserva las imágenes que no se tocaron.',
+        pruebas: [
+          ['ok', 'Editar carga todos los datos, incluidos grado, contenido, PDA e imágenes.', ''],
+          ['permiso', 'Un reactivo En evaluación ya no ofrece «Editar».', 'Mientras lo revisan, solo los jueces lo modifican.'],
+          ['permiso', 'Intentar modificar un reactivo capturado por otra persona.', '«Solo puede modificar los reactivos que usted capturó.»'],
+        ],
+        tec: 'PUT /api/reactivos/{id}. Registrado: lo editan su capturista y el ADMIN. Evaluado sin uso: solo el ADMIN, y vuelve a Registrado con un ciclo de evaluación nuevo (RN-12).' },
+      { id: 'CU-C4', titulo: 'Salir sin terminar una captura',
+        obj: 'Que una captura a medias no quede a la vista de nadie.',
+        pasos: ['Empezar un reactivo nuevo sin guardarlo.', '«Cerrar sesión».'],
+        esperado: 'La captura se descarta: nada llega a la base hasta pulsar «Guardar reactivo».',
+        pruebas: [
+          ['ok', 'Volver a entrar como capturista y abrir «Nuevo reactivo».', 'El formulario está vacío, con una clave sugerida nueva.'],
+        ],
+        tec: 'El formulario vive solo en memoria del navegador; no se usa localStorage ni borradores en el servidor.' },
+    ] },
+
+  { id: 'admin', nombre: 'Administrador', ini: 'A', usuario: 'admin',
+    resumen: 'Administra usuarios y catálogos, mueve los reactivos hacia los jueces y supervisa todo con la bitácora.',
+    entra: 'Inicio con los indicadores del banco', menu: ['Inicio', 'Reactivos', 'Asignaciones', 'Evaluaciones', 'Bitácora', 'Administración'],
+    noPuede: ['Crear o modificar evaluaciones (solo las consulta)', 'Evaluar reactivos como juez'],
+    casos: [
+      { id: 'CU-A1', titulo: 'Dar de alta un usuario',
+        obj: 'Dar acceso a una persona con el rol que le corresponde.',
+        pasos: ['Administración → Usuarios → «Nuevo usuario».', 'Llenar los datos, elegir el rol y generar una contraseña temporal.', 'Copiarla antes de cerrar el recuadro y entregarla a la persona.'],
+        esperado: 'El usuario aparece en la lista como activo.',
+        pruebas: [
+          ['ok', 'Entrar con el usuario nuevo.', 'Lo primero que pide es cambiar la contraseña temporal; no deja usar nada más.'],
+          ['error', 'Poner una contraseña débil (por ejemplo 123).', 'Muestra los requisitos que faltan.'],
+          ['error', 'Repetir un nombre de usuario existente.', 'Mensaje de duplicado.'],
+          ['ok', '«Dar de baja» a un usuario y tratar de entrar con él.', 'No puede iniciar sesión; «Reactivar» lo devuelve.'],
+        ],
+        tec: 'Contraseñas con PasswordHasher de ASP.NET Identity. Mientras la contraseña es temporal, la API solo permite /api/auth y /health (403 «Cambio de contraseña requerido»).' },
+      { id: 'CU-A2', titulo: 'Mantener los catálogos',
+        obj: 'Que las listas del sistema reflejen lo que usa el área.',
+        pasos: ['Administración → Roles, Áreas, Dificultad, Estatus y Llaves de cifrado.'],
+        esperado: 'Los cambios se reflejan en los formularios de los demás roles.',
+        pruebas: [
+          ['ok', 'Desactivar un área.', 'Ya no aparece en «Disciplina» al registrar un reactivo.'],
+          ['ok', 'Dificultad muestra F, M y D; los grados históricos aparecen inactivos.', ''],
+          ['permiso', 'Estatus es solo de consulta.', 'No hay botones para editar.'],
+        ],
+        tec: 'CatGradoDificultad con Clave y Activo (script 018). Las llaves se rotan y reenvuelven sin volver a cifrar el contenido (RF-26).' },
+      { id: 'CU-A3', titulo: 'Enviar reactivos a los jueces',
+        obj: 'Poner los reactivos registrados en manos de quien los evalúa.',
+        pasos: ['Asignaciones → elegir reactivos en Registrado y uno o varios jueces.', 'Fecha límite opcional → enviar.'],
+        esperado: 'Los reactivos pasan a En evaluación y aparecen en la bandeja del juez.',
+        pruebas: [
+          ['error', 'Reenviar el mismo reactivo al mismo juez.', 'Avisa que el juez ya tiene esa asignación.'],
+          ['error', 'Poner una fecha límite anterior a hoy.', 'Se rechaza.'],
+          ['ok', '«Reasignar» una asignación pendiente a otro juez.', 'La original queda Cancelada y se crea la nueva.'],
+        ],
+        tec: '' },
+      { id: 'CU-A4', titulo: 'Revisar resultados de evaluación',
+        obj: 'Conocer el dictamen de los jueces sobre cada reactivo.',
+        pasos: ['Reactivos → abrir un reactivo evaluado.'],
+        esperado: 'Muestra a cada juez con su dificultad, puntuación y observaciones; el estatus es Evaluado.',
+        pruebas: [
+          ['ok', 'El historial de cambios aparece al final del detalle; el contenido cifrado se ve como «(cifrado)».', ''],
+          ['ok', 'Editar un reactivo Evaluado que no está en ninguna evaluación.', 'Vuelve a Registrado y abre un ciclo nuevo de evaluación.'],
+          ['permiso', 'Intentar cambiar un reactivo que ya está en una evaluación vigente.', 'El sistema lo impide: es de solo lectura.'],
+        ],
+        tec: 'Regla RN-12 en el trigger trg_Reactivo_Reglas (error 50035 → HTTP 409). La dificultad dictaminada es la letra que más eligieron los jueces en el ciclo vigente.' },
+      { id: 'CU-A5', titulo: 'Consultar la bitácora',
+        obj: 'Saber quién hizo qué y cuándo.',
+        pasos: ['Bitácora → filtrar por clave, usuario, acción o fechas.'],
+        esperado: 'Aparecen todos los movimientos del recorrido, del más reciente al más antiguo.',
+        pruebas: [
+          ['ok', 'Marcar «Descifrar contenido» y buscar.', 'Pide confirmación y muestra el texto legible.'],
+          ['ok', 'Buscar la acción DESCIFRAR_BITACORA.', 'Aparece el registro de la consulta anterior.'],
+          ['ok', 'Exportar a Excel.', 'El archivo abre bien, con acentos.'],
+        ],
+        tec: 'La bitácora es inmutable (sin UPDATE ni DELETE). Descifrar exige confirmación y queda auditado.' },
+      { id: 'CU-A6', titulo: 'Descargar el diagnóstico de pilotaje',
+        obj: 'Obtener el archivo del área «ya llenado» con los datos del sistema y el dictamen de cada ítem.',
+        pasos: ['Administración → «Diagnóstico de pilotaje» → «Descargar Excel».'],
+        esperado: 'Un Excel con las hojas del área (IRT 1° SECU … IRT 3° Primaria y Alfa de Cronbach) más Resumen y Criterios.',
+        pruebas: [
+          ['ok', 'La hoja IRT 6° PRIM trae los encabezados de color del área y la pestaña en azul.', 'Columnas A–R iguales al archivo del área; en verde las que agrega el sistema.'],
+          ['ok', 'Alfa de Cronbach muestra 0.764, 0.669, 0.819, 0.897, 0.876 y 0.828.', ''],
+          ['ok', 'Resumen: 6.º prim con 38 Conservar, 3 Revisar y 11 Descartar.', 'Datos de pruebas; 2.º sec sale «Análisis más profundo» por su alfa de 0.669.'],
+          ['permiso', 'Como capturista, escribir la dirección /admin/diagnostico.', 'Regresa a su propio inicio.'],
+        ],
+        tec: 'GET /api/admin/diagnosticos/{id}/exportar (política Admin: 401 sin sesión, 403 otro rol). Reglas en vw_DiagnosticoItem y parámetros PSICO_*. Supuestos por confirmar con el área: umbral de media baja, x_irt_disc &lt; 0.5, significado de x_dif y cortes F/M/D.' },
+    ] },
+
+  { id: 'juez', nombre: 'Juez', ini: 'J', usuario: 'juez',
+    resumen: 'Revisa los reactivos que le asignaron, dictamina su dificultad y los califica.',
+    entra: 'Mis reactivos (su bandeja)', menu: ['Mis reactivos'],
+    noPuede: ['Ver el banco completo ni reactivos que no le asignaron', 'Cambiar una evaluación ya concluida'],
+    casos: [
+      { id: 'CU-J1', titulo: 'Evaluar un reactivo',
+        obj: 'Dar el dictamen de dificultad y la calificación del reactivo.',
+        pasos: ['Abrir un reactivo desde «Mis reactivos».', 'Si hace falta, corregir la descripción.', 'Elegir la dificultad (F, M o D) y la puntuación de 0.00 a 10.00; observaciones opcionales.', '«Guardar avance» o «Concluir y enviar».'],
+        esperado: 'Al concluir, la evaluación queda de solo lectura y el reactivo pasa a la pestaña de concluidos.',
+        pruebas: [
+          ['ok', '«Guardar avance» conserva lo capturado sin concluir.', ''],
+          ['error', 'Concluir sin dificultad o sin puntuación.', 'Muestra el error y no envía.'],
+          ['error', 'Puntuación 11 o -1.', 'Se rechaza; 8.5 sí es válida.'],
+          ['permiso', 'Después de concluir.', 'Ya no se puede modificar nada.'],
+        ],
+        tec: 'Solo se aceptan grados de dificultad activos (F, M, D).' },
+    ] },
+
+  { id: 'dis', nombre: 'Diseñador', ini: 'D', usuario: 'diseñador',
+    resumen: 'Arma las evaluaciones con reactivos ya evaluados y controla su estado.',
+    entra: 'Evaluaciones', menu: ['Evaluaciones', 'Utilizados', 'Resultados', 'Reportes'],
+    noPuede: ['Ver o capturar reactivos fuera de la selección', 'Bitácora ni Administración'],
+    casos: [
+      { id: 'CU-D1', titulo: 'Crear una evaluación',
+        obj: 'Abrir el instrumento donde se colocarán los reactivos.',
+        pasos: ['Evaluaciones → «Nueva evaluación» con su clave (por ejemplo EX-001).'],
+        esperado: 'La evaluación queda en Borrador.',
+        pruebas: [
+          ['error', 'Guardar sin clave.', 'Se rechaza.'],
+          ['error', '«Programar» una evaluación sin reactivos.', 'Avisa que necesita al menos un reactivo.'],
+        ],
+        tec: '' },
+      { id: 'CU-D2', titulo: 'Agregar y ordenar reactivos',
+        obj: 'Elegir los reactivos evaluados que formarán la evaluación.',
+        pasos: ['En el detalle → «Agregar reactivos».', 'Filtrar por puntuación o dificultad, marcar y «Agregar a la evaluación».', 'Ordenar con las flechas o quitar los que sobren.'],
+        esperado: 'Los reactivos quedan en la evaluación en el orden elegido.',
+        pruebas: [
+          ['ok', 'Solo aparecen reactivos Evaluados y disponibles.', ''],
+          ['ok', '«Resultados» en una fila despliega el detalle por juez.', ''],
+          ['ok', 'Las flechas cambian el orden y «Quitar» pide confirmación.', ''],
+        ],
+        tec: 'El orden de cada reactivo en el cuadernillo es la posición del ítem (MAT_21) que liga el diagnóstico de pilotaje.' },
+      { id: 'CU-D3', titulo: 'Programar, aplicar o cancelar',
+        obj: 'Llevar la evaluación por su ciclo de vida.',
+        pasos: ['Borrador → «Programar» → «Marcar como aplicada». También «Regresar a borrador» o «Cancelar evaluación».'],
+        esperado: 'Los botones cambian según el estado.',
+        pruebas: [
+          ['ok', 'Cancelar la evaluación.', 'Pide confirmación y sus reactivos vuelven a estar disponibles.'],
+          ['permiso', 'Una evaluación cancelada no ofrece Editar ni Agregar.', ''],
+        ],
+        tec: '' },
+      { id: 'CU-D4', titulo: 'Consultar utilizados y resultados',
+        obj: 'Saber qué reactivos ya se usaron y dónde.',
+        pasos: ['Menú «Utilizados» y «Resultados».'],
+        esperado: 'Cada reactivo usado muestra la evaluación donde está, con enlace.',
+        pruebas: [
+          ['ok', 'Después de cancelar una evaluación, sus reactivos ya no aparecen como utilizados.', ''],
+        ],
+        tec: '' },
+    ] },
+];
+
+const TRANSVERSALES = { id: 'trans', nombre: 'Pruebas para todos los roles', casos: [
+  { id: 'T-1', titulo: 'Entrar y moverse con el rol correcto',
+    obj: 'Cada persona ve solo lo suyo.',
+    pasos: ['Entrar con cada uno de los 4 usuarios.'],
+    esperado: 'Cada rol aterriza en su propia pantalla y ve solo su menú.',
+    pruebas: [
+      ['permiso', 'Sin sesión, abrir cualquier dirección del sistema.', 'Lleva al inicio de sesión.'],
+      ['error', 'Contraseña incorrecta.', 'Muestra el error y no borra el usuario escrito.'],
+      ['permiso', 'Escribir en la barra la dirección de otro rol (por ejemplo /admin como juez).', 'Regresa al inicio de su rol.'],
+    ],
+    tec: 'FallbackPolicy exige sesión en todo endpoint; la API responde 401/403 aunque se oculte el menú en el front.' },
+  { id: 'T-2', titulo: 'Cambiar de usuario en la misma computadora',
+    obj: 'Nadie hereda la pantalla ni la captura de otra persona.',
+    pasos: ['Capturista con un reactivo a medias → «Cerrar sesión».', 'Entrar como administrador.'],
+    esperado: 'El administrador aterriza en su Inicio, no en el formulario del capturista.',
+    pruebas: [
+      ['ok', 'Tras cerrar sesión, recargar con F5 la dirección /sbr/reactivos/nuevo y entrar con otro rol.', 'Va al inicio de ese rol.'],
+      ['ok', 'Con la sesión abierta, pulsar F5.', 'El mismo usuario se queda en la misma pantalla.'],
+      ['ok', 'Si la sesión expira y entra el mismo usuario.', 'Regresa a donde estaba; si entra otro, va a su inicio.'],
+    ],
+    tec: 'Logout borra la cookie sbr.sesion en el servidor. El login solo regresa a la pantalla anterior si state.usuarioId coincide con quien entra.' },
+  { id: 'T-3', titulo: 'Descargas, textos y pantallas',
+    obj: 'Que el sistema se vea y se use bien en cualquier equipo.',
+    pasos: ['Revisar 2 o 3 pantallas largas: listado de reactivos, formulario y bitácora.'],
+    esperado: 'Nada se corta ni se sale de la pantalla.',
+    pruebas: [
+      ['ok', 'Las descargas (diagnóstico, bitácora) abren en Excel sin error.', ''],
+      ['ok', 'Acentos, signos y la ñ (usuario diseñador) se ven bien.', ''],
+      ['ok', 'Ventana angosta o celular: menú, tablas y formularios se pueden usar.', ''],
+    ],
+    tec: '' },
+] };
+
+const COLORES = { capt: ['--capt', '--capt-t'], admin: ['--admin', '--admin-t'], juez: ['--juez', '--juez-t'], dis: ['--dis', '--dis-t'], trans: ['--accent', '--admin-t'] };
+const CLAVE = 'sbr-casos-de-uso-v1';
+let marcadas = {};
+try { marcadas = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {} } catch { marcadas = {} }
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(marcadas)) } catch { /* sin almacenamiento */ } };
+
+const esc = (s) => String(s).replace(/&(?!lt;|gt;|amp;)/g, '&amp;').replace(/</g, '&lt;');
+const ETIQ = { ok: 'Funciona', error: 'Error esperado', permiso: 'Permiso' };
+
+function casoHtml(c) {
+  const pruebas = c.pruebas.map((p, i) => {
+    const id = `${c.id}-${i}`;
+    return `<li class="prueba"><input type="checkbox" id="${id}" data-caso="${c.id}"${marcadas[id] ? ' checked' : ''}>
+      <label for="${id}"><span class="tipo ${p[0]}">${ETIQ[p[0]]}</span><span class="txt">${esc(p[1])}</span>${p[2] ? `<span class="espera">${esc(p[2])}</span>` : ''}</label></li>`;
+  }).join('');
+  return `<details class="caso" data-id="${c.id}">
+    <summary><span class="id">${c.id}</span><h3>${esc(c.titulo)}</h3><span class="cuenta" data-cuenta="${c.id}"></span></summary>
+    <div class="cuerpo">
+      <p class="obj">${esc(c.obj)}</p>
+      <div class="bloque"><b>Camino</b><ol class="flujo">${c.pasos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol><p class="esperado">${esc(c.esperado)}</p></div>
+      <div class="bloque"><b>Pruebas</b><ul class="pruebas">${pruebas}</ul></div>
+      ${c.tec ? `<div class="tec"><b>Nota técnica</b><span>${c.tec}</span></div>` : ''}
+    </div></details>`;
+}
+
+const tabs = document.getElementById('tabs');
+const paneles = document.getElementById('paneles');
+ROLES.forEach((r, n) => {
+  const [c, ct] = COLORES[r.id];
+  const total = r.casos.reduce((s, c) => s + c.pruebas.length, 0);
+  tabs.insertAdjacentHTML('beforeend', `<button type="button" role="tab" class="tab" id="tab-${r.id}" aria-controls="panel-${r.id}" aria-selected="${n === 0}" style="--c:var(${c});--ct:var(${ct})"><span class="av">${r.ini}</span>${r.nombre}<small data-rol="${r.id}">0/${total}</small></button>`);
+  paneles.insertAdjacentHTML('beforeend', `<div class="rol" role="tabpanel" id="panel-${r.id}" aria-labelledby="tab-${r.id}" style="--c:var(${c});--ct:var(${ct})"${n ? ' hidden' : ''}>
+    <div class="ficha">
+      <div class="t"><span class="av">${r.ini}</span><div><h2>${r.nombre}</h2><p>${esc(r.resumen)}</p></div></div>
+      <div class="dato"><span>Usuario de prueba</span><div class="pills"><span class="pill mono">${r.usuario}</span></div></div>
+      <div class="dato"><span>Al entrar llega a</span><div class="pills"><span class="pill">${esc(r.entra)}</span></div></div>
+      <div class="dato"><span>Su menú</span><div class="pills">${r.menu.map((m) => `<span class="pill">${m}</span>`).join('')}</div></div>
+      <div class="dato"><span>No puede</span><ul>${r.noPuede.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>
+    </div>
+    ${r.casos.map(casoHtml).join('')}
+  </div>`);
+});
+
+const trans = document.getElementById('transversales');
+trans.innerHTML = `<h2 id="t-trans">${TRANSVERSALES.nombre}</h2><p class="muted">Sesión, permisos y presentación. Hágalas al final o intercaladas en la demo.</p>${TRANSVERSALES.casos.map(casoHtml).join('')}`;
+document.querySelectorAll('#paneles .caso')[0]?.setAttribute('open', '');
+
+tabs.addEventListener('click', (e) => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  tabs.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t === b)));
+  paneles.querySelectorAll('.rol').forEach((p) => { p.hidden = p.id !== b.getAttribute('aria-controls') });
+  try { localStorage.setItem(CLAVE + '-tab', b.id) } catch {}
+});
+tabs.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const lista = [...tabs.querySelectorAll('.tab')]; const i = lista.indexOf(document.activeElement); if (i < 0) return;
+  const sig = lista[(i + (e.key === 'ArrowRight' ? 1 : lista.length - 1)) % lista.length]; sig.focus(); sig.click();
+});
+try { const t = localStorage.getItem(CLAVE + '-tab'); if (t) document.getElementById(t)?.click() } catch {}
+
+const todos = [...ROLES.flatMap((r) => r.casos), ...TRANSVERSALES.casos];
+function actualizar() {
+  let hechas = 0, total = 0;
+  todos.forEach((c) => {
+    const h = c.pruebas.filter((_, i) => marcadas[`${c.id}-${i}`]).length;
+    hechas += h; total += c.pruebas.length;
+    const el = document.querySelector(`[data-cuenta="${c.id}"]`);
+    if (el) { el.textContent = `${h}/${c.pruebas.length}`; el.classList.toggle('listo', h === c.pruebas.length) }
+  });
+  ROLES.forEach((r) => {
+    const t = r.casos.reduce((s, c) => s + c.pruebas.length, 0);
+    const h = r.casos.reduce((s, c) => s + c.pruebas.filter((_, i) => marcadas[`${c.id}-${i}`]).length, 0);
+    document.querySelector(`[data-rol="${r.id}"]`).textContent = `${h}/${t}`;
+  });
+  document.getElementById('cuenta').textContent = `${hechas} de ${total} pruebas`;
+  document.getElementById('barra').style.width = total ? `${(hechas / total) * 100}%` : '0';
+}
+document.addEventListener('change', (e) => {
+  const cb = e.target;
+  if (cb.matches('.prueba input')) { if (cb.checked) marcadas[cb.id] = 1; else delete marcadas[cb.id]; guardar(); actualizar() }
+});
+document.getElementById('reiniciar').addEventListener('click', () => {
+  marcadas = {}; guardar(); document.querySelectorAll('.prueba input').forEach((i) => { i.checked = false }); actualizar();
+});
+
+const tec = document.getElementById('ver-tec');
+try { tec.checked = localStorage.getItem(CLAVE + '-tec') === '1' } catch {}
+document.body.classList.toggle('con-tec', tec.checked);
+tec.addEventListener('change', () => { document.body.classList.toggle('con-tec', tec.checked); try { localStorage.setItem(CLAVE + '-tec', tec.checked ? '1' : '0') } catch {} });
+
+document.getElementById('copiar').addEventListener('click', async (e) => {
+  const texto = document.getElementById('plantilla').textContent;
+  try { await navigator.clipboard.writeText(texto); e.target.textContent = 'Copiada' }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('plantilla')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); e.target.textContent = 'Seleccionada: Ctrl+C' }
+  setTimeout(() => { e.target.textContent = 'Copiar plantilla' }, 2000);
+});
+actualizar();
+</script>

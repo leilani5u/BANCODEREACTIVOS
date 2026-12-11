@@ -12,6 +12,9 @@ public enum CampoCifrado
     ReactivoImagen = 2,
     RespuestaTexto = 3,
     RespuestaImagen = 4,
+    ReactivoArgumentacion = 5,
+    /// <summary>Copia completa de una versión del reactivo (linaje, script 025). Usa la llave de datos del reactivo.</summary>
+    ReactivoVersion = 6,
 }
 
 /// <summary>El contenido cifrado fue modificado o no corresponde a su llave/campo (etiqueta GCM inválida).</summary>

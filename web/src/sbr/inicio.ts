@@ -7,6 +7,8 @@ import type { Rol } from '../roles'
 export const inicioSbr: Record<Rol, string> = {
   ADMIN: '/sbr',
   CAPT: '/sbr/reactivos',
+  ELAB: '/sbr/reactivos',
+  REVPAR: '/sbr/revision',
   JUEZ: '/sbr/juez',
   DISEÑADOR: '/examenes',
 }

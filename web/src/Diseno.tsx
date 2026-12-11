@@ -11,6 +11,7 @@ export default function Diseno() {
 
   if (sesion === undefined) return <p className="centrado suave">Cargando…</p>
   if (sesion === null || sesion.debeCambiarPassword) return <Navigate to="/sbr/login" replace />
+  if (sesion.debeAceptarCarta) return <Navigate to="/sbr/carta" replace />
 
   return (
     <main className="contenido">

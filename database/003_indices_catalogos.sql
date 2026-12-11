@@ -10,15 +10,25 @@ GO
 /* ---------- Indices ---------- */
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Usuario_Rol' AND object_id = OBJECT_ID(N'dbo.Usuario'))
 CREATE INDEX IX_Usuario_Rol ON dbo.Usuario (RolId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Reactivo_Estatus' AND object_id = OBJECT_ID(N'dbo.Reactivo'))
 CREATE INDEX IX_Reactivo_Estatus ON dbo.Reactivo (EstatusReactivoId) INCLUDE (AreaId, VecesUtilizado);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Reactivo_Area' AND object_id = OBJECT_ID(N'dbo.Reactivo'))
 CREATE INDEX IX_Reactivo_Area ON dbo.Reactivo (AreaId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Respuesta_Reactivo' AND object_id = OBJECT_ID(N'dbo.ReactivoRespuesta'))
 CREATE INDEX IX_Respuesta_Reactivo ON dbo.ReactivoRespuesta (ReactivoId) INCLUDE (EsCorrecta);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Asignacion_Juez' AND object_id = OBJECT_ID(N'dbo.ReactivoAsignacion'))
 CREATE INDEX IX_Asignacion_Juez ON dbo.ReactivoAsignacion (JuezUsuarioId, EstatusAsignacionId) INCLUDE (ReactivoId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Asignacion_Reactivo' AND object_id = OBJECT_ID(N'dbo.ReactivoAsignacion'))
 CREATE INDEX IX_Asignacion_Reactivo ON dbo.ReactivoAsignacion (ReactivoId, Ciclo);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ExamenReactivo_Reactivo' AND object_id = OBJECT_ID(N'dbo.ExamenReactivo'))
 CREATE INDEX IX_ExamenReactivo_Reactivo ON dbo.ExamenReactivo (ReactivoId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Examen_Estatus' AND object_id = OBJECT_ID(N'dbo.Examen'))
 CREATE INDEX IX_Examen_Estatus ON dbo.Examen (EstatusExamenId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bitacora_Reactivo' AND object_id = OBJECT_ID(N'dbo.Bitacora'))
 CREATE INDEX IX_Bitacora_Reactivo ON dbo.Bitacora (ReactivoId, FechaHora);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bitacora_Usuario' AND object_id = OBJECT_ID(N'dbo.Bitacora'))
 CREATE INDEX IX_Bitacora_Usuario ON dbo.Bitacora (UsuarioId, FechaHora);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Bitacora_Entidad' AND object_id = OBJECT_ID(N'dbo.Bitacora'))
 CREATE INDEX IX_Bitacora_Entidad ON dbo.Bitacora (Entidad, EntidadId);
 GO
 

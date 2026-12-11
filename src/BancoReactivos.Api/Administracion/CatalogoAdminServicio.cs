@@ -11,7 +11,7 @@ namespace BancoReactivos.Api.Administracion;
 /// <summary>Administración de roles (RF-03) y catálogos de áreas y grados de dificultad (RF-04). Los estatus son de solo consulta.</summary>
 internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
 {
-    private static readonly HashSet<string> RolesDelSistema = [Roles.Admin, Roles.Capturista, Roles.Juez, Roles.Diseñador];
+    private static readonly HashSet<string> RolesDelSistema = [Roles.Admin, Roles.Capturista, Roles.Elaborador, Roles.RevisorPar, Roles.Juez, Roles.Diseñador];
 
     // ---------- Roles ----------
 
@@ -114,6 +114,7 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         if (e.Valor is < 1 or > 10) errores["valor"] = ["El valor de la escala debe estar entre 1 y 10."];
         if (string.IsNullOrWhiteSpace(e.Nombre)) errores["nombre"] = ["El nombre es obligatorio."];
         else if (e.Nombre.Trim().Length > 60) errores["nombre"] = ["El nombre admite hasta 60 caracteres."];
+        if (ValidarClaveDificultad(e.Clave) is { } errClave) errores["clave"] = [errClave];
         if (errores.Count > 0) throw new ValidacionException(errores);
 
         await using var cn = await fabrica.AbrirAsync(ct);
@@ -122,26 +123,56 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         var id = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
             "SELECT ISNULL(MAX(GradoDificultadId), 0) + 1 FROM dbo.CatGradoDificultad WITH (UPDLOCK, HOLDLOCK)", transaction: tx, cancellationToken: ct));
         if (id > 255) throw new ConflictoException("El catálogo alcanzó su capacidad máxima.");
+        var clave = e.Clave.Trim().ToUpperInvariant();
+        if (await cn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                "SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.CatGradoDificultad WHERE Clave = @clave AND Activo = 1) THEN 1 ELSE 0 END AS bit)",
+                new { clave }, tx, cancellationToken: ct)))
+            throw new ValidacionException("clave", $"Ya hay un grado activo con la letra {clave}.");
         await cn.ExecuteAsync(new CommandDefinition(
-            "INSERT dbo.CatGradoDificultad (GradoDificultadId, Valor, Nombre) VALUES (@id, @valor, @nombre)",
-            new { id, valor = e.Valor, nombre = e.Nombre.Trim() }, tx, cancellationToken: ct));
+            "INSERT dbo.CatGradoDificultad (GradoDificultadId, Valor, Nombre, Clave) VALUES (@id, @valor, @nombre, @clave)",
+            new { id, valor = e.Valor, nombre = e.Nombre.Trim(), clave }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return await DificultadAsync(cn, id, ct);
     }
 
-    /// <summary>Solo se renombra: el valor numérico ya forma parte de los promedios de las evaluaciones.</summary>
+    /// <summary>
+    /// Se renombra, se cambia la letra y se activa o retira. El valor numérico NO se toca: ya forma parte
+    /// de los promedios de las evaluaciones. Retirar un grado no borra nada: los dictámenes que lo usan
+    /// se conservan y la API deja de ofrecerlo (script 018).
+    /// </summary>
     public async Task<GradoDificultadDto> ActualizarDificultadAsync(int id, DificultadActualizacion e, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(e.Nombre) || e.Nombre.Trim().Length > 60)
             throw new ValidacionException("nombre", "El nombre es obligatorio y admite hasta 60 caracteres.");
+        if (e.Clave is not null && ValidarClaveDificultad(e.Clave) is { } errClave)
+            throw new ValidacionException("clave", errClave);
 
         await using var cn = await fabrica.AbrirAsync(ct);
-        await DificultadAsync(cn, id, ct);
+        var actual = await DificultadAsync(cn, id, ct);
+        var clave = e.Clave is null ? actual.Clave : e.Clave.Trim().ToUpperInvariant();
+        var activo = e.Activo ?? actual.Activo;
+        if (activo && string.IsNullOrEmpty(clave))
+            throw new ValidacionException("clave", "Un grado activo necesita su letra.");
+        if (activo && !string.IsNullOrEmpty(clave) && await cn.ExecuteScalarAsync<bool>(new CommandDefinition(
+                @"SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.CatGradoDificultad
+                                                WHERE Clave = @clave AND Activo = 1 AND GradoDificultadId <> @id)
+                                  THEN 1 ELSE 0 END AS bit)",
+                new { clave, id }, cancellationToken: ct)))
+            throw new ValidacionException("clave", $"Ya hay otro grado activo con la letra {clave}.");
+
         await cn.ExecuteAsync(new CommandDefinition(
-            "UPDATE dbo.CatGradoDificultad SET Nombre = @nombre WHERE GradoDificultadId = @id",
-            new { id, nombre = e.Nombre.Trim() }, cancellationToken: ct));
+            "UPDATE dbo.CatGradoDificultad SET Nombre = @nombre, Clave = @clave, Activo = @activo WHERE GradoDificultadId = @id",
+            new { id, nombre = e.Nombre.Trim(), clave = string.IsNullOrEmpty(clave) ? null : clave, activo },
+            cancellationToken: ct));
         return await DificultadAsync(cn, id, ct);
     }
+
+    /// <returns>Mensaje de error, o null si la letra es válida.</returns>
+    private static string? ValidarClaveDificultad(string? clave) =>
+        string.IsNullOrWhiteSpace(clave) ? "La letra del grado es obligatoria."
+        : clave.Trim().Length != 1 ? "La letra del grado es un solo carácter (F, M, D)."
+        : !char.IsAsciiLetter(clave.Trim()[0]) ? "La letra del grado debe ser una letra."
+        : null;
 
     // ---------- Estatus (solo consulta) ----------
 
@@ -199,7 +230,8 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
 
     private static async Task<GradoDificultadDto> DificultadAsync(SqlConnection cn, int id, CancellationToken ct) =>
         await cn.QuerySingleOrDefaultAsync<GradoDificultadDto>(new CommandDefinition(
-            "SELECT GradoDificultadId, Valor, Nombre FROM dbo.CatGradoDificultad WHERE GradoDificultadId = @id", new { id }, cancellationToken: ct))
+            "SELECT GradoDificultadId, Valor, Nombre, Clave, Activo FROM dbo.CatGradoDificultad WHERE GradoDificultadId = @id",
+            new { id }, cancellationToken: ct))
         ?? throw new NoEncontradoException("El grado de dificultad no existe.");
 
     [GeneratedRegex(@"^[A-Z][A-Z0-9_]{1,19}$")]
@@ -214,4 +246,7 @@ public sealed class GradoDificultadDto
     public byte GradoDificultadId { get; set; }
     public byte Valor { get; set; }
     public string Nombre { get; set; } = "";
+    /// <summary>Letra con la que el área trabaja el grado (F, M, D). Nula en los grados históricos retirados.</summary>
+    public string? Clave { get; set; }
+    public bool Activo { get; set; }
 }

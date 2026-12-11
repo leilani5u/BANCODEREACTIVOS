@@ -6,7 +6,7 @@ import CampoPassword from '../CampoPassword'
 import IconoSistema from '../IconoSistema'
 import { inicioSbr } from '../inicio'
 
-const CLAVE_RECORDAR = 'sbr.usuario'
+const CLAVE_RECORDAR = 'sbr.correo'
 const ROJO = 'var(--sbr-err)'
 /** Enlaces del login (lineamientos SEG): pendientes de que DIS indique el canal de incidencias y el manual vigente. */
 const URL_INCIDENCIAS = '#'
@@ -32,7 +32,7 @@ const MensajeError = ({ m }: { m: string }) => <p role="alert" style={{ margin: 
  */
 export default function Login() {
   const { sesion, sesionExpirada, iniciarSesion, cambiarPassword, cerrarSesion } = useAuth()
-  const { state } = useLocation() as { state: { desde?: string } | null }
+  const { state } = useLocation() as { state: { desde?: string; usuarioId?: number } | null }
 
   const [usuario, setUsuario] = useState(leerRecordado)
   const [recordar, setRecordar] = useState(() => leerRecordado() !== '')
@@ -45,7 +45,10 @@ export default function Login() {
 
   if (sesion === undefined) return null
   if (sesion && !sesion.debeCambiarPassword) {
-    const desde = state?.desde
+    // Volver a la pantalla anterior solo si entra la misma cuenta que la dejó (expiró o cambió su contraseña).
+    const desde = state?.usuarioId === sesion.usuarioId ? state.desde : undefined
+    // Primero la carta de confidencialidad; ella regresa a la pantalla de origen.
+    if (sesion.debeAceptarCarta) return <Navigate to="/sbr/carta" replace state={{ desde, usuarioId: sesion.usuarioId }} />
     return <Navigate to={desde && desde.startsWith('/sbr') && desde !== '/sbr/login' ? desde : inicioSbr[sesion.rol]} replace />
   }
   const cambiando = sesion?.debeCambiarPassword === true
@@ -54,7 +57,7 @@ export default function Login() {
     e.preventDefault()
     setError('')
     if (!usuario.trim() || !password) {
-      setError('Escribe tu usuario y tu contraseña.')
+      setError('Escribe tu correo y tu contraseña.')
       return
     }
     setEnviando(true)
@@ -113,10 +116,10 @@ export default function Login() {
 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><h2 style={{ margin: '0px', fontSize: '24px', color: 'var(--sbr-titulo, #004B87)' }}>Iniciar sesión</h2><p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Ingresa con tu cuenta institucional. Los campos con * son obligatorios.</p></div>
 {sesionExpirada && <p role="status" style={{ margin: '0px', padding: '12px 14px', background: 'var(--sbr-av-f)', borderRadius: '4px', fontSize: '14px', color: 'var(--sbr-av)', lineHeight: '1.5' }}>Tu sesión expiró o se cerró. Inicia sesión de nuevo para continuar.</p>}
 <form noValidate onSubmit={entrar} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-<label className="sbr-fld">Usuario *<input aria-required="true" autoComplete="username" name="usuario" placeholder="nombre.usuario" type="text" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus={!usuario} /></label>
+<label className="sbr-fld">Correo institucional *<input aria-required="true" autoComplete="username" name="correo" placeholder="nombre@seg.guanajuato.gob.mx" type="email" inputMode="email" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus={!usuario} /></label>
 <label className="sbr-fld">Contraseña *<CampoPassword aria-required="true" autoComplete="current-password" name="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus={!!usuario} /></label>
 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', fontSize: '14px' }}>
-<label style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--sbr-t2)' }}><input style={{ width: '18px', height: '18px' }} type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />Recordar usuario</label>
+<label style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--sbr-t2)' }}><input style={{ width: '18px', height: '18px' }} type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} />Recordar correo</label>
 <a href="#" onClick={olvido} aria-expanded={ayuda}>¿Olvidaste tu contraseña?</a></div>
 {ayuda && <p role="note" style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-t2)', lineHeight: '1.5' }}>Pide al administrador del sistema que restablezca tu contraseña. Recibirás una temporal y la cambiarás al entrar.</p>}
 {error && <MensajeError m={error} />}

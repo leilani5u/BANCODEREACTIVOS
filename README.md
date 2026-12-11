@@ -46,6 +46,16 @@ Ejecute los scripts en este orden (el `010` es un script de PowerShell de prueba
 013_administracion.sql
 015_indicaciones_asignacion.sql
 016_acentos_catalogos.sql
+017_argumentacion_dificultad.sql
+018_dificultad_letras.sql          (dificultad F, M, D; los grados viejos quedan como histórico)
+019_dimensiones_academicas.sql     (grado, campo formativo, contenido y PDA)
+020_contenidos_ejemplo.sql         (SOLO DESARROLLO: contenidos y PDA de ejemplo, no oficiales)
+021_diagnostico_pilotaje.sql       (diagnóstico de pilotaje: tablas, reglas PSICO_* y vistas)
+022_diagnostico_ejemplo.sql        (SOLO DESARROLLO: diagnóstico de prueba de 6.º prim y 2.º sec)
+023_carta_confidencialidad.sql     (carta de confidencialidad: versiones y aceptaciones; texto inicial en BORRADOR)
+024_asistente_ia.sql               (asistente de IA: parámetros IA_HABILITADA e IA_LIMITE_DIARIO)
+025_linaje_reactivos.sql           (linaje: origen de variantes, versiones cifradas y parámetro IA_JUEZ_HABILITADA)
+026_revision_par_etapas.sql        (revisión par, estatus Revisado/Piloteado/Validado/No validado y etapas Ensamble 0 → Pilotaje → Jueceo → Ensamble 1)
 ```
 
 Con `sqlcmd`, desde la raíz del repositorio (PowerShell):
@@ -53,7 +63,7 @@ Con `sqlcmd`, desde la raíz del repositorio (PowerShell):
 ```powershell
 $srv = "(localdb)\MSSQLLocalDB"
 sqllocaldb start MSSQLLocalDB
-foreach ($f in "001_base_datos_esquema","002_tablas","003_indices_catalogos","004_funciones_triggers","005_vistas_procedimientos","007_complementos","011_procedimientos_examen","012_indices_bitacora","013_administracion","015_indicaciones_asignacion","016_acentos_catalogos") {
+foreach ($f in "001_base_datos_esquema","002_tablas","003_indices_catalogos","004_funciones_triggers","005_vistas_procedimientos","007_complementos","011_procedimientos_examen","012_indices_bitacora","013_administracion","015_indicaciones_asignacion","016_acentos_catalogos","017_argumentacion_dificultad","018_dificultad_letras","019_dimensiones_academicas","020_contenidos_ejemplo","021_diagnostico_pilotaje","022_diagnostico_ejemplo","023_carta_confidencialidad","024_asistente_ia","025_linaje_reactivos","026_revision_par_etapas") {
     sqlcmd -S $srv -E -C -b -f 65001 -i "database\$f.sql"
 }
 ```
@@ -165,6 +175,8 @@ Las pruebas de integración usan la base que indique `SBR_TEST_CONNECTION` y le 
 - Solo `/api/reactivos` admite cuerpos de hasta 30 MB (imágenes); el resto, 1 MB.
 
 ## Producción
+
+Para instalar en IIS, paso a paso, vea [LEEME-IIS.md](LEEME-IIS.md).
 
 - `Cifrado:Proveedor` debe ser `AzureKeyVault` (configure `VaultUri` y el secreto HMAC). La aplicación no arranca con `Local` fuera de Desarrollo.
 - Configure `ConnectionStrings:BancoReactivos` por variable de entorno o almacén de secretos, no en `appsettings.json`.

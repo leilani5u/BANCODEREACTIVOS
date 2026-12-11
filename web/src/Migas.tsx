@@ -4,7 +4,7 @@ import { menu } from './roles'
 
 const ETIQUETAS: Record<string, string> = {
   nuevo: 'Nuevo', nueva: 'Nueva', editar: 'Editar', seleccionar: 'Seleccionar reactivos', seguimiento: 'Seguimiento',
-  usuarios: 'Usuarios', roles: 'Roles', areas: 'Áreas', dificultades: 'Dificultad', estatus: 'Estatus', llaves: 'Llaves de cifrado',
+  usuarios: 'Usuarios', roles: 'Roles', areas: 'Áreas', dificultades: 'Dificultad', estatus: 'Estatus', llaves: 'Llaves de cifrado', 'asistente-ia': 'Asistente IA',
 }
 
 /** "Inicio / Sección / …" a partir de la dirección. Un número en la dirección es el detalle de un registro (o la evaluación de un juez). */

@@ -1,8 +1,7 @@
-import { useState, type MouseEvent } from 'react'
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import type { Rol } from '../roles'
-import { nombreRol } from '../roles'
 import { inicioSbr } from './inicio'
 import MenuCuenta from './MenuCuenta'
 import css from './estilos/sbr.css?inline'
@@ -19,13 +18,20 @@ const opciones: Record<Rol, Opcion[]> = {
   ADMIN: [
     { texto: 'Inicio', ruta: '/sbr', exacta: true, otros: ['/reportes'] },
     { texto: 'Reactivos', ruta: '/sbr/reactivos', otros: ['/reactivos'] },
+    // Asignaciones agrupa el envío a jueces y la revisión par (pestañas dentro de la pantalla).
     { texto: 'Asignaciones', ruta: '/sbr/asignaciones', otros: ['/asignaciones'] },
     { texto: 'Evaluaciones', ruta: '/examenes', prefijo: '/examenes', otros: ['/sbr/evaluaciones', '/utilizados'] },
     { texto: 'Bitácora', ruta: '/sbr/bitacora', otros: ['/bitacora'] },
     { texto: 'Administración', ruta: '/admin', prefijo: '/admin' },
   ],
-  CAPT: [{ texto: 'Reactivos', ruta: '/sbr/reactivos', otros: ['/reactivos'] }],
-  JUEZ: [{ texto: 'Mis reactivos', ruta: '/sbr/juez', otros: ['/juez'] }],
+  CAPT: [
+    { texto: 'Mis reactivos', ruta: '/sbr/reactivos', otros: ['/reactivos'] },
+    { texto: 'Revisión par', ruta: '/sbr/revision' },
+  ],
+  ELAB: [{ texto: 'Mis reactivos', ruta: '/sbr/reactivos', otros: ['/reactivos'] }],
+  REVPAR: [{ texto: 'Revisión par', ruta: '/sbr/revision' }],
+  // Para el juez los reactivos se llaman "instrumentos" (11/12/2026).
+  JUEZ: [{ texto: 'Mis instrumentos', ruta: '/sbr/juez', otros: ['/juez'] }],
   // La selección siempre es de una evaluación: se abre desde el detalle de cada una ("Agregar reactivos"), por eso
   // "Evaluaciones" también marca como activa la pantalla de selección.
   DISEÑADOR: [
@@ -40,11 +46,15 @@ const ANIO = new Date().getFullYear()
 
 /** Marco para pantallas ya conectadas a la API: exige sesión, contraseña definitiva y uno de `roles`; usuario y rol salen de la sesión. */
 export function MarcoConSesion({ roles }: { roles: Rol[] }) {
-  const { sesion, cerrarSesion } = useAuth()
+  const { sesion, usuarioExpirado, cerrarSesion } = useAuth()
   const { pathname } = useLocation()
   if (sesion === undefined) return null
-  // Sin sesión o con contraseña temporal se va al login, que después regresa a esta pantalla.
-  if (sesion === null || sesion.debeCambiarPassword) return <Navigate to="/sbr/login" replace state={{ desde: pathname }} />
+  // Contraseña temporal o sesión expirada: el login regresa a esta pantalla, pero solo a la MISMA cuenta.
+  // Tras "Cerrar sesión" no se recuerda nada: quien entre después empieza en el inicio de su rol.
+  if (sesion?.debeCambiarPassword) return <Navigate to="/sbr/login" replace state={{ desde: pathname, usuarioId: sesion.usuarioId }} />
+  if (sesion === null)
+    return <Navigate to="/sbr/login" replace state={usuarioExpirado !== null ? { desde: pathname, usuarioId: usuarioExpirado } : null} />
+  if (sesion.debeAceptarCarta) return <Navigate to="/sbr/carta" replace state={{ desde: pathname, usuarioId: sesion.usuarioId }} />
   if (!roles.includes(sesion.rol)) return <Navigate to={inicioSbr[sesion.rol]} replace />
   return <MarcoSbr rol={sesion.rol} usuario={sesion.nombreUsuario} alCerrarSesion={cerrarSesion} />
 }
@@ -69,15 +79,9 @@ const URL_AVISO_PRIVACIDAD =
  */
 export default function MarcoSbr({ rol, usuario, alCerrarSesion, cssAdicional }: { rol?: Rol; usuario?: string; alCerrarSesion?: () => Promise<void>; cssAdicional?: string }) {
   const { pathname } = useLocation()
-  const navegar = useNavigate()
   const [abierto, setAbierto] = useState(false)
   const [rutaAnterior, setRutaAnterior] = useState(pathname)
   if (rutaAnterior !== pathname) { setRutaAnterior(pathname); setAbierto(false) }
-  const cerrar = alCerrarSesion && (async (e: MouseEvent) => {
-    e.preventDefault()
-    await alCerrarSesion()
-    navegar('/sbr/login', { replace: true })
-  })
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
 {cssAdicional && <style>{cssAdicional}</style>}
@@ -90,9 +94,7 @@ export default function MarcoSbr({ rol, usuario, alCerrarSesion, cssAdicional }:
 Menú</button>
 <nav aria-label="Menú principal" className="sbr-nav" id="sbr-menu">{opciones[rol].map((o) => o.ruta
   ? <Link key={o.texto} className={activa(o, pathname) ? 'on' : undefined} to={o.ruta}>{o.texto}</Link>
-  : <a key={o.texto} href="#">{o.texto}</a>)}</nav>
-<div className="sbr-sesion" style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '14px', color: 'var(--sbr-t2)', padding: '8px 0px' }}><span><strong>{usuario}</strong> · {nombreRol[rol]}</span><Link to="/sbr/login" onClick={cerrar} style={{ fontWeight: '700' }}>Cerrar sesión</Link></div>
-</div>
+  : <a key={o.texto} href="#">{o.texto}</a>)}</nav></div>
 )}
 <Outlet />
 <footer className="sbr-ftr">

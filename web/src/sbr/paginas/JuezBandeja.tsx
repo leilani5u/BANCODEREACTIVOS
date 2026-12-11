@@ -7,15 +7,15 @@ import { CHIP, CHIP_ASIGNACION, fecha } from '../formato'
 
 /** Pestañas de la bandeja (§3): van en la URL (?estatus=) para que el regreso desde Evaluar conserve la pestaña. */
 const PESTANAS = [
-  { valor: 'pendientes', texto: 'Pendientes', estatus: 1, accion: 'Evaluar' },
+  { valor: 'pendientes', texto: 'Pendientes', estatus: 1, accion: 'Valorar' },
   { valor: 'enProceso', texto: 'En proceso', estatus: 2, accion: 'Continuar' },
-  { valor: 'concluidos', texto: 'Concluidos', estatus: 3, accion: 'Ver evaluación' },
+  { valor: 'concluidos', texto: 'Concluidos', estatus: 3, accion: 'Ver valoración' },
 ] as const
 
 const ACTIVA = { background: 'var(--sbr-prim)', color: '#FFFFFF', borderColor: 'var(--sbr-acento)' }
 const INACTIVA = { background: 'var(--sbr-sup)', color: 'var(--sbr-t2)' }
 
-/** Pantalla del diseño: design/static/JuezBandeja.html (marcado y estilos sin cambios), con GET /api/juez/reactivos (RF-11). */
+/** Pantalla del diseño: design/static/JuezBandeja.html, con GET /api/juez/reactivos (RF-11). Para el juez los reactivos se llaman «instrumentos» (11/12/2026). */
 export default function JuezBandeja() {
   const [params, setParams] = useSearchParams()
   const pestana = PESTANAS.find((p) => p.valor === params.get('estatus')) ?? PESTANAS[0]
@@ -36,16 +36,16 @@ export default function JuezBandeja() {
 
   return (
     <>
-      <title>Mis reactivos asignados · Banco de Reactivos</title>
+      <title>Mis instrumentos asignados · Banco de Reactivos</title>
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)', fontWeight: '700' }}>Juez evaluador</p><h2 style={{ margin: '0px', fontSize: '24px', color: 'var(--sbr-titulo, #004B87)' }}>Mis reactivos asignados</h2><p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Solo ves los reactivos que te fueron asignados. Una evaluación concluida ya no puede modificarse.</p></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)', fontWeight: '700' }}>Juez evaluador</p><h2 style={{ margin: '0px', fontSize: '24px', color: 'var(--sbr-titulo, #004B87)' }}>Mis instrumentos asignados</h2><p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Solo ves los instrumentos que te fueron asignados. Puedes editarlos completos mientras tu valoración esté pendiente; una valoración concluida ya no puede modificarse.</p></div>
 <div aria-label="Estatus de asignación" role="tablist" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{PESTANAS.map((p) => (
 <button key={p.valor} aria-selected={p === pestana} className="sbr-tab" role="tab" style={{ display: 'inline-flex', ...(p === pestana ? ACTIVA : INACTIVA) }} type="button" onClick={() => setParams({ estatus: p.valor }, { replace: true })}><span className="sc-interp">{p.texto}</span>{' '}<span style={{ fontSize: '13px', padding: '2px 8px', borderRadius: '4px', background: 'var(--sbr-chip)', color: 'var(--sbr-acento)' }}><span className="sc-interp">{cuantas(p.estatus)}</span></span></button>
 ))}</div>
 {error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-err)' }}>{error}</p>}
 {!filas && !error && <p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>Cargando…</p>}
-{filas && visibles.length === 0 && <p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>No tienes reactivos en esta pestaña.</p>}
+{filas && visibles.length === 0 && <p style={{ margin: '0px', color: 'var(--sbr-suave)', fontSize: '15px' }}>No tienes instrumentos en esta pestaña.</p>}
 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
 {visibles.map((f) => {
   return (

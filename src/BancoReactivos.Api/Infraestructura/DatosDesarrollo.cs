@@ -33,7 +33,7 @@ public static class DatosDesarrollo
         {
             await cn.ExecuteAsync(
                 @"INSERT dbo.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, Correo, PasswordHash)
-                  SELECT RolId, @usuario, @usuario, N'Desarrollo', @usuario + N'@desarrollo.local', @hash FROM dbo.Rol WHERE Clave = @rol",
+                  SELECT RolId, @usuario, @usuario, N'Desarrollo', @usuario + N'@seg.guanajuato.gob.mx', @hash FROM dbo.Rol WHERE Clave = @rol",
                 new { usuario, rol, hash = hasher.HashPassword(null!, contrasena) });
         }
         log.LogWarning("Desarrollo: se crearon los usuarios admin, capturista, juez y diseñador con la contraseña inicial configurada.");

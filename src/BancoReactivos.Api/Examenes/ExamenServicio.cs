@@ -18,11 +18,12 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
     private const int MaxClave = 30, MaxNombre = 150, MaxDescripcion = 500, MaxSeleccion = 200, LargoExtracto = 90;
 
     private const string SelectResumen = @"SELECT e.ExamenId, e.Clave, e.Nombre, e.Descripcion, e.FechaAplicacion,
-            e.EstatusExamenId, ce.Nombre AS Estatus,
+            e.EstatusExamenId, ce.Nombre AS Estatus, e.EtapaExamenId, et.Nombre AS Etapa,
             (SELECT COUNT(*) FROM dbo.ExamenReactivo er WHERE er.ExamenId = e.ExamenId) AS NumReactivos,
             u.NombreUsuario AS CreadoPor, e.FechaCreacion, e.FechaCancelacion
         FROM dbo.Examen e
         JOIN dbo.CatEstatusExamen ce ON ce.EstatusExamenId = e.EstatusExamenId
+        JOIN dbo.CatEtapaExamen et ON et.EtapaExamenId = e.EtapaExamenId
         JOIN dbo.Usuario u ON u.UsuarioId = e.CreadoPorUsuarioId";
 
     // ---------- Evaluaciones ----------
@@ -56,7 +57,8 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
             ?? throw new NoEncontradoException("La evaluación no existe.");
 
         examen.Reactivos = (await cn.QueryAsync<ExamenReactivoItem>(new CommandDefinition(
-            @"SELECT er.ReactivoId, v.Clave, v.Area, er.Orden, v.PuntuacionPromedio, v.DificultadPromedio,
+            @"SELECT er.ReactivoId, v.Clave, v.Area, er.Orden, v.EstatusReactivoId, v.Estatus AS EstatusReactivo,
+                     v.PuntuacionPromedio, v.DificultadPromedio,
                      er.FechaSeleccion, u.NombreUsuario AS SeleccionadoPor
               FROM dbo.ExamenReactivo er
               JOIN dbo.vw_ReactivoResumen v ON v.ReactivoId = er.ReactivoId
@@ -113,6 +115,19 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         return await ObtenerAsync(id, ct);
     }
 
+    /// <summary>
+    /// El ADMIN avanza la evaluación una etapa: Ensamble 0 → Pilotaje → Jueceo → Ensamble 1. Las reglas (reactivos
+    /// Revisados, paso a Piloteado, salida de los No validados) las aplica usp_AvanzarEtapaExamen.
+    /// </summary>
+    public async Task<ExamenDetalle> AvanzarEtapaAsync(int id, CancellationToken ct)
+    {
+        ExigirRol(Roles.Admin);
+        await using (var cn = await fabrica.AbrirAsync(ct))
+            await cn.ExecuteAsync(new CommandDefinition("dbo.usp_AvanzarEtapaExamen",
+                new { ExamenId = id, AdminUsuarioId = usuario.Id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        return await ObtenerAsync(id, ct);
+    }
+
     public async Task CancelarAsync(int id, CancellationToken ct)
     {
         ExigirRol(Roles.Diseñador);
@@ -132,11 +147,11 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         if (ids.Count > MaxSeleccion) throw new ValidacionException("reactivoIds", $"Se admiten hasta {MaxSeleccion} reactivos por operación.");
 
         await using var cn = await fabrica.AbrirAsync(ct);
-        var estatus = await cn.ExecuteScalarAsync<byte?>(new CommandDefinition(
-            "SELECT EstatusExamenId FROM dbo.Examen WHERE ExamenId = @examenId", new { examenId }, cancellationToken: ct))
-            ?? throw new NoEncontradoException("La evaluación no existe.");
-        if (estatus is not (1 or 2))
-            throw new ConflictoException("La evaluación no admite cambios de reactivos en su estatus actual.");
+        var examen = await cn.QuerySingleOrDefaultAsync<(byte Estatus, byte Etapa)>(new CommandDefinition(
+            "SELECT EstatusExamenId, EtapaExamenId FROM dbo.Examen WHERE ExamenId = @examenId", new { examenId }, cancellationToken: ct));
+        if (examen.Estatus == 0) throw new NoEncontradoException("La evaluación no existe.");
+        if (examen.Estatus is not (1 or 2) || examen.Etapa is not (0 or 3))
+            throw new ConflictoException("La evaluación solo admite cambios de reactivos en Ensamble 0 o Ensamble 1.");
 
         var resumen = new ResumenSeleccion();
         foreach (var reactivoId in ids)
@@ -200,7 +215,10 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
 
     // ---------- Pantallas de consulta ----------
 
-    /// <summary>Pantalla de selección (RF-18): solo reactivos Evaluados que no están en una evaluación vigente.</summary>
+    /// <summary>
+    /// Pantalla de selección (RF-18): reactivos que no están en una evaluación vigente. Para una evaluación en Ensamble 0
+    /// se ofrecen los Revisados; en Ensamble 1 (o sin evaluación), los Validados.
+    /// </summary>
     public async Task<Pagina<ReactivoDisponible>> DisponiblesAsync(FiltroDisponibles f, CancellationToken ct)
     {
         ExigirRol(Roles.Diseñador);
@@ -208,29 +226,38 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
         var columna = f.OrdenarPor?.Trim().ToLowerInvariant() switch
         {
             null or "" or "clave" => "v.Clave",
-            "puntuacion" => "v.PuntuacionPromedio",
             "dificultad" => "v.DificultadPromedio",
             "usos" => "v.VecesUtilizado",
-            _ => throw new ValidacionException("ordenarPor", "Use clave, puntuacion, dificultad o usos."),
+            _ => throw new ValidacionException("ordenarPor", "Use clave, dificultad o usos."),
         };
         var sentido = f.Descendente == true ? "DESC" : "ASC";   // columna y sentido salen de una lista cerrada
 
+        await using var cn = await fabrica.AbrirAsync(ct);
+        byte estatusReactivo = 3;                                   // Validado
+        if (f.ExamenId is { } examenId)
+        {
+            var etapa = await cn.ExecuteScalarAsync<byte?>(new CommandDefinition(
+                "SELECT EtapaExamenId FROM dbo.Examen WHERE ExamenId = @examenId", new { examenId }, cancellationToken: ct))
+                ?? throw new NoEncontradoException("La evaluación no existe.");
+            if (etapa == 0) estatusReactivo = 5;                     // Revisado
+            else if (etapa != 3)
+                return new Pagina<ReactivoDisponible> { Items = [], Total = 0, NumeroPagina = pagina, Tamano = tamano };
+        }
+
         const string desde = @"FROM dbo.vw_ReactivosDisponibles v
-            WHERE (@clave IS NULL OR v.Clave LIKE @clave ESCAPE '\')
+            WHERE v.EstatusReactivoId = @estatusReactivo
+              AND (@clave IS NULL OR v.Clave LIKE @clave ESCAPE '\')
               AND (@areaId IS NULL OR v.AreaId = @areaId)
-              AND (@puntuacionMin IS NULL OR v.PuntuacionPromedio >= @puntuacionMin)
-              AND (@puntuacionMax IS NULL OR v.PuntuacionPromedio <= @puntuacionMax)
               AND (@dificultadMin IS NULL OR v.DificultadPromedio >= @dificultadMin)
               AND (@dificultadMax IS NULL OR v.DificultadPromedio <= @dificultadMax)";
         var p = new
         {
             clave = string.IsNullOrWhiteSpace(f.Clave) ? null : Sql.EscaparLike(f.Clave.Trim()) + "%",
-            areaId = f.AreaId, puntuacionMin = f.PuntuacionMin, puntuacionMax = f.PuntuacionMax,
+            areaId = f.AreaId, estatusReactivo,
             dificultadMin = f.DificultadMin, dificultadMax = f.DificultadMax,
             salto = (pagina - 1) * tamano, cantidad = tamano,
         };
 
-        await using var cn = await fabrica.AbrirAsync(ct);
         var total = await cn.ExecuteScalarAsync<int>(new CommandDefinition($"SELECT COUNT(*) {desde} OPTION (RECOMPILE)", p, cancellationToken: ct));
         var filas = (await cn.QueryAsync<ReactivoDisponible>(new CommandDefinition(
             $@"SELECT v.ReactivoId, v.Clave, v.AreaId, v.Area, v.VecesUtilizado, v.CicloActual, v.JuecesConcluidos,
@@ -238,7 +265,7 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
                {desde} ORDER BY {columna} {sentido}, v.ReactivoId
                OFFSET @salto ROWS FETCH NEXT @cantidad ROWS ONLY OPTION (RECOMPILE)", p, cancellationToken: ct))).ToList();
 
-        // Vista previa: solo reactivos Evaluados (los que el Diseñador puede consultar, matriz 4.3) y solo los de esta página.
+        // Vista previa: solo Revisados o Validados (los que el Diseñador puede consultar, matriz 4.3) y solo los de esta página.
         var extractos = await reactivos.ExtractosAsync(filas.Select(r => r.ReactivoId).ToList(), LargoExtracto, ct);
         foreach (var r in filas) r.Extracto = extractos.GetValueOrDefault(r.ReactivoId);
         return new Pagina<ReactivoDisponible> { Items = filas, Total = total, NumeroPagina = pagina, Tamano = tamano };

@@ -32,6 +32,13 @@ public static class EvaluacionEndpoints
             return Results.NoContent();
         });
 
+        // ---- ADMIN: Validado o No validado después del jueceo ----
+        rutas.MapPost("/api/reactivos/{id:int}/dictamen", async (int id, DictamenSolicitud d, EvaluacionServicio svc, CancellationToken ct) =>
+        {
+            await svc.DictaminarAsync(id, d, ct);
+            return Results.NoContent();
+        }).RequireAuthorization();
+
         // ---- ADMIN y DISEÑADOR: resultados por reactivo ----
         rutas.MapGet("/api/reactivos/{id:int}/resultados", async (int id, EvaluacionServicio svc, CancellationToken ct) =>
             Results.Ok(await svc.ResultadosAsync(id, ct))).RequireAuthorization();
@@ -47,6 +54,10 @@ public static class EvaluacionEndpoints
 
         juez.MapPut("/asignaciones/{id:int}", async (int id, EvaluacionJuezEntrada e, EvaluacionServicio svc, CancellationToken ct) =>
             Results.Ok(await svc.GuardarAsync(id, e, ct)));
+
+        // El juez edita todo el instrumento, también las respuestas (11/12/2026).
+        juez.MapPut("/asignaciones/{id:int}/instrumento", async (int id, Reactivos.ReactivoEntrada e, EvaluacionServicio svc, CancellationToken ct) =>
+            Results.Ok(await svc.EditarReactivoAsync(id, e, ct)));
 
         juez.MapPost("/asignaciones/{id:int}/concluir", async (int id, EvaluacionJuezEntrada? e, EvaluacionServicio svc, CancellationToken ct) =>
             Results.Ok(await svc.ConcluirAsync(id, e, ct)));

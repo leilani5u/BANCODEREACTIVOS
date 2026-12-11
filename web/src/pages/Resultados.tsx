@@ -7,7 +7,7 @@ import ResultadosReactivo from './ResultadosReactivo'
 const TAMANO = 20
 
 /**
- * Resultados de la evaluación de los reactivos (RF-17) para el Diseñador: reactivos evaluados con su puntuación y
+ * Resultados del jueceo de los reactivos (RF-17) para el Diseñador: reactivos validados (11/12/2026; sin puntuación) con su
  * dificultad promedio; "Ver resultados" abre el detalle por juez. Usa el listado de reactivos evaluados disponibles
  * (el Diseñador no tiene acceso al listado general de reactivos).
  */
@@ -55,7 +55,7 @@ export default function Resultados() {
   return (
     <section>
       <h1>Resultados</h1>
-      <p className="suave">Reactivos evaluados y libres (que no están en una evaluación vigente), con el resultado de cada juez.</p>
+      <p className="suave">Reactivos validados y libres (que no están en una evaluación vigente), con el resultado de cada juez.</p>
 
       <Plegable>
         <form className="filtros tarjeta" onSubmit={buscar}>
@@ -75,7 +75,7 @@ export default function Resultados() {
       <div className="tabla-contenedor">
         <table className="tabla">
           <thead>
-            <tr><th>Reactivo</th><th>Área</th><th>Jueces</th><th>Puntuación</th><th>Dificultad</th><th>Usos</th><th><span className="solo-lector">Acciones</span></th></tr>
+            <tr><th>Reactivo</th><th>Área</th><th>Jueces</th><th>Dificultad</th><th>Usos</th><th><span className="solo-lector">Acciones</span></th></tr>
           </thead>
           <tbody>
             {datos?.items.map((x) => (
@@ -84,7 +84,6 @@ export default function Resultados() {
                   <td>{x.clave}{x.extracto && <div className="suave">{x.extracto}</div>}</td>
                   <td>{x.area}</td>
                   <td>{x.juecesConcluidos}</td>
-                  <td>{x.puntuacionPromedio?.toFixed(2) ?? '—'}</td>
                   <td>{x.dificultadPromedio?.toFixed(2) ?? '—'}</td>
                   <td>{x.vecesUtilizado}</td>
                   <td>
@@ -95,11 +94,11 @@ export default function Resultados() {
                   </td>
                 </tr>
                 {abierto === x.reactivoId && (
-                  <tr><td colSpan={7}><ResultadosReactivo reactivoId={x.reactivoId} /></td></tr>
+                  <tr><td colSpan={6}><ResultadosReactivo reactivoId={x.reactivoId} /></td></tr>
                 )}
               </Fragment>
             ))}
-            {datos && datos.items.length === 0 && <tr><td colSpan={7} className="suave">No hay reactivos evaluados.</td></tr>}
+            {datos && datos.items.length === 0 && <tr><td colSpan={6} className="suave">No hay reactivos validados.</td></tr>}
           </tbody>
         </table>
       </div>

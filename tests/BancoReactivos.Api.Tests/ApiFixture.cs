@@ -89,7 +89,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task<HttpClient> ClienteAsync(string usuario, string? password = null)
     {
         var cliente = CrearCliente();
-        var r = await cliente.PostAsJsonAsync("/api/auth/login", new LoginSolicitud(usuario, password ?? Password));
+        var r = await cliente.PostAsJsonAsync("/api/auth/login", new LoginSolicitud(CorreoDe(usuario), password ?? Password));
         r.EnsureSuccessStatusCode();
         return cliente;
     }
@@ -98,6 +98,13 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         using var cn = Abrir();
         return cn.ExecuteScalar<int>("SELECT UsuarioId FROM dbo.Usuario WHERE NombreUsuario = @usuario", new { usuario });
+    }
+
+    /// <summary>El login es por correo: las pruebas nombran al usuario y aquí se traduce (si no existe, se manda tal cual).</summary>
+    public string CorreoDe(string usuario)
+    {
+        using var cn = Abrir();
+        return cn.ExecuteScalar<string?>("SELECT Correo FROM dbo.Usuario WHERE NombreUsuario = @usuario", new { usuario }) ?? usuario;
     }
 
     public T Escalar<T>(string sql, object? parametros = null)

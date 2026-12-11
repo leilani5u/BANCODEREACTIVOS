@@ -4,10 +4,22 @@ namespace BancoReactivos.Api.Seguridad;
 
 public static class Roles
 {
+    /// <summary>Administrador general.</summary>
     public const string Admin = "ADMIN";
+    /// <summary>Elaborador de reactivos y revisor par: tiene las dos funciones (script 026).</summary>
     public const string Capturista = "CAPT";
+    /// <summary>Solo elaborador de reactivos.</summary>
+    public const string Elaborador = "ELAB";
+    /// <summary>Solo revisor par: revisa reactivos de otros elaboradores, nunca los propios.</summary>
+    public const string RevisorPar = "REVPAR";
     public const string Juez = "JUEZ";
     public const string Diseñador = "DISEÑADOR";
+
+    /// <summary>Si el rol elabora reactivos (los suyos): CAPT o ELAB.</summary>
+    public static bool EsElaborador(string rol) => rol is Capturista or Elaborador;
+
+    /// <summary>Si el rol revisa como par reactivos de otros: CAPT o REVPAR.</summary>
+    public static bool EsRevisorPar(string rol) => rol is Capturista or RevisorPar;
 }
 
 public sealed class SeguridadOptions
@@ -38,6 +50,8 @@ public static class Reclamaciones
     public const string VersionSesion = "sbr:ver";
     /// <summary>"1" mientras el usuario deba cambiar su contraseña temporal.</summary>
     public const string DebeCambiarPassword = "sbr:cp";
+    /// <summary>"1" mientras el usuario no acepte la carta de confidencialidad vigente.</summary>
+    public const string DebeAceptarCarta = "sbr:carta";
 }
 
 /// <summary>Tipo de apoyo para <c>IPasswordHasher</c> (el hash no depende del usuario).</summary>

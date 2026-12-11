@@ -80,7 +80,8 @@ export async function descargar(ruta: string, nombrePorOmision: string): Promise
   document.body.appendChild(enlace)
   enlace.click()
   enlace.remove()
-  URL.revokeObjectURL(url)
+  // Liberar el blob de inmediato puede cortar la descarga en Edge/Chrome y dejar un archivo de 0 bytes.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 /** Mensaje y errores por campo de cualquier excepción, para mostrarlos en formularios. */

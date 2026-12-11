@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { estatusAsignacion, type AsignacionResumen, type AvanceJuez, type Pagina, type ReactivoResumen, type ResumenAsignaciones, type RolResumen, type UsuarioResumen } from '../../tipos'
 import css from '../estilos/Asignar.css?inline'
 import { CHIP, CHIP_ASIGNACION, CHIP_ESTATUS, fecha, hoyIso, num } from '../formato'
+import { PestanasAsignaciones } from './RevisionParAdmin'
 
 const TAMANO = 20
 const MAX_REACTIVOS = 200
@@ -29,7 +30,8 @@ function chipFecha(a: AsignacionResumen) {
 
 /**
  * Pantalla del diseño: design/static/Asignar.html (marcado y estilos sin cambios).
- * Envío a jueces (RF-10, CU-02; RN-03 y RN-04 los valida la API) y seguimiento de asignaciones.
+ * Envío a jueceo (RF-10, CU-02; RN-03 y RN-04 los valida la API) y seguimiento de asignaciones. Desde el 11/12/2026
+ * solo se envían reactivos Piloteados (o En jueceo, para agregar jueces).
  * Recibe la selección del listado en `location.state.reactivos` como pares [reactivoId, clave].
  */
 export default function Asignaciones() {
@@ -197,14 +199,15 @@ export default function Asignaciones() {
 
   return (
     <>
-      <title>Asignar jueces · Banco de Reactivos</title>
+      <title>Jueceo · Banco de Reactivos</title>
       <style>{css}</style>
 <main style={{ flex: '1 1 0%', width: '100%', maxWidth: '1280px', margin: '0px auto', padding: '32px 40px 56px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/sbr">Inicio</Link> / Asignaciones</p><h2 style={{ margin: '0px', fontSize: '24px', color: 'var(--sbr-titulo, #004B87)' }}>Asignar reactivos a jueces</h2></div>
+<div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}><p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-suave)' }}><Link to="/sbr">Inicio</Link> / Asignaciones / Jueceo</p><h2 style={{ margin: '0px', fontSize: '24px', color: 'var(--sbr-titulo, #004B87)' }}>Enviar reactivos a jueceo</h2></div>
+<PestanasAsignaciones activa="jueceo" />
 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'flex-start' }}>
 <div style={{ flex: '999 1 600px', minWidth: '0px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
 <section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>1. Reactivos a enviar</h3><Link to="/sbr/reactivos" state={{ reactivos: seleccion }} style={{ fontSize: '14px', fontWeight: '700' }}>Agregar desde el listado</Link></div>
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>1. Reactivos a enviar</h3><Link to="/sbr/reactivos" state={{ reactivos: seleccion, destino: 'jueceo' }} style={{ fontSize: '14px', fontWeight: '700' }}>Agregar desde el listado</Link></div>
 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
 {seleccion.map(([id, clave]) => {
   const r = resumenes.get(id)
@@ -212,7 +215,7 @@ export default function Asignaciones() {
 <div key={id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', border: '1px solid var(--sbr-borde)', borderRadius: '4px', flexWrap: 'wrap' }}><strong style={{ minWidth: '90px' }}>{clave}</strong><span style={{ color: 'var(--sbr-suave)', fontSize: '14px', flex: '1 1 0%' }}>{r ? `${r.area} · ${plural(r.numRespuestas, 'respuesta', 'respuestas')} · ${plural(r.numCorrectas, 'correcta', 'correctas')}` : 'Cargando…'}</span>{r && <span className="sbr-chip" style={CHIP_ESTATUS[r.estatusId]}>{r.estatus} · ciclo {r.cicloActual}</span>}<button aria-label={`Quitar ${clave}`} className="sbr-btn sbr-btn-d sbr-ico-borrar" style={{ minHeight: '40px' }} type="button" onClick={() => setSeleccion((s) => s.filter(([x]) => x !== id))}>Quitar</button></div>
   )
 })}
-{seleccion.length === 0 && <span style={{ color: 'var(--sbr-suave)', fontSize: '14px' }}>No hay reactivos seleccionados. Elígelos en el listado de reactivos.</span>}
+{seleccion.length === 0 && <span style={{ color: 'var(--sbr-suave)', fontSize: '14px' }}>No hay reactivos seleccionados. Elige reactivos «Piloteados» en el listado de reactivos.</span>}
 <MensajeError m={errores.reactivoIds} />
 </div>
 </section>
@@ -244,7 +247,7 @@ export default function Asignaciones() {
 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px' }}><span>Reactivos</span><strong>{seleccion.length}</strong></div>
 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px' }}><span>Jueces</span><strong><span className="sc-interp">{juecesEfectivos.length}</span></strong></div>
 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '15px', paddingTop: '12px', borderTop: '1px solid var(--sbr-borde)' }}><span>Asignaciones a crear</span><strong style={{ fontSize: '22px', color: 'var(--sbr-acento)' }}><span className="sc-interp">{asignacionesNuevas}</span></strong></div>
-<p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)', lineHeight: '1.5' }}>Los reactivos pasarán a <strong>En evaluación</strong>. Un juez solo puede tener una asignación por reactivo en cada ciclo.</p></section>
+<p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)', lineHeight: '1.5' }}>Los reactivos pasarán a <strong>En jueceo</strong>. Cuando los jueces concluyan, decide en el detalle de cada uno si queda Validado o No validado. Un juez solo puede tener una asignación por reactivo en cada ciclo.</p></section>
 {error && <p role="alert" style={{ margin: '0px', fontSize: '14px', color: ROJO }}>{error}</p>}
 {resultado && (
 <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px' }}><span style={{ color: 'var(--sbr-ok)', fontWeight: '700' }}>{plural(resultado.exitosas, 'asignación creada', 'asignaciones creadas')}</span>{resultado.resultados.filter((x) => !x.exito).map((x) => <span key={`${x.reactivoId}-${x.juezId}`} style={{ color: ROJO }}>{claveDe(x.reactivoId)} → {juezDe(x.juezId)}: {x.error}</span>)}</div>

@@ -3,10 +3,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import { useAuth } from '../../auth'
 import { fechaCorta } from '../../fechas'
-import { EXAMEN, type ExamenDetalle } from '../../tipos'
+import { estatusReactivo, ETAPA, etapasExamen, EXAMEN, type ExamenDetalle } from '../../tipos'
 import ResultadosReactivo from '../ResultadosReactivo'
 
-/** Evaluación con sus reactivos: cambiar estatus, ordenar, quitar y cancelar (RF-19, CU-06). El Administrador solo consulta. */
+/**
+ * Evaluación con sus reactivos: cambiar estatus, ordenar, quitar y cancelar (RF-19, CU-06). Desde el 11/12/2026 la
+ * evaluación avanza por etapas (Ensamble 0 → Pilotaje → Jueceo → Ensamble 1): el Diseñador arma el cuadernillo en
+ * Ensamble 0 y en Ensamble 1, y el Administrador general avanza la etapa.
+ */
 export default function Detalle() {
   const { id } = useParams()
   const { sesion } = useAuth()
@@ -40,6 +44,18 @@ export default function Detalle() {
 
   const cambiarEstatus = (estatusId: number) => ejecutar(() => api.post(`/api/examenes/${id}/estatus`, { estatusId }))
 
+  function avanzarEtapa() {
+    if (!examen) return
+    const siguiente = etapasExamen.find((e) => e.id === examen.etapaExamenId + 1)?.nombre
+    const aviso = examen.etapaExamenId === ETAPA.PILOTAJE
+      ? ' Los reactivos pasarán a Piloteado y podrás enviarlos a jueceo.'
+      : examen.etapaExamenId === ETAPA.JUECEO
+        ? ' Los reactivos No validados saldrán de la evaluación.'
+        : ''
+    if (!window.confirm(`¿Avanzar la evaluación a «${siguiente}»?${aviso}`)) return
+    return ejecutar(() => api.post(`/api/examenes/${id}/avanzar-etapa`))
+  }
+
   function cancelar() {
     if (!window.confirm('¿Cancelar esta evaluación? No podrá reactivarse y sus reactivos volverán a estar disponibles.')) return
     return ejecutar(() => api.post(`/api/examenes/${id}/cancelar`))
@@ -64,7 +80,10 @@ export default function Detalle() {
 
   const esDiseñador = sesion.rol === 'DISEÑADOR'
   const abierta = examen.estatusExamenId === EXAMEN.BORRADOR || examen.estatusExamenId === EXAMEN.PROGRAMADO
-  const puedeModificar = esDiseñador && abierta
+  const etapa = examen.etapaExamenId
+  const ensamble = etapa === ETAPA.ENSAMBLE_0 || etapa === ETAPA.ENSAMBLE_1
+  const puedeModificar = esDiseñador && abierta && ensamble
+  const puedeAvanzar = sesion.rol === 'ADMIN' && examen.estatusExamenId === EXAMEN.BORRADOR && etapa < ETAPA.ENSAMBLE_1
 
   return (
     <section>
@@ -72,12 +91,15 @@ export default function Detalle() {
         <h1>{examen.clave} · {examen.nombre}</h1>
         <div className="acciones">
           <button type="button" className="secundario" onClick={() => navegar('/examenes')}>Volver</button>
+          {examen.reactivos.length > 0 && <Link to="cuadernillo" className="boton">Generar cuadernillo</Link>}
           {puedeModificar && <Link to="editar" className="boton">Editar</Link>}
-          {puedeModificar && <button type="button" className="peligro" disabled={ocupado} onClick={cancelar}>Cancelar evaluación</button>}
+          {puedeAvanzar && <button type="button" disabled={ocupado} onClick={avanzarEtapa}>Avanzar a {etapasExamen.find((e) => e.id === etapa + 1)?.nombre}</button>}
+          {esDiseñador && abierta && <button type="button" className="peligro" disabled={ocupado} onClick={cancelar}>Cancelar evaluación</button>}
         </div>
       </div>
 
       <dl className="datos">
+        <div><dt>Etapa</dt><dd><strong>{examen.etapa}</strong></dd></div>
         <div><dt>Estatus</dt><dd><span className={`insignia examen-${examen.estatusExamenId}`}>{examen.estatus}</span></dd></div>
         <div><dt>Aplicación</dt><dd>{fechaCorta(examen.fechaAplicacion)}</dd></div>
         <div><dt>Reactivos</dt><dd>{examen.numReactivos}</dd></div>
@@ -88,7 +110,14 @@ export default function Detalle() {
 
       {error && <p className="error" role="alert">{error}</p>}
 
-      {esDiseñador && (
+      <p className="suave">
+        {etapa === ETAPA.ENSAMBLE_0 && 'Ensamble 0: el Diseñador arma el cuadernillo con reactivos Revisados. Después el Administrador general lo pasa a Pilotaje.'}
+        {etapa === ETAPA.PILOTAJE && 'Pilotaje: el cuadernillo se aplica como prueba piloto. Al pasar a Jueceo, sus reactivos quedan Piloteados.'}
+        {etapa === ETAPA.JUECEO && 'Jueceo: el Administrador general envía los reactivos a jueces y dictamina cada uno como Validado o No validado.'}
+        {etapa === ETAPA.ENSAMBLE_1 && 'Ensamble 1: cuadernillo final, solo con reactivos Validados. Aquí se programa y se marca como aplicada.'}
+      </p>
+
+      {esDiseñador && etapa === ETAPA.ENSAMBLE_1 && (
         <div className="acciones">
           {examen.estatusExamenId === EXAMEN.BORRADOR && (
             <button type="button" disabled={ocupado} onClick={() => cambiarEstatus(EXAMEN.PROGRAMADO)}>Programar</button>
@@ -110,7 +139,7 @@ export default function Detalle() {
       <div className="tabla-contenedor">
         <table className="tabla">
           <thead>
-            <tr><th>#</th><th>Clave</th><th>Área</th><th>Puntuación</th><th>Dificultad</th><th>Seleccionado por</th><th></th></tr>
+            <tr><th>#</th><th>Clave</th><th>Disciplina</th><th>Estatus</th><th>Dificultad</th><th>Seleccionado por</th><th></th></tr>
           </thead>
           <tbody>
             {examen.reactivos.map((r, i) => (
@@ -119,7 +148,7 @@ export default function Detalle() {
                   <td>{i + 1}</td>
                   <td>{r.clave}</td>
                   <td>{r.area}</td>
-                  <td>{r.puntuacionPromedio?.toFixed(2) ?? '—'}</td>
+                  <td><span className={`insignia estatus-${r.estatusReactivoId}`}>{r.estatusReactivo ?? estatusReactivo.find((x) => x.id === r.estatusReactivoId)?.nombre}</span></td>
                   <td>{r.dificultadPromedio?.toFixed(2) ?? '—'}</td>
                   <td>{r.seleccionadoPor}</td>
                   <td className="acciones">

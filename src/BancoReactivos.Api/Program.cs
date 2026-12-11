@@ -3,6 +3,7 @@ using BancoReactivos.Api.Auditoria;
 using BancoReactivos.Api.Datos;
 using BancoReactivos.Api.Evaluacion;
 using BancoReactivos.Api.Examenes;
+using BancoReactivos.Api.Ia;
 using BancoReactivos.Api.Infraestructura;
 using BancoReactivos.Api.Reactivos;
 using BancoReactivos.Api.Seguridad;
@@ -28,6 +29,7 @@ builder.Services.AddSingleton<IPasswordHasher<UsuarioCredencial>, PasswordHasher
 builder.Services.AddSingleton<PoliticaContrasena>();
 builder.Services.AddScoped<IUsuarioActual, UsuarioActual>();
 builder.Services.AddScoped<ServicioAutenticacion>();
+builder.Services.AddScoped<CartaServicio>();
 
 var seguridad = builder.Configuration.GetSection(SeguridadOptions.Seccion).Get<SeguridadOptions>() ?? new SeguridadOptions();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -64,15 +66,25 @@ builder.Services.AddRateLimiter(o =>
 builder.Services.AddScoped<FabricaConexiones>();
 builder.Services.AddScoped<ReactivoRepositorio>();
 builder.Services.AddScoped<ReactivoServicio>();
+builder.Services.AddScoped<LinajeServicio>();
 builder.Services.AddScoped<EvaluacionServicio>();
+builder.Services.AddScoped<BancoReactivos.Api.RevisionPar.RevisionParServicio>();
 builder.Services.AddScoped<ExamenServicio>();
 builder.Services.AddScoped<BitacoraServicio>();
 builder.Services.AddScoped<ReporteServicio>();
 builder.Services.AddScoped<UsuarioAdminServicio>();
 builder.Services.AddScoped<CatalogoAdminServicio>();
 builder.Services.AddScoped<LlaveServicio>();
+builder.Services.AddScoped<DiagnosticoServicio>();
+builder.Services.AddScoped<DiagnosticoCargaServicio>();
 builder.Services.Configure<AuditoriaOptions>(builder.Configuration.GetSection(AuditoriaOptions.Seccion));
 builder.Services.Configure<InterfazOptions>(builder.Configuration.GetSection(InterfazOptions.Seccion));
+
+// ---- Asistente de IA (Azure OpenAI) para el alta de reactivos ----
+builder.Services.Configure<IaOptions>(builder.Configuration.GetSection(IaOptions.Seccion));
+builder.Services.AddHttpClient<IClienteIa, ClienteAzureOpenAI>(c => c.Timeout = TimeSpan.FromMinutes(5));   // el tope real lo pone IA:AzureOpenAI:SegundosEspera
+builder.Services.AddScoped<SugerenciaIaServicio>();
+builder.Services.AddScoped<RevisionJuezIaServicio>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorExcepciones>();
@@ -124,15 +136,28 @@ app.UseStaticFiles(archivosFront);
 app.UseRateLimiter();
 app.UseAuthentication();
 
-// Contraseña temporal: hasta cambiarla, la sesión solo puede usar /api/auth y /health.
+// Contraseña temporal: hasta cambiarla, la sesión solo puede usar /api/auth y /health dentro de la API. Las rutas
+// del front (/sbr, /admin, ...) no se bloquean: deben servir index.html para que el usuario vea la pantalla de cambio.
 app.Use(async (contexto, siguiente) =>
 {
     if (contexto.User.Identity?.IsAuthenticated == true
+        && contexto.Request.Path.StartsWithSegments("/api")
         && contexto.User.HasClaim(Reclamaciones.DebeCambiarPassword, "1")
         && !AutenticacionEndpoints.PermitidaConPasswordTemporal(contexto.Request.Path))
     {
         await Results.Problem(statusCode: 403, title: "Cambio de contraseña requerido",
             detail: "Debe cambiar su contraseña temporal antes de continuar (POST /api/auth/cambiar-password).").ExecuteAsync(contexto);
+        return;
+    }
+    // Carta de confidencialidad (reunión del 03/12/2026): hasta aceptarla, solo /api/auth y /health dentro de la API.
+    // Igual que arriba, solo se bloquea /api: las rutas del front (incluida /sbr/carta) siguen sirviendo index.html.
+    if (contexto.User.Identity?.IsAuthenticated == true
+        && contexto.Request.Path.StartsWithSegments("/api")
+        && contexto.User.HasClaim(Reclamaciones.DebeAceptarCarta, "1")
+        && !AutenticacionEndpoints.PermitidaConPasswordTemporal(contexto.Request.Path))
+    {
+        await Results.Problem(statusCode: 403, title: "Carta de confidencialidad pendiente",
+            detail: "Debe aceptar la carta de confidencialidad antes de continuar (POST /api/auth/carta/aceptar).").ExecuteAsync(contexto);
         return;
     }
     await siguiente();
@@ -148,9 +173,11 @@ app.MapGet("/api/configuracion", (Microsoft.Extensions.Options.IOptions<Interfaz
 app.MapAutenticacion();
 app.MapReactivos();
 app.MapEvaluacion();
+BancoReactivos.Api.RevisionPar.RevisionParEndpoints.MapRevisionPar(app);
 app.MapExamenes();
 app.MapAuditoria();
 app.MapAdministracion();
+app.MapIa();
 
 // Rutas del front (React Router): cualquier ruta que no sea de la API ni /health devuelve index.html.
 // Las direcciones con extensión (/assets/app.js, /logo.png) quedan fuera: una ruta que coincide impide que
