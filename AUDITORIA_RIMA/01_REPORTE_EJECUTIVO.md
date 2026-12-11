@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Fecha de la auditoría | 23 de noviembre de 2026 |
-| Repositorio auditado | `c:\Users\a_barrientos.m\REACTIVOS BY BOB`, rama `main`, último commit `f0e0871` |
+| Repositorio auditado | `leilani5u/BANCODEREACTIVOS`, rama `main`, último commit `f0e0871` |
 | Fuente de requerimientos | `REUNION REACTIVOS.txt` (transcripción de la grabación del 19/11/2026) |
 | Código inspeccionado | 34 archivos `.cs` de la API, 2 proyectos de pruebas, 68 archivos `.ts`/`.tsx` del front, 19 scripts SQL |
 | Pruebas ejecutadas | Sí — ver «Pruebas realmente ejecutadas» más abajo |
@@ -142,7 +142,7 @@ Las pruebas de integración se omiten sin la variable `SBR_TEST_CONNECTION`. Peo
 
 ### R8 · Trabajo sin respaldo remoto — MEDIO
 
-El `.slnx`, 7 archivos modificados y la migración `017` están **solo en este disco**. `git push` sigue sin resolverse (el repositorio `leilani5u/REACTIVOS-BY-BOB` responde 404 y `gh` no está autenticado). La migración 017 ni siquiera está en un commit.
+El `.slnx`, 7 archivos modificados y la migración `017` están **solo en este disco**. Al momento de la auditoría no se había hecho `git push` al repositorio remoto. La migración 017 ni siquiera está en un commit.
 
 ---
 
