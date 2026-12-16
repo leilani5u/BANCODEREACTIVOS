@@ -9,7 +9,10 @@ public sealed class UsuarioEntrada
     public string ApellidoPaterno { get; set; } = "";
     public string? ApellidoMaterno { get; set; }
     public string Correo { get; set; } = "";
+    /// <summary>Rol principal: decide la pantalla de inicio.</summary>
     public int RolId { get; set; }
+    /// <summary>Otros roles del mismo usuario (script 029), p. ej. un elaborador que también es juez.</summary>
+    public List<int>? RolesAdicionales { get; set; }
 
     /// <summary>Contraseña inicial indicada por el administrador (debe cumplir la política).</summary>
     public string? Password { get; set; }
@@ -24,6 +27,8 @@ public sealed class UsuarioActualizacion
     public string? ApellidoMaterno { get; set; }
     public string Correo { get; set; } = "";
     public int RolId { get; set; }
+    /// <summary>Lista completa de roles adicionales. Null: no se cambian.</summary>
+    public List<int>? RolesAdicionales { get; set; }
 }
 
 public sealed class RestablecerPasswordSolicitud
@@ -36,6 +41,7 @@ public sealed class FiltroUsuarios
 {
     /// <summary>Busca en usuario, correo y nombre.</summary>
     public string? Texto { get; set; }
+    /// <summary>Usuarios con ese rol, como principal o como adicional.</summary>
     public int? RolId { get; set; }
     public bool? Activo { get; set; }
     public int? Pagina { get; set; }
@@ -53,6 +59,11 @@ public class UsuarioResumen
     public int RolId { get; set; }
     public string Rol { get; set; } = "";
     public string RolNombre { get; set; } = "";
+    /// <summary>Identificadores de los roles adicionales (script 029).</summary>
+    public List<int> RolesAdicionales => RolesAdicionalesIds is null ? [] : [.. RolesAdicionalesIds.Split(',').Select(int.Parse)];
+    /// <summary>Nombres de los roles adicionales, separados por coma, para mostrar.</summary>
+    public string? RolesAdicionalesNombres { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public string? RolesAdicionalesIds { get; set; }
     public bool Activo { get; set; }
     public bool Bloqueado { get; set; }
     public bool DebeCambiarPassword { get; set; }

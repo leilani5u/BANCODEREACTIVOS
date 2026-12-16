@@ -56,7 +56,8 @@ export default function Detalle() {
   const estatus = estatusReactivo.find((s) => s.id === reactivo.estatusId)?.nombre
   const propuesta = grados.find((g) => g.gradoDificultadId === reactivo.gradoDificultadPropuestoId)
   // Linaje y revisión par: ADMIN y el elaborador dueño. Ni el juez ni el revisor par (no deben saber quién lo escribió).
-  const veLinaje = sesion.rol === 'ADMIN' || (esElaborador(sesion.rol) && sesion.usuarioId === reactivo.creadoPorUsuarioId)
+  const esAdmin = sesion.roles.includes('ADMIN')
+  const veLinaje = esAdmin || (esElaborador(sesion.roles) && sesion.usuarioId === reactivo.creadoPorUsuarioId)
   const recargar = async () => setReactivo(await api.get<ReactivoDetalle>(`/api/reactivos/${reactivo.reactivoId}`))
 
   return (
@@ -65,13 +66,13 @@ export default function Detalle() {
         <h1>{reactivo.clave}</h1>
         <div className="acciones">
           <button type="button" className="secundario" onClick={() => navegar('/reactivos')}>Volver</button>
-          {puedeEditar(reactivo, sesion.rol) && <Link to="editar" className="boton">Editar</Link>}
+          {puedeEditar(reactivo, sesion.roles) && <Link to="editar" className="boton">Editar</Link>}
           {veLinaje && (
             <Link to={`/sbr/reactivos/nuevo?origen=${reactivo.reactivoId}`} className="boton secundario" title="Nuevo reactivo que parte de este; queda ligado en su linaje">
               Crear variante
             </Link>
           )}
-          {puedeDarDeBaja(reactivo, sesion.rol) && (
+          {puedeDarDeBaja(reactivo, sesion.roles) && (
             <button type="button" className="peligro" disabled={enviando} onClick={darDeBaja}>Dar de baja</button>
           )}
         </div>
@@ -128,18 +129,18 @@ export default function Detalle() {
 
       {veLinaje && <RevisionesPar reactivoId={reactivo.reactivoId} />}
 
-      {sesion.rol === 'ADMIN' && ([ESTATUS.EN_JUECEO, ESTATUS.VALIDADO, ESTATUS.NO_VALIDADO, ESTATUS.INACTIVO] as number[]).includes(reactivo.estatusId) && (
+      {esAdmin && ([ESTATUS.EN_JUECEO, ESTATUS.VALIDADO, ESTATUS.NO_VALIDADO, ESTATUS.INACTIVO] as number[]).includes(reactivo.estatusId) && (
         <>
           <h2>Resultados del jueceo</h2>
           <ResultadosReactivo reactivoId={reactivo.reactivoId} />
         </>
       )}
 
-      {sesion.rol === 'ADMIN' && reactivo.estatusId === ESTATUS.EN_JUECEO && <Dictamen reactivo={reactivo} alDictaminar={recargar} />}
+      {esAdmin && reactivo.estatusId === ESTATUS.EN_JUECEO && <Dictamen reactivo={reactivo} alDictaminar={recargar} />}
 
       {veLinaje && <Linaje reactivoId={reactivo.reactivoId} />}
 
-      {sesion.rol === 'ADMIN' && <UsoEHistorial reactivoId={reactivo.reactivoId} clave={reactivo.clave} />}
+      {esAdmin && <UsoEHistorial reactivoId={reactivo.reactivoId} clave={reactivo.clave} />}
     </section>
   )
 }

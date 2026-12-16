@@ -26,8 +26,12 @@ internal sealed partial class UsuarioAdminServicio(
 {
     private const string SelectResumen = @"SELECT u.UsuarioId, u.NombreUsuario, u.Nombre, u.ApellidoPaterno, u.ApellidoMaterno, u.Correo,
             u.RolId, r.Clave AS Rol, r.Nombre AS RolNombre, u.Activo, u.DebeCambiarPassword, u.UltimoAcceso, u.FechaCreacion,
-            CAST(CASE WHEN u.BloqueadoHasta > SYSDATETIME() THEN 1 ELSE 0 END AS bit) AS Bloqueado
-        FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId";
+            CAST(CASE WHEN u.BloqueadoHasta > SYSDATETIME() THEN 1 ELSE 0 END AS bit) AS Bloqueado,
+            ra.Ids AS RolesAdicionalesIds, ra.Nombres AS RolesAdicionalesNombres
+        FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId
+        OUTER APPLY (SELECT STRING_AGG(CAST(a.RolId AS varchar(10)), ',') WITHIN GROUP (ORDER BY x.Nombre) AS Ids,
+                            STRING_AGG(x.Nombre, N', ') WITHIN GROUP (ORDER BY x.Nombre) AS Nombres
+                     FROM dbo.UsuarioRolAdicional a JOIN dbo.Rol x ON x.RolId = a.RolId WHERE a.UsuarioId = u.UsuarioId) ra";
 
     private sealed class Objetivo
     {
@@ -36,6 +40,8 @@ internal sealed partial class UsuarioAdminServicio(
         public int RolId { get; set; }
         public string Rol { get; set; } = "";
         public bool Activo { get; set; }
+        /// <summary>Roles adicionales actuales (script 029).</summary>
+        public List<int> Adicionales { get; set; } = [];
     }
 
     // ---------- Consulta ----------
@@ -46,7 +52,8 @@ internal sealed partial class UsuarioAdminServicio(
         var tamano = Math.Clamp(f.Tamano ?? 20, 1, 100);
         const string filtro = @"WHERE (@texto IS NULL OR u.NombreUsuario LIKE @texto ESCAPE '\' OR u.Correo LIKE @texto ESCAPE '\'
                                        OR (u.Nombre + N' ' + u.ApellidoPaterno) LIKE @texto ESCAPE '\')
-                                  AND (@rolId IS NULL OR u.RolId = @rolId)
+                                  AND (@rolId IS NULL OR u.RolId = @rolId
+                                       OR EXISTS (SELECT 1 FROM dbo.UsuarioRolAdicional a WHERE a.UsuarioId = u.UsuarioId AND a.RolId = @rolId))
                                   AND (@activo IS NULL OR u.Activo = @activo)";
         var p = new
         {
@@ -82,7 +89,9 @@ internal sealed partial class UsuarioAdminServicio(
 
         await using var cn = await fabrica.AbrirAsync(ct);
         await ExigirRolActivoAsync(cn, e.RolId, ct);
+        var adicionales = await AdicionalesValidosAsync(cn, e.RolId, e.RolesAdicionales, ct);
 
+        await using var tx = await cn.BeginTransactionAsync(ct);
         var id = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
             @"INSERT dbo.Usuario (RolId, NombreUsuario, Nombre, ApellidoPaterno, ApellidoMaterno, Correo, PasswordHash, DebeCambiarPassword)
               VALUES (@rolId, @nombreUsuario, @nombre, @apellidoPaterno, @apellidoMaterno, @correo, @hash, 1);
@@ -91,7 +100,9 @@ internal sealed partial class UsuarioAdminServicio(
             {
                 rolId = e.RolId, nombreUsuario, nombre = e.Nombre.Trim(), apellidoPaterno = e.ApellidoPaterno.Trim(),
                 apellidoMaterno = Vacio(e.ApellidoMaterno), correo = e.Correo.Trim(), hash = hasher.HashPassword(null!, password!),
-            }, cancellationToken: ct));
+            }, tx, cancellationToken: ct));
+        await GuardarAdicionalesAsync(cn, tx, id, [], adicionales, ct);
+        await tx.CommitAsync(ct);
 
         return new UsuarioConPassword { Usuario = await ResumenAsync(cn, id, ct), PasswordTemporal = generada };
     }
@@ -105,14 +116,19 @@ internal sealed partial class UsuarioAdminServicio(
 
         await using var cn = await fabrica.AbrirAsync(ct);
         var o = await CargarAsync(cn, id, ct);
-        var cambiaRol = e.RolId != o.RolId;
+        // Sin lista de adicionales se conservan los actuales (menos el que pase a ser el principal).
+        var adicionales = e.RolesAdicionales is null
+            ? o.Adicionales.Where(r => r != e.RolId).ToList()
+            : await AdicionalesValidosAsync(cn, e.RolId, e.RolesAdicionales, ct);
+        var cambiaRol = e.RolId != o.RolId || !adicionales.Order().SequenceEqual(o.Adicionales.Order());
         if (cambiaRol)
         {
-            if (id == usuario.Id) throw new ConflictoException("No puede cambiar su propio rol.");
-            await ExigirRolActivoAsync(cn, e.RolId, ct);
-            await ExigirSinAsignacionesPendientesAsync(cn, o, ct);
+            if (id == usuario.Id) throw new ConflictoException("No puede cambiar sus propios roles.");
+            if (e.RolId != o.RolId) await ExigirRolActivoAsync(cn, e.RolId, ct);
+            await ExigirSinAsignacionesPendientesAsync(cn, o, await ClavesAsync(cn, [e.RolId, .. adicionales], ct), ct);
         }
 
+        await using var tx = await cn.BeginTransactionAsync(ct);
         await cn.ExecuteAsync(new CommandDefinition(
             @"UPDATE dbo.Usuario
               SET Nombre = @nombre, ApellidoPaterno = @apellidoPaterno, ApellidoMaterno = @apellidoMaterno, Correo = @correo,
@@ -122,7 +138,9 @@ internal sealed partial class UsuarioAdminServicio(
             {
                 id, rolId = e.RolId, cambiaRol, nombre = e.Nombre.Trim(), apellidoPaterno = e.ApellidoPaterno.Trim(),
                 apellidoMaterno = Vacio(e.ApellidoMaterno), correo = e.Correo.Trim(),
-            }, cancellationToken: ct));
+            }, tx, cancellationToken: ct));
+        if (cambiaRol) await GuardarAdicionalesAsync(cn, tx, id, o.Adicionales, adicionales, ct);
+        await tx.CommitAsync(ct);
         if (cambiaRol) ValidadorSesion.Invalidar(cache, id);
         return await ResumenAsync(cn, id, ct);
     }
@@ -135,7 +153,7 @@ internal sealed partial class UsuarioAdminServicio(
         var o = await CargarAsync(cn, id, ct);
         if (id == usuario.Id) throw new ConflictoException("No puede dar de baja su propia cuenta.");
         if (!o.Activo) throw new ConflictoException("El usuario ya está dado de baja.");
-        await ExigirSinAsignacionesPendientesAsync(cn, o, ct);
+        await ExigirSinAsignacionesPendientesAsync(cn, o, [], ct);
 
         await cn.ExecuteAsync(new CommandDefinition(
             "UPDATE dbo.Usuario SET Activo = 0, VersionSesion = VersionSesion + 1 WHERE UsuarioId = @id", new { id }, cancellationToken: ct));
@@ -230,11 +248,46 @@ internal sealed partial class UsuarioAdminServicio(
             $"{SelectResumen} WHERE u.UsuarioId = @id", new { id }, cancellationToken: ct))
         ?? throw new NoEncontradoException("El usuario no existe.");
 
-    private static async Task<Objetivo> CargarAsync(SqlConnection cn, int id, CancellationToken ct) =>
-        await cn.QuerySingleOrDefaultAsync<Objetivo>(new CommandDefinition(
+    private static async Task<Objetivo> CargarAsync(SqlConnection cn, int id, CancellationToken ct)
+    {
+        var o = await cn.QuerySingleOrDefaultAsync<Objetivo>(new CommandDefinition(
             @"SELECT u.UsuarioId, u.NombreUsuario, u.RolId, r.Clave AS Rol, u.Activo
               FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId WHERE u.UsuarioId = @id", new { id }, cancellationToken: ct))
-        ?? throw new NoEncontradoException("El usuario no existe.");
+            ?? throw new NoEncontradoException("El usuario no existe.");
+        o.Adicionales = (await cn.QueryAsync<int>(new CommandDefinition(
+            "SELECT RolId FROM dbo.UsuarioRolAdicional WHERE UsuarioId = @id", new { id }, cancellationToken: ct))).ToList();
+        return o;
+    }
+
+    /// <summary>Roles adicionales sin repetir y sin el principal; cada uno debe existir y estar activo.</summary>
+    private static async Task<List<int>> AdicionalesValidosAsync(SqlConnection cn, int principal, List<int>? pedidos, CancellationToken ct)
+    {
+        var ids = (pedidos ?? []).Distinct().Where(r => r != principal).ToList();
+        if (ids.Count == 0) return ids;
+        var activos = (await cn.QueryAsync<int>(new CommandDefinition(
+            "SELECT RolId FROM dbo.Rol WHERE Activo = 1 AND RolId IN @ids", new { ids }, cancellationToken: ct))).ToHashSet();
+        if (ids.Any(r => !activos.Contains(r)))
+            throw new ValidacionException("rolesAdicionales", "Algún rol adicional no existe o está inactivo.");
+        return ids;
+    }
+
+    private static async Task<List<string>> ClavesAsync(SqlConnection cn, List<int> ids, CancellationToken ct) =>
+        (await cn.QueryAsync<string>(new CommandDefinition(
+            "SELECT Clave FROM dbo.Rol WHERE RolId IN @ids", new { ids }, cancellationToken: ct))).ToList();
+
+    /// <summary>Deja en dbo.UsuarioRolAdicional exactamente <paramref name="nuevos"/>; el trigger lo anota en la bitácora.</summary>
+    private async Task GuardarAdicionalesAsync(SqlConnection cn, System.Data.Common.DbTransaction tx, int id,
+        List<int> actuales, List<int> nuevos, CancellationToken ct)
+    {
+        foreach (var rolId in actuales.Except(nuevos))
+            await cn.ExecuteAsync(new CommandDefinition(
+                "DELETE dbo.UsuarioRolAdicional WHERE UsuarioId = @id AND RolId = @rolId", new { id, rolId }, tx, cancellationToken: ct));
+        foreach (var rolId in nuevos.Except(actuales))
+            await cn.ExecuteAsync(new CommandDefinition(
+                @"INSERT dbo.UsuarioRolAdicional (UsuarioId, RolId, AsignadoPorUsuarioId)
+                  SELECT @id, @rolId, @admin WHERE NOT EXISTS (SELECT 1 FROM dbo.UsuarioRolAdicional WHERE UsuarioId = @id AND RolId = @rolId)",
+                new { id, rolId, admin = usuario.Id }, tx, cancellationToken: ct));
+    }
 
     private static async Task ExigirRolActivoAsync(SqlConnection cn, int rolId, CancellationToken ct)
     {
@@ -243,11 +296,14 @@ internal sealed partial class UsuarioAdminServicio(
         if (activo is not true) throw new ValidacionException("rolId", "El rol no existe o está inactivo.");
     }
 
-    /// <summary>Un juez con asignaciones pendientes no puede salir del rol ni de baja: primero se cancelan o se reasignan.</summary>
-    private static async Task ExigirSinAsignacionesPendientesAsync(SqlConnection cn, Objetivo o, CancellationToken ct)
+    /// <summary>
+    /// Un juez con asignaciones pendientes no puede perder el rol de juez (ni darse de baja): primero se cancelan o se
+    /// reasignan. Lo mismo para el revisor par con revisiones pendientes (script 026). <paramref name="conserva"/> son
+    /// las claves de los roles que tendrá después del cambio (vacío en la baja).
+    /// </summary>
+    private static async Task ExigirSinAsignacionesPendientesAsync(SqlConnection cn, Objetivo o, List<string> conserva, CancellationToken ct)
     {
-        // Lo mismo para el revisor par con revisiones pendientes (script 026).
-        if (Roles.EsRevisorPar(o.Rol))
+        if (!conserva.Any(Roles.EsRevisorPar))
         {
             var revisiones = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
                 "SELECT COUNT(*) FROM dbo.RevisionPar WHERE RevisorUsuarioId = @id AND EstatusRevisionParId = 1",
@@ -255,7 +311,7 @@ internal sealed partial class UsuarioAdminServicio(
             if (revisiones > 0)
                 throw new ConflictoException($"El revisor par tiene {revisiones} revisión(es) pendiente(s): cancélelas antes.");
         }
-        if (o.Rol != Roles.Juez) return;
+        if (conserva.Contains(Roles.Juez)) return;
         var pendientes = await cn.ExecuteScalarAsync<int>(new CommandDefinition(
             "SELECT COUNT(*) FROM dbo.ReactivoAsignacion WHERE JuezUsuarioId = @id AND EstatusAsignacionId IN (1, 2)",
             new { id = o.UsuarioId }, cancellationToken: ct));

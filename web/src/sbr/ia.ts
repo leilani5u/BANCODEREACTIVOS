@@ -1,7 +1,7 @@
 import { api } from '../api'
 
 /** Estado del asistente para el usuario actual (GET /api/ia/estado). */
-export interface EstadoIa { disponible: boolean; habilitada: boolean; configurada: boolean; usadasHoy: number; limiteDiario: number }
+export interface EstadoIa { disponible: boolean; disponibleJuez: boolean; habilitada: boolean; configurada: boolean; usadasHoy: number; limiteDiario: number }
 
 export interface RespuestaSugerida { texto: string; esCorrecta: boolean; motivo: string }
 

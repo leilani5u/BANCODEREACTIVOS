@@ -218,11 +218,13 @@ internal sealed class ReactivoRepositorio
               AND (@areaId IS NULL OR v.AreaId = @areaId)
               AND (@estatusId IS NULL OR v.EstatusReactivoId = @estatusId)
               AND (@usado IS NULL OR (@usado = 1 AND v.VecesUtilizado > 0) OR (@usado = 0 AND v.VecesUtilizado = 0))
-              AND (@creadorId IS NULL OR b.CreadoPorUsuarioId = @creadorId)";
+              AND (@creadorId IS NULL OR b.CreadoPorUsuarioId = @creadorId)
+              AND (@porRevisar = 0 OR v.ReactivoId IN (SELECT ReactivoId FROM dbo.fn_ReactivosPorRevisar()))";
         var p = new
         {
             clave = string.IsNullOrWhiteSpace(f.Clave) ? null : Sql.EscaparLike(f.Clave.Trim()) + "%",
             areaId = f.AreaId, estatusId = f.EstatusId, usado = f.Usado, creadorId, salto, cantidad,
+            porRevisar = f.PorRevisar == true,
         };
 
         var total = await cn.ExecuteScalarAsync<int>(new CommandDefinition($"SELECT COUNT(*) {desde} OPTION (RECOMPILE)", p, cancellationToken: ct));

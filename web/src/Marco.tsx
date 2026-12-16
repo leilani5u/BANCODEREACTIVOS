@@ -13,6 +13,7 @@ export default function Marco() {
   return (
     <MarcoSbr
       rol={conMenu ? sesion.rol : undefined}
+      roles={conMenu ? sesion.roles : undefined}
       usuario={conMenu ? sesion.nombreUsuario : undefined}
       alCerrarSesion={conMenu ? cerrarSesion : undefined}
       cssAdicional={css}

@@ -314,6 +314,6 @@ internal sealed class ExamenServicio(FabricaConexiones fabrica, IUsuarioActual u
 
     private void ExigirRol(params string[] roles)
     {
-        if (!roles.Contains(usuario.Rol)) throw new ProhibidoException("Su rol no permite esta operación.");
+        if (!usuario.TieneRol(roles)) throw new ProhibidoException("Su rol no permite esta operación.");
     }
 }

@@ -500,6 +500,9 @@ export interface UsuarioAdmin extends UsuarioResumen {
   correo: string
   rolId: number
   rolNombre: string
+  /** Roles adicionales (script 029). */
+  rolesAdicionales: number[]
+  rolesAdicionalesNombres: string | null
   bloqueado: boolean
   debeCambiarPassword: boolean
   ultimoAcceso: string | null
@@ -625,3 +628,31 @@ export interface RevisionDeReactivo {
   revisor: string | null
 }
 
+
+/** Avisos dentro del sistema (solicitud del 14/12/2026; script 027). */
+export type TipoAviso = 'REVISION_ASIGNADA' | 'REVISION_CANCELADA' | 'REVISION_APROBADA' | 'REVISION_DEVUELTA' | 'REVISION_CORREGIDA'
+
+export interface Aviso {
+  avisoId: number
+  tipo: TipoAviso
+  reactivoId: number | null
+  revisionParId: number | null
+  mensaje: string
+  fechaCreacion: string
+  leido: boolean
+}
+
+export interface MisAvisos {
+  noLeidos: number
+  porTipo: { tipo: TipoAviso; total: number }[]
+  items: Aviso[]
+  /** Solo ADMIN: reactivos que faltan por enviar a revisión par (se calcula al consultar). */
+  pendientes: PendientesRevision | null
+}
+
+export interface PendientesRevision {
+  porRevisar: number
+  nuevos: number
+  corregidos: number
+  editados: number
+}

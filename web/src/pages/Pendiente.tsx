@@ -6,7 +6,7 @@ import { useLocation } from 'react-router-dom'
 export default function Pendiente() {
   const { sesion } = useAuth()
   const { pathname } = useLocation()
-  const texto = sesion ? opcionesDe(sesion.rol).find((o) => pathname.startsWith(o.ruta))?.texto : undefined
+  const texto = sesion ? opcionesDe(sesion.roles).find((o) => pathname.startsWith(o.ruta))?.texto : undefined
 
   return (
     <section>

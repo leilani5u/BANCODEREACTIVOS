@@ -13,11 +13,13 @@ interface Formulario {
   apellidoMaterno: string
   correo: string
   rolId: string
+  /** Roles adicionales (script 029): el mismo usuario puede, p. ej., elaborar y juecear. */
+  adicionales: number[]
   generar: boolean
   password: string
 }
 
-const vacio: Formulario = { nombreUsuario: '', nombre: '', apellidoPaterno: '', apellidoMaterno: '', correo: '', rolId: '', generar: true, password: '' }
+const vacio: Formulario = { nombreUsuario: '', nombre: '', apellidoPaterno: '', apellidoMaterno: '', correo: '', rolId: '', adicionales: [], generar: true, password: '' }
 
 const nombreCompleto = (u: UsuarioAdmin) => [u.nombre, u.apellidoPaterno, u.apellidoMaterno].filter(Boolean).join(' ')
 
@@ -73,7 +75,7 @@ export default function Usuarios() {
   }
 
   function abrirEdicion(u: UsuarioAdmin) {
-    setForm({ ...vacio, nombreUsuario: u.nombreUsuario, nombre: u.nombre, apellidoPaterno: u.apellidoPaterno, apellidoMaterno: u.apellidoMaterno ?? '', correo: u.correo, rolId: String(u.rolId) })
+    setForm({ ...vacio, nombreUsuario: u.nombreUsuario, nombre: u.nombre, apellidoPaterno: u.apellidoPaterno, apellidoMaterno: u.apellidoMaterno ?? '', correo: u.correo, rolId: String(u.rolId), adicionales: u.rolesAdicionales ?? [] })
     setErrores({})
     setErrorForm('')
     setEditando(u)
@@ -96,6 +98,7 @@ export default function Usuarios() {
     const base = {
       nombre: form.nombre.trim(), apellidoPaterno: form.apellidoPaterno.trim(),
       apellidoMaterno: form.apellidoMaterno.trim() || null, correo: form.correo.trim(), rolId: Number(form.rolId),
+      rolesAdicionales: form.adicionales.filter((r) => String(r) !== form.rolId),
     }
     setEnviando(true)
     try {
@@ -131,6 +134,10 @@ export default function Usuarios() {
     }
   }
 
+  const alternarAdicional = (rolId: number) => setForm({
+    ...form,
+    adicionales: form.adicionales.includes(rolId) ? form.adicionales.filter((r) => r !== rolId) : [...form.adicionales, rolId],
+  })
   const campo = (k: keyof Formulario) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
   const msg = (c: string) => errores[c]?.map((m) => <p key={m} className="error" role="alert">{m}</p>)
   const totalPaginas = datos ? Math.max(1, Math.ceil(datos.total / datos.tamano)) : 1
@@ -180,13 +187,28 @@ export default function Usuarios() {
             <label>Apellido paterno<input value={form.apellidoPaterno} onChange={campo('apellidoPaterno')} />{msg('apellidoPaterno')}</label>
             <label>Apellido materno<input value={form.apellidoMaterno} onChange={campo('apellidoMaterno')} />{msg('apellidoMaterno')}</label>
           </div>
-          <label>Rol
+          <label>Rol principal
             <select value={form.rolId} onChange={campo('rolId')}>
               <option value="">Seleccione…</option>
               {roles.filter((r) => r.activo || String(r.rolId) === form.rolId).map((r) => <option key={r.rolId} value={r.rolId}>{r.nombre}</option>)}
             </select>
             {msg('rolId')}
+            <span className="suave">Decide la pantalla de inicio.</span>
           </label>
+          <fieldset className="grupo">
+            <legend>Roles adicionales</legend>
+            <p className="suave" style={{ margin: '0 0 6px' }}>
+              El usuario verá en su menú las secciones de todos sus roles. Un elaborador puede ser también revisor par o juez,
+              pero nunca revisa ni juecea lo que él mismo elaboró.
+            </p>
+            {roles.filter((r) => String(r.rolId) !== form.rolId && (r.activo || form.adicionales.includes(r.rolId))).map((r) => (
+              <label key={r.rolId} className="casilla">
+                <input type="checkbox" checked={form.adicionales.includes(r.rolId)} onChange={() => alternarAdicional(r.rolId)} />
+                {r.nombre}
+              </label>
+            ))}
+            {msg('rolesAdicionales')}
+          </fieldset>
           {nuevo && (
             <fieldset className="grupo">
               <legend>Contraseña inicial</legend>
@@ -214,7 +236,7 @@ export default function Usuarios() {
               <tr key={u.usuarioId}>
                 <td>{u.nombreUsuario}<br /><span className="suave">{u.correo}</span></td>
                 <td>{nombreCompleto(u)}</td>
-                <td>{u.rolNombre}</td>
+                <td>{u.rolNombre}{u.rolesAdicionalesNombres && <><br /><span className="suave">También: {u.rolesAdicionalesNombres}</span></>}</td>
                 <td>
                   <span className={`insignia ${u.activo ? 'estatus-1' : 'estatus-4'}`}>{u.activo ? 'Activo' : 'De baja'}</span>
                   {u.bloqueado && <span className="insignia vencida">Bloqueado</span>}

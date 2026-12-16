@@ -8,7 +8,7 @@ import Listado from './Listado'
 /** Altas, ediciones y selección son del Diseñador; el Administrador solo consulta (RN-09). */
 function SoloDiseñador({ children }: { children: React.ReactNode }) {
   const { sesion } = useAuth()
-  return sesion?.rol === 'DISEÑADOR' ? <>{children}</> : <Navigate to="/examenes" replace />
+  return sesion?.roles.includes('DISEÑADOR') ? <>{children}</> : <Navigate to="/examenes" replace />
 }
 
 export default function Examenes() {

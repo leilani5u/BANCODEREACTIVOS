@@ -36,7 +36,7 @@ public sealed class SugerenciaIaServicio(
 
     private sealed record SugerenciaGuardada(int ContenidoId, int PdaId, SugerenciaReactivo Sugerencia);
 
-    private bool RolPermitido => usuario.Rol == Roles.Admin || Roles.EsElaborador(usuario.Rol);
+    private bool RolPermitido => usuario.TieneRol(Roles.Admin) || Roles.EsElaborador(usuario);
 
     // ---------- Estado para el front ----------
 
@@ -48,14 +48,17 @@ public sealed class SugerenciaIaServicio(
     {
         await using var cn = await fabrica.AbrirAsync(ct);
         var (habilitada, limite, juez) = await ParametrosAsync(cn, ct);
-        var esJuez = usuario.Rol == Roles.Juez;
-        var encendida = esJuez ? habilitada && juez : habilitada;
+        var esJuez = usuario.TieneRol(Roles.Juez);
+        var encendidaJuez = habilitada && juez;
+        // Quien elabora ve el interruptor del alta; quien solo es juez, el suyo (como antes de tener varios roles).
+        var encendida = RolPermitido ? habilitada : esJuez && encendidaJuez;
         var usadas = RolPermitido || esJuez ? await UsadasHoyAsync(cn, ct) : 0;
         return new EstadoIa
         {
             Habilitada = encendida,
             Configurada = cliente.Configurado,
             Disponible = (RolPermitido || esJuez) && encendida && cliente.Configurado,
+            DisponibleJuez = esJuez && encendidaJuez && cliente.Configurado,
             UsadasHoy = usadas,
             LimiteDiario = limite,
         };
@@ -145,7 +148,7 @@ public sealed class SugerenciaIaServicio(
         var autor = await cn.ExecuteScalarAsync<int?>(new CommandDefinition(
             "SELECT CreadoPorUsuarioId FROM dbo.Reactivo WHERE ReactivoId = @id", new { id = r.ReactivoId }, cancellationToken: ct))
             ?? throw new NoEncontradoException("El reactivo no existe.");
-        if (autor != usuario.Id && usuario.Rol != Roles.Admin) throw new ProhibidoException("El reactivo no es suyo.");
+        if (autor != usuario.Id && !usuario.TieneRol(Roles.Admin)) throw new ProhibidoException("El reactivo no es suyo.");
 
         var detalle = JsonSerializer.Serialize(new
         {
@@ -209,7 +212,7 @@ public sealed class SugerenciaIaServicio(
 
     private void ExigirAdmin()
     {
-        if (usuario.Rol != Roles.Admin) throw new ProhibidoException("Solo el administrador puede configurar el asistente de IA.");
+        if (!usuario.TieneRol(Roles.Admin)) throw new ProhibidoException("Solo el administrador puede configurar el asistente de IA.");
     }
 
     private static string LlaveCache(string id) => $"ia:sug:{id}";

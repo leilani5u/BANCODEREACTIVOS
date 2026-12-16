@@ -151,6 +151,36 @@ Revisión par (script 026). El ADMIN asigna un reactivo Registrado a un revisor 
 | FechaConclusion | datetime2(0) | SÍ | |
 | Observaciones | nvarchar(2000) | SÍ | Comentarios de trabajo del revisor (obligatorias al devolver) |
 
+### dbo.Aviso
+Avisos dentro del sistema (script 027): campana del encabezado y aviso al entrar. Los crea el trigger `trg_RevisionPar_Avisos` en la misma transacción que la revisión par. No se envían correos. El aviso al elaborador no dice quién revisó y el aviso al revisor no dice quién elaboró.
+| Columna | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| AvisoId | int IDENTITY | NO | PK |
+| UsuarioId | int | NO | FK → Usuario. Destinatario: solo él lo ve |
+| Tipo | varchar(30) | NO | CHECK: `REVISION_ASIGNADA` y `REVISION_CANCELADA` (al revisor), `REVISION_APROBADA` y `REVISION_DEVUELTA` (al autor del reactivo), `REVISION_CORREGIDA` (a cada ADMIN activo, una vez por devolución, cuando el elaborador corrige el reactivo; la crea `trg_ReactivoVersion_Avisos`) |
+| ReactivoId | int | SÍ | FK → Reactivo |
+| RevisionParId | int | SÍ | FK → RevisionPar |
+| Mensaje | nvarchar(300) | NO | Texto que se muestra (incluye la clave del reactivo) |
+| FechaCreacion | datetime2(0) | NO | Default SYSDATETIME() |
+| FechaLectura | datetime2(0) | SÍ | NULL = sin leer. Se llena al abrirlo, con «Marcar todos como leídos», o solo: el de asignación cuando la revisión se concluye o se cancela, y los de devolución y corrección cuando el reactivo se vuelve a enviar a revisión |
+
+`dbo.fn_ReactivosPorRevisar()` (script 027) devuelve los reactivos que faltan por enviar a revisión par, con `Motivo` NUEVO, CORREGIDO (devuelto y editado después) o EDITADO (aprobado, editado por el ADMIN y de vuelta en Registrado). Excluye los que tienen revisión pendiente, los devueltos aún sin corregir y los que no cumplen 2 respuestas y 1 correcta. Alimenta el aviso de pendientes del ADMIN y el filtro `porRevisar` de `GET /api/reactivos`; no se guarda.
+
+`dbo.fn_ColaboradoresInstrumento(@ReactivoId)` (script 028) devuelve quién colaboró en el instrumento del reactivo: el autor (`ELABORADOR`) y los revisores par con revisión no cancelada (`REVISOR_PAR`) del reactivo y de los demás reactivos de sus evaluaciones vigentes. La usa el trigger `trg_Asignacion_ConflictoJuez` de `dbo.ReactivoAsignacion`, que rechaza con el error 50046 asignar (o reasignar, o reabrir) un reactivo a un juez que aparezca ahí: los jueces pueden ser elaboradores, pero no juecean instrumentos en los que colaboraron (reunión del 15/12/2026).
+
+### dbo.UsuarioRolAdicional (script 029)
+
+Roles adicionales de un usuario, además de su rol principal (`dbo.Usuario.RolId`, que decide la pantalla de inicio). Un usuario puede ser, por ejemplo, Elaborador y Juez a la vez.
+
+| Columna | Tipo | Nulo | Descripción |
+|---|---|---|---|
+| UsuarioId | int | NO | PK, FK a `dbo.Usuario`. |
+| RolId | int | NO | PK, FK a `dbo.Rol`. No puede ser el rol principal (error 50047). |
+| FechaAsignacion | datetime2(0) | NO | Cuándo se dio el rol. |
+| AsignadoPorUsuarioId | int | SÍ | ADMIN que lo asignó. |
+
+El trigger `trg_UsuarioRolAdicional_Reglas` rechaza un rol adicional igual al principal (50047) y registra los cambios en la bitácora (Entidad `Usuario`, Campo `RolAdicional`); `trg_Usuario_RolPrincipal` quita el adicional que coincida cuando cambia el rol principal. `dbo.fn_UsuarioTieneRol` considera el rol principal y los adicionales activos, y `dbo.fn_RolesUsuario(@UsuarioId)` devuelve todos los roles del usuario con `EsPrincipal`. El inicio de sesión lleva todos los roles activos; al cambiarlos se cierra la sesión del usuario.
+
 ## Evaluaciones (exámenes)
 
 ### dbo.Examen

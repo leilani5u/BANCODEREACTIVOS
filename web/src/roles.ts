@@ -10,15 +10,19 @@ export const nombreRol: Record<Rol, string> = {
   ELAB: 'Elaborador de reactivos',
   REVPAR: 'Revisor par',
   JUEZ: 'Juez',
-  DISEÑADOR: 'Diseñador de instrumentos',
+  DISEÑADOR: 'Diseñador de evaluaciones',
 }
 
 /** Roles que elaboran reactivos (los suyos). */
 export const ROLES_ELABORADOR: Rol[] = ['CAPT', 'ELAB']
 /** Roles que revisan como par reactivos de otros elaboradores. */
 export const ROLES_REVISOR: Rol[] = ['CAPT', 'REVPAR']
-export const esElaborador = (rol: Rol) => ROLES_ELABORADOR.includes(rol)
-export const esRevisorPar = (rol: Rol) => ROLES_REVISOR.includes(rol)
+/** Un usuario puede tener varios roles (script 029): las funciones aceptan uno o la lista de la sesión. */
+const lista = (r: Rol | readonly Rol[]): readonly Rol[] => (typeof r === 'string' ? [r] : r)
+export const esElaborador = (rol: Rol | readonly Rol[]) => lista(rol).some((r) => ROLES_ELABORADOR.includes(r))
+export const esRevisorPar = (rol: Rol | readonly Rol[]) => lista(rol).some((r) => ROLES_REVISOR.includes(r))
+/** Si la sesión tiene alguno de los roles buscados. */
+export const tieneRol = (roles: readonly Rol[] | undefined, ...buscados: Rol[]) => !!roles && buscados.some((r) => roles.includes(r))
 
 export interface OpcionMenu {
   ruta: string
@@ -39,4 +43,4 @@ export const menu: OpcionMenu[] = [
   { ruta: '/admin', texto: 'Administración', roles: ['ADMIN'] },
 ]
 
-export const opcionesDe = (rol: Rol) => menu.filter((o) => o.roles.includes(rol))
+export const opcionesDe = (roles: Rol | readonly Rol[]) => menu.filter((o) => o.roles.some((r) => lista(roles).includes(r)))

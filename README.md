@@ -56,6 +56,9 @@ Ejecute los scripts en este orden (el `010` es un script de PowerShell de prueba
 024_asistente_ia.sql               (asistente de IA: parámetros IA_HABILITADA e IA_LIMITE_DIARIO)
 025_linaje_reactivos.sql           (linaje: origen de variantes, versiones cifradas y parámetro IA_JUEZ_HABILITADA)
 026_revision_par_etapas.sql        (revisión par, estatus Revisado/Piloteado/Validado/No validado y etapas Ensamble 0 → Pilotaje → Jueceo → Ensamble 1)
+027_avisos.sql                     (avisos dentro del sistema: al revisor par cuando se le asigna o cancela, al elaborador cuando su reactivo se aprueba o se devuelve, y al ADMIN cuando se corrige un devuelto y cuántos faltan por enviar a revisión par)
+028_conflicto_juez.sql             (un juez no puede juecear un instrumento en el que elaboró o revisó como par algún reactivo)
+029_varios_roles.sql               (un usuario puede tener varios roles: rol principal más roles adicionales; nombres: Elaborador crea reactivos, Diseñador de evaluaciones crea evaluaciones)
 ```
 
 Con `sqlcmd`, desde la raíz del repositorio (PowerShell):
@@ -63,7 +66,7 @@ Con `sqlcmd`, desde la raíz del repositorio (PowerShell):
 ```powershell
 $srv = "(localdb)\MSSQLLocalDB"
 sqllocaldb start MSSQLLocalDB
-foreach ($f in "001_base_datos_esquema","002_tablas","003_indices_catalogos","004_funciones_triggers","005_vistas_procedimientos","007_complementos","011_procedimientos_examen","012_indices_bitacora","013_administracion","015_indicaciones_asignacion","016_acentos_catalogos","017_argumentacion_dificultad","018_dificultad_letras","019_dimensiones_academicas","020_contenidos_ejemplo","021_diagnostico_pilotaje","022_diagnostico_ejemplo","023_carta_confidencialidad","024_asistente_ia","025_linaje_reactivos","026_revision_par_etapas") {
+foreach ($f in "001_base_datos_esquema","002_tablas","003_indices_catalogos","004_funciones_triggers","005_vistas_procedimientos","007_complementos","011_procedimientos_examen","012_indices_bitacora","013_administracion","015_indicaciones_asignacion","016_acentos_catalogos","017_argumentacion_dificultad","018_dificultad_letras","019_dimensiones_academicas","020_contenidos_ejemplo","021_diagnostico_pilotaje","022_diagnostico_ejemplo","023_carta_confidencialidad","024_asistente_ia","025_linaje_reactivos","026_revision_par_etapas","027_avisos","028_conflicto_juez","029_varios_roles") {
     sqlcmd -S $srv -E -C -b -f 65001 -i "database\$f.sql"
 }
 ```
@@ -82,6 +85,7 @@ Queda en `http://localhost:5235`. La configuración de desarrollo está en `src/
 
 - Cadena de conexión a LocalDB (cámbiela si usa otra instancia).
 - Cifrado con proveedor `Local`: genera las llaves en `.llaves-dev/` la primera vez. No suba esa carpeta al repositorio.
+  **Al mover o clonar el proyecto, copie `src\BancoReactivos.Api\.llaves-dev\`** junto con la base: no está en Git y sin ella los reactivos ya cifrados no se pueden abrir («El contenido almacenado no superó la verificación de integridad»). Si faltan las llaves y la base ya tiene reactivos, la API no arranca y lo indica, en lugar de generar llaves nuevas; con la base vacía las genera como siempre.
 - `Desarrollo:SembrarUsuarios`: si la tabla de usuarios está vacía, crea `admin`, `capturista`, `juez` y `diseñador` con la contraseña `Cambiar-123!` y registra la llave de cifrado.
 
 #### Conectar a ReactivosRIMA (DELFIN.seg.guanajuato.gob.mx)
@@ -92,6 +96,13 @@ $env:SBR_SQL_USER = 'usuario_sql'      # la contraseña se pide por consola (o S
 ```
 
 La cadena se arma en memoria y se pasa por variable de entorno del proceso: no se guarda en ningún archivo. Va cifrada (`Encrypt=True`), no siembra usuarios de desarrollo y no debe versionarse ninguna credencial (`.gitignore` ya excluye `appsettings.Local.json`, `secrets.json` y `.env*`). Para producción use una cuenta SQL con permisos mínimos sobre el esquema `dbo` (no `sa` ni db_owner) y guarde la cadena en el almacén de secretos del servidor.
+
+**Actualizar la base de DELFIN.** Los scripts numerados (`025_…`, `026_…`) empiezan con `USE BancoReactivos;`, el nombre de la base local: no los ejecute tal cual en DELFIN. Primero vea qué falta con `scripts\faltantes-rima.sql` (solo lee: lista, por script, los objetos que no existen). Si lo único que falta es del 025 en adelante, ejecute `database\rima_actualizar_025_029.sql`, que ya trae `USE ReactivosRIMA;` y se puede volver a correr si una ejecución anterior se detuvo a medias:
+
+```powershell
+sqlcmd -S DELFIN.seg.guanajuato.gob.mx -d ReactivosRIMA -U usuario_sql -I -f 65001 -W -i scripts\faltantes-rima.sql
+sqlcmd -S DELFIN.seg.guanajuato.gob.mx -d ReactivosRIMA -U usuario_sql -I -f 65001 -b -i database\rima_actualizar_025_029.sql
+```
 
 ### 3. Front
 

@@ -54,7 +54,7 @@ internal sealed class ReporteServicio(FabricaConexiones fabrica, IUsuarioActual 
 
     private void Exigir()
     {
-        if (usuario.Rol is not (Roles.Admin or Roles.Diseñador))
+        if (!usuario.TieneRol(Roles.Admin, Roles.Diseñador))
             throw new ProhibidoException("Su rol no permite consultar los reportes.");
     }
 }

@@ -289,6 +289,6 @@ internal sealed class BitacoraServicio(
 
     private void ExigirAdmin()
     {
-        if (usuario.Rol != Roles.Admin) throw new ProhibidoException("Solo el administrador consulta la bitácora.");
+        if (!usuario.TieneRol(Roles.Admin)) throw new ProhibidoException("Solo el administrador consulta la bitácora.");
     }
 }

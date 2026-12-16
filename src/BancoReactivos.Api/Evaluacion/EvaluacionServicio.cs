@@ -296,7 +296,7 @@ internal sealed class EvaluacionServicio(
             ?? throw new NoEncontradoException("El reactivo no existe.");
 
         // El Diseñador solo consulta los resultados de reactivos Validados (matriz de permisos 4.3).
-        if (usuario.Rol == Roles.Diseñador && r.EstatusId != 3)
+        if (!usuario.TieneRol(Roles.Admin) && r.EstatusId != 3)
             throw new ProhibidoException("Solo puede consultar los resultados de reactivos Validados.");
 
         r.Jueces = (await cn.QueryAsync<ResultadoJuez>(new CommandDefinition(
@@ -406,6 +406,6 @@ internal sealed class EvaluacionServicio(
 
     private void ExigirRol(params string[] roles)
     {
-        if (!roles.Contains(usuario.Rol)) throw new ProhibidoException("Su rol no permite esta operación.");
+        if (!usuario.TieneRol(roles)) throw new ProhibidoException("Su rol no permite esta operación.");
     }
 }

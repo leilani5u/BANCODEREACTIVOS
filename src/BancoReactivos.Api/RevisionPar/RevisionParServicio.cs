@@ -84,7 +84,7 @@ internal sealed class RevisionParServicio(FabricaConexiones fabrica, ReactivoSer
         return new Pagina<RevisionResumen> { Items = filas, Total = total, NumeroPagina = pagina, Tamano = tamano };
     }
 
-    /// <summary>Usuarios activos con la función de revisor par (CAPT o REVPAR), con sus revisiones pendientes.</summary>
+    /// <summary>Usuarios activos con la función de revisor par (CAPT o REVPAR, como rol principal o adicional), con sus revisiones pendientes.</summary>
     public async Task<List<RevisorPar>> RevisoresAsync(CancellationToken ct)
     {
         ExigirAdmin();
@@ -92,10 +92,10 @@ internal sealed class RevisionParServicio(FabricaConexiones fabrica, ReactivoSer
         return (await cn.QueryAsync<RevisorPar>(new CommandDefinition(
             @"SELECT u.UsuarioId, CONCAT(u.Nombre, ' ', u.ApellidoPaterno) AS Nombre,
                      (SELECT COUNT(*) FROM dbo.RevisionPar rp WHERE rp.RevisorUsuarioId = u.UsuarioId AND rp.EstatusRevisionParId = 1) AS Pendientes
-              FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId
-              WHERE u.Activo = 1 AND r.Activo = 1 AND r.Clave IN (@capt, @revpar)
+              FROM dbo.Usuario u
+              WHERE dbo.fn_EsRevisorPar(u.UsuarioId) = 1
               ORDER BY u.Nombre, u.ApellidoPaterno",
-            new { capt = Roles.Capturista, revpar = Roles.RevisorPar }, cancellationToken: ct))).ToList();
+            cancellationToken: ct))).ToList();
     }
 
     public async Task CancelarAsync(int revisionId, CancellationToken ct)
@@ -184,7 +184,7 @@ internal sealed class RevisionParServicio(FabricaConexiones fabrica, ReactivoSer
         var autor = await cn.ExecuteScalarAsync<int?>(new CommandDefinition(
             "SELECT CreadoPorUsuarioId FROM dbo.Reactivo WHERE ReactivoId = @reactivoId", new { reactivoId }, cancellationToken: ct))
             ?? throw new NoEncontradoException("El reactivo no existe.");
-        var esAdmin = usuario.Rol == Roles.Admin;
+        var esAdmin = usuario.TieneRol(Roles.Admin);
         if (!esAdmin && autor != usuario.Id)
             throw new ProhibidoException("Solo el administrador general y el elaborador consultan las revisiones par del reactivo.");
 
@@ -229,11 +229,11 @@ internal sealed class RevisionParServicio(FabricaConexiones fabrica, ReactivoSer
 
     private void ExigirAdmin()
     {
-        if (usuario.Rol != Roles.Admin) throw new ProhibidoException("Su rol no permite esta operación.");
+        if (!usuario.TieneRol(Roles.Admin)) throw new ProhibidoException("Su rol no permite esta operación.");
     }
 
     private void ExigirRevisor()
     {
-        if (!Roles.EsRevisorPar(usuario.Rol)) throw new ProhibidoException("Esta función es del revisor par.");
+        if (!Roles.EsRevisorPar(usuario)) throw new ProhibidoException("Esta función es del revisor par.");
     }
 }

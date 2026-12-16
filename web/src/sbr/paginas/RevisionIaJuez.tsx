@@ -32,7 +32,7 @@ export default function RevisionIaJuez({ asignacionId, aplicar }: { asignacionId
     return () => { vigente = false }
   }, [])
 
-  if (!estado?.disponible) return null
+  if (!estado?.disponibleJuez) return null
   const agotadas = estado.usadasHoy >= estado.limiteDiario
 
   async function pedir() {

@@ -27,7 +27,7 @@
    Redefine objetos de 004, 005, 007, 011, 015 y 019: ejecutelo despues.
    Idempotente.
    ===================================================================== */
-USE BancoReactivos;
+USE ReactivosRIMA;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO

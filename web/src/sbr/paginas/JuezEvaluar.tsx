@@ -54,6 +54,13 @@ export default function JuezEvaluar() {
   const [aviso, setAviso] = useState(state?.aviso ?? '')
   const [enviando, setEnviando] = useState(false)
 
+  // Mientras el juez no guarde su propia dificultad, se muestra marcada la que propuso el elaborador (solo si sigue
+  // vigente: F, M o D). El juez puede cambiarla; al guardar o concluir se envía la que esté marcada.
+  const propuesto = datos?.reactivo.gradoDificultadPropuestoId ?? null
+  const propuestoVigente = datos?.editable && propuesto !== null && grados.some((g) => g.gradoDificultadId === propuesto && g.activo) ? propuesto : null
+  const grado = gradoId ?? propuestoVigente
+  const desdePropuesta = gradoId === null && grado !== null
+
   const aplicar = useCallback((d: EvaluacionJuezDetalle) => {
     setDatos(d)
     setGradoId(d.evaluacion.gradoDificultadId)
@@ -71,7 +78,7 @@ export default function JuezEvaluar() {
 
   function armarCuerpo(): EvaluacionJuezEntrada {
     const c: EvaluacionJuezEntrada = { observacion }
-    if (gradoId !== null) c.gradoDificultadId = gradoId
+    if (grado !== null) c.gradoDificultadId = grado
     return c
   }
 
@@ -79,7 +86,7 @@ export default function JuezEvaluar() {
     setError('')
     setAviso('')
     const locales: Record<string, string[]> = {}
-    if (concluir && gradoId === null) locales.gradoDificultadId = ['El grado de dificultad es obligatorio para concluir.']
+    if (concluir && grado === null) locales.gradoDificultadId = ['El grado de dificultad es obligatorio para concluir.']
     setErrores(locales)
     if (Object.keys(locales).length > 0) return
     if (concluir && !window.confirm('Al concluir enviarás tu valoración y ya no podrás modificarla. ¿Continuar?')) return
@@ -112,9 +119,9 @@ export default function JuezEvaluar() {
 
   const { reactivo, editable } = datos
   const puntuacionAnterior = datos.evaluacion.puntuacion
-  const puedeConcluir = editable && !enviando && gradoId !== null
+  const puedeConcluir = editable && !enviando && grado !== null
   const ayuda = !editable ? 'La valoración está concluida y ya no puede modificarse.'
-    : gradoId === null ? 'Selecciona el grado de dificultad para poder concluir.'
+    : grado === null ? 'Selecciona el grado de dificultad para poder concluir.'
       : 'Todo listo: al concluir ya no podrás modificar tu valoración.'
 
   return (
@@ -153,9 +160,10 @@ export default function JuezEvaluar() {
 <aside style={{ flex: '1 1 360px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
 <section className="sbr-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '22px' }}><h3 style={{ margin: '0px', fontSize: '18px', color: 'var(--sbr-titulo, #004B87)' }}>Tu valoración</h3>
 <fieldset style={{ border: '0px', padding: '0px', margin: '0px', display: 'flex', flexDirection: 'column', gap: '10px' }}><legend style={{ fontSize: '13px', fontWeight: '700', color: 'var(--sbr-t2)', padding: '0px', marginBottom: '10px' }}>Grado de dificultad *</legend>
-<div role="radiogroup" aria-label="Grado de dificultad" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{grados.filter((g) => g.activo || g.gradoDificultadId === gradoId).map((g) => (
-<button key={g.gradoDificultadId} aria-pressed={gradoId === g.gradoDificultadId} className="sbr-seg" style={{ minWidth: '84px', ...(gradoId === g.gradoDificultadId ? SEG_ACTIVO : SEG_INACTIVO) }} type="button" disabled={!editable} onClick={() => setGradoId(g.gradoDificultadId)}><strong style={{ fontSize: '18px' }}><span className="sc-interp">{g.clave ?? g.valor}</span></strong><span style={{ fontSize: '12px' }}><span className="sc-interp">{g.nombre}</span></span></button>
+<div role="radiogroup" aria-label="Grado de dificultad" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>{grados.filter((g) => g.activo || g.gradoDificultadId === grado).map((g) => (
+<button key={g.gradoDificultadId} aria-pressed={grado === g.gradoDificultadId} className="sbr-seg" style={{ minWidth: '84px', ...(grado === g.gradoDificultadId ? SEG_ACTIVO : SEG_INACTIVO) }} type="button" disabled={!editable} onClick={() => setGradoId(g.gradoDificultadId)}><strong style={{ fontSize: '18px' }}><span className="sc-interp">{g.clave ?? g.valor}</span></strong><span style={{ fontSize: '12px' }}><span className="sc-interp">{g.nombre}</span></span></button>
 ))}</div>
+{desdePropuesta && <p style={{ margin: '0px', fontSize: '13px', color: 'var(--sbr-suave)' }}>Marcada según la propuesta del elaborador. Puedes cambiarla.</p>}
 <MensajeError m={errores.gradoDificultadId} />
 </fieldset>
 {puntuacionAnterior !== null && <p style={{ margin: '0px', fontSize: '14px', color: 'var(--sbr-t2)' }}>Puntuación registrada anteriormente: <strong>{puntuacionAnterior.toFixed(2)}</strong> <span style={{ color: 'var(--sbr-suave)' }}>(solo consulta; ya no se captura)</span></p>}

@@ -16,7 +16,7 @@ function iniciales(texto: string) {
  * Botón del icono de usuario del encabezado: abre la tarjeta de la cuenta (institución, nombre, correo y rol,
  * cambiar contraseña y cerrar sesión). Nombre y correo se piden a la API la primera vez que se abre.
  */
-export default function MenuCuenta({ rol, usuario, alCerrarSesion }: { rol?: Rol; usuario?: string; alCerrarSesion?: () => Promise<void> }) {
+export default function MenuCuenta({ rol, roles, usuario, alCerrarSesion }: { rol?: Rol; roles?: readonly Rol[]; usuario?: string; alCerrarSesion?: () => Promise<void> }) {
   const [abierto, setAbierto] = useState(false)
   const [perfil, setPerfil] = useState<Perfil | null>(null)
   const contenedor = useRef<HTMLDivElement>(null)
@@ -73,7 +73,7 @@ export default function MenuCuenta({ rol, usuario, alCerrarSesion }: { rol?: Rol
                 <div className="sbr-cuenta-datos">
                   <strong>{nombre}</strong>
                   {perfil?.correo && <span className="sbr-cuenta-correo">{perfil.correo}</span>}
-                  <span>{nombreRol[rol]} · {usuario}</span>
+                  <span>{(roles?.length ? roles : [rol]).map((r) => nombreRol[r]).join(', ')} · {usuario}</span>
                   <Link to="/cambiar-password" onClick={() => setAbierto(false)}>Cambiar contraseña</Link>
                 </div>
               </div>

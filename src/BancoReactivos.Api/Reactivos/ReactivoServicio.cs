@@ -67,7 +67,7 @@ internal sealed class ReactivoServicio(
         ExigirElaboradorOAdmin();
         var pagina = Math.Max(1, filtro.Pagina ?? 1);
         var tamano = Math.Clamp(filtro.Tamano ?? 20, 1, 100);
-        int? creador = usuario.Rol == Roles.Admin ? null : usuario.Id;
+        int? creador = usuario.TieneRol(Roles.Admin) ? null : usuario.Id;
 
         await using var cn = await fabrica.AbrirAsync(ct);
 
@@ -235,7 +235,7 @@ internal sealed class ReactivoServicio(
         ExigirElaboradorOAdmin();
         await GuardarEdicionAsync(id, e, VersionesReactivo.Edicion, async (cn, fila) =>
         {
-            var esAdmin = usuario.Rol == Roles.Admin;
+            var esAdmin = usuario.TieneRol(Roles.Admin);
             if (!esAdmin && fila.CreadoPorUsuarioId != usuario.Id)
                 throw new ProhibidoException("Solo puede modificar los reactivos que usted elaboró.");
             // Registrado: ADMIN y su elaborador. Revisado, Validado o No validado sin uso: solo ADMIN (vuelve a Registrado
@@ -460,7 +460,7 @@ internal sealed class ReactivoServicio(
 
     private void ExigirElaboradorOAdmin()
     {
-        if (usuario.Rol != Roles.Admin && !Roles.EsElaborador(usuario.Rol))
+        if (!usuario.TieneRol(Roles.Admin) && !Roles.EsElaborador(usuario))
             throw new ProhibidoException("Su rol no permite esta operación.");
     }
 
@@ -493,22 +493,20 @@ internal sealed class ReactivoServicio(
     /// </summary>
     private async Task<bool> PuedeVerAsync(SqlConnection cn, ReactivoFila f, CancellationToken ct)
     {
-        if (usuario.Rol == Roles.Admin) return true;
-        if (Roles.EsElaborador(usuario.Rol) && f.CreadoPorUsuarioId == usuario.Id) return true;
-        if (Roles.EsRevisorPar(usuario.Rol) && await cn.ExecuteScalarAsync<bool>(new CommandDefinition(
+        if (usuario.TieneRol(Roles.Admin)) return true;
+        if (Roles.EsElaborador(usuario) && f.CreadoPorUsuarioId == usuario.Id) return true;
+        if (Roles.EsRevisorPar(usuario) && await cn.ExecuteScalarAsync<bool>(new CommandDefinition(
                 @"SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.RevisionPar
                                                 WHERE ReactivoId = @r AND RevisorUsuarioId = @u AND EstatusRevisionParId <> 4)
                                   THEN 1 ELSE 0 END AS bit)", new { r = f.ReactivoId, u = usuario.Id }, cancellationToken: ct)))
             return true;
-        return usuario.Rol switch
-        {
-            Roles.Juez => await repo.JuezTieneAsignacionAsync(cn, f.ReactivoId, usuario.Id, ct),
-            Roles.Diseñador => f.EstatusReactivoId is Validado or Revisado || await cn.ExecuteScalarAsync<bool>(new CommandDefinition(
+        // Con varios roles (script 029) basta con que alguno de ellos dé acceso.
+        if (usuario.TieneRol(Roles.Juez) && await repo.JuezTieneAsignacionAsync(cn, f.ReactivoId, usuario.Id, ct)) return true;
+        return usuario.TieneRol(Roles.Diseñador)
+            && (f.EstatusReactivoId is Validado or Revisado || await cn.ExecuteScalarAsync<bool>(new CommandDefinition(
                 @"SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.ExamenReactivo er JOIN dbo.Examen e ON e.ExamenId = er.ExamenId
                                                 WHERE er.ReactivoId = @r AND e.EstatusExamenId <> 4)
-                                  THEN 1 ELSE 0 END AS bit)", new { r = f.ReactivoId }, cancellationToken: ct)),
-            _ => false,
-        };
+                                  THEN 1 ELSE 0 END AS bit)", new { r = f.ReactivoId }, cancellationToken: ct)));
     }
 
     private async Task<RespuestaFila> NuevaRespuestaAsync(RespuestaEntrada r, byte orden, CancellationToken ct, int reactivoId = 0)
@@ -576,7 +574,7 @@ internal sealed class ReactivoServicio(
             ReactivoId = f.ReactivoId, Clave = f.Clave, AreaId = f.AreaId, Area = f.Area, EstatusId = f.EstatusReactivoId,
             CicloActual = f.CicloActual, VecesUtilizado = f.VecesUtilizado,
             // Revisor par y juez no deben saber quién elaboró el reactivo: solo el ADMIN y el autor reciben el dato.
-            CreadoPorUsuarioId = usuario.Rol == Roles.Admin || f.CreadoPorUsuarioId == usuario.Id ? f.CreadoPorUsuarioId : 0,
+            CreadoPorUsuarioId = usuario.TieneRol(Roles.Admin) || f.CreadoPorUsuarioId == usuario.Id ? f.CreadoPorUsuarioId : 0,
             GradoDificultadPropuestoId = f.GradoDificultadPropuestoId,
             CampoFormativo = f.CampoFormativo,
             GradoId = f.GradoId, Grado = f.Grado,

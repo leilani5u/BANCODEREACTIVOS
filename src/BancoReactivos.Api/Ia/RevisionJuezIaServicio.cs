@@ -26,7 +26,7 @@ internal sealed class RevisionJuezIaServicio(
 
     public async Task<RevisionIaJuez> RevisarAsync(int asignacionId, CancellationToken ct)
     {
-        if (usuario.Rol != Roles.Juez) throw new ProhibidoException("La revisión con IA es para el juez que evalúa el reactivo.");
+        if (!usuario.TieneRol(Roles.Juez)) throw new ProhibidoException("La revisión con IA es para el juez que evalúa el reactivo.");
 
         await using var cn = await fabrica.AbrirAsync(ct);
         var (habilitada, limite, juez) = await ia.ParametrosAsync(cn, ct);

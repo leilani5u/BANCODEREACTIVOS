@@ -43,6 +43,7 @@ public sealed class FiltroReactivos
     public int? GradoId { get; set; }
     public byte? EstatusId { get; set; }
     public bool? Usado { get; set; }              // VecesUtilizado > 0
+    public bool? PorRevisar { get; set; }         // true: solo los que faltan por enviar a revisión par (fn_ReactivosPorRevisar, script 027)
     public string? Texto { get; set; }            // búsqueda sobre contenido descifrado (en la aplicación)
     public int? Pagina { get; set; }
     public int? Tamano { get; set; }

@@ -8,9 +8,25 @@ namespace BancoReactivos.Api.Seguridad;
 
 public enum EstadoLogin { Exito, CredencialesInvalidas, Bloqueado }
 
+/// <param name="Roles">Todos los roles activos, el principal primero (script 029).</param>
 public sealed record UsuarioSesion(
-    int UsuarioId, string NombreUsuario, string Nombre, string Rol, bool DebeCambiarPassword, int VersionSesion,
-    bool DebeAceptarCarta = false);
+    int UsuarioId, string NombreUsuario, string Nombre, IReadOnlyList<string> Roles, bool DebeCambiarPassword, int VersionSesion,
+    bool DebeAceptarCarta = false)
+{
+    /// <summary>Rol principal: decide la pantalla de inicio.</summary>
+    public string Rol => Roles[0];
+}
+
+/// <summary>Consulta de los roles activos de un usuario, en el mismo orden en el inicio de sesión y al revalidarla.</summary>
+internal static class RolesSesion
+{
+    /// <summary>Para un OUTER APPLY sobre dbo.Usuario u: columna Roles (claves separadas por coma) o NULL si no tiene ninguno activo.</summary>
+    public const string Apply = @"OUTER APPLY (SELECT STRING_AGG(CAST(x.Clave AS nvarchar(20)), N',') WITHIN GROUP (ORDER BY x.EsPrincipal DESC, x.Clave) AS Roles
+                         FROM dbo.fn_RolesUsuario(u.UsuarioId) x WHERE x.Activo = 1) rr";
+
+    public static IReadOnlyList<string> Separar(string? roles) =>
+        string.IsNullOrEmpty(roles) ? [] : roles.Split(',', StringSplitOptions.RemoveEmptyEntries);
+}
 
 public sealed record ResultadoLogin(EstadoLogin Estado, UsuarioSesion? Usuario = null, int MinutosRestantes = 0);
 
@@ -40,22 +56,21 @@ public sealed class ServicioAutenticacion(
         public int UsuarioId { get; set; }
         public string NombreUsuario { get; set; } = "";
         public string Nombre { get; set; } = "";
-        public string Rol { get; set; } = "";
+        public string? Roles { get; set; }
         public string PasswordHash { get; set; } = "";
         public bool Activo { get; set; }
-        public bool RolActivo { get; set; }
         public bool Bloqueado { get; set; }
         public int MinutosRestantes { get; set; }
         public bool DebeCambiarPassword { get; set; }
         public int VersionSesion { get; set; }
     }
 
-    private const string SelectUsuario = @"SELECT u.UsuarioId, u.NombreUsuario, u.Nombre, r.Clave AS Rol, u.PasswordHash,
-                     u.Activo, r.Activo AS RolActivo, u.DebeCambiarPassword, u.VersionSesion,
+    private const string SelectUsuario = @"SELECT u.UsuarioId, u.NombreUsuario, u.Nombre, rr.Roles, u.PasswordHash,
+                     u.Activo, u.DebeCambiarPassword, u.VersionSesion,
                      CAST(CASE WHEN u.BloqueadoHasta > SYSDATETIME() THEN 1 ELSE 0 END AS bit) AS Bloqueado,
                      CASE WHEN u.BloqueadoHasta > SYSDATETIME()
                           THEN DATEDIFF(MINUTE, SYSDATETIME(), u.BloqueadoHasta) + 1 ELSE 0 END AS MinutosRestantes
-              FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId";
+              FROM dbo.Usuario u " + RolesSesion.Apply;
 
     /// <summary>Se entra con el correo institucional (único por usuario), no con el nombre de usuario.</summary>
     public async Task<ResultadoLogin> IniciarSesionAsync(string? correo, string? password, CancellationToken ct)
@@ -81,7 +96,7 @@ public sealed class ServicioAutenticacion(
         }
 
         var verificacion = hasher.VerifyHashedPassword(null!, fila.PasswordHash, password ?? "");
-        if (verificacion == PasswordVerificationResult.Failed || !fila.Activo || !fila.RolActivo)
+        if (verificacion == PasswordVerificationResult.Failed || !fila.Activo || fila.Roles is null)
         {
             await cn.ExecuteAsync(new CommandDefinition(ContarFallo,
                 new { id = fila.UsuarioId, max = o.MaxIntentosFallidos, minutos = o.MinutosBloqueo }, cancellationToken: ct));
@@ -99,7 +114,7 @@ public sealed class ServicioAutenticacion(
 
         log.LogInformation("Inicio de sesión correcto: cuenta {UsuarioId}", fila.UsuarioId);
         return new ResultadoLogin(EstadoLogin.Exito,
-            new UsuarioSesion(fila.UsuarioId, fila.NombreUsuario, fila.Nombre, fila.Rol, fila.DebeCambiarPassword, fila.VersionSesion));
+            new UsuarioSesion(fila.UsuarioId, fila.NombreUsuario, fila.Nombre, RolesSesion.Separar(fila.Roles), fila.DebeCambiarPassword, fila.VersionSesion));
     }
 
     /// <summary>
@@ -139,6 +154,7 @@ public sealed class ServicioAutenticacion(
             new { id = fila.UsuarioId, hash = hasher.HashPassword(null!, nueva!) }, cancellationToken: ct));
 
         log.LogInformation("Contraseña cambiada: cuenta {UsuarioId}", fila.UsuarioId);
-        return new UsuarioSesion(fila.UsuarioId, fila.NombreUsuario, fila.Nombre, fila.Rol, false, version);
+        if (fila.Roles is null) throw new ProhibidoException("La cuenta no tiene un rol activo.");
+        return new UsuarioSesion(fila.UsuarioId, fila.NombreUsuario, fila.Nombre, RolesSesion.Separar(fila.Roles), false, version);
     }
 }
