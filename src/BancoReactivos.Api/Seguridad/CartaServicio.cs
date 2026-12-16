@@ -30,6 +30,9 @@ public sealed class CartaServicio(FabricaConexiones fabrica, ILogger<CartaServic
 {
     public static bool AplicaA(string rol) => rol != Roles.Admin;
 
+    /// <summary>Con varios roles (script 029) aplica si alguno no es ADMIN: un ADMIN que también es juez la acepta.</summary>
+    public static bool AplicaA(IEnumerable<string> roles) => roles.Any(AplicaA);
+
     private const string SelectVigente = @"SELECT c.CartaId, c.Version, c.Titulo, c.Texto, c.FechaPublicacion,
                      a.FechaAceptacion
               FROM dbo.CartaConfidencialidad c
@@ -37,9 +40,9 @@ public sealed class CartaServicio(FabricaConexiones fabrica, ILogger<CartaServic
               WHERE c.Vigente = 1";
 
     /// <summary>Verdadero si el usuario aún no acepta la versión vigente. Sin carta vigente, no hay nada que aceptar.</summary>
-    public async Task<bool> DebeAceptarAsync(int usuarioId, string rol, CancellationToken ct)
+    public async Task<bool> DebeAceptarAsync(int usuarioId, IReadOnlyList<string> roles, CancellationToken ct)
     {
-        if (!AplicaA(rol)) return false;
+        if (!AplicaA(roles)) return false;
         await using var cn = await fabrica.AbrirAsync(ct, usuarioId);
         return await DebeAceptarAsync(cn, usuarioId, ct);
     }
@@ -53,13 +56,13 @@ public sealed class CartaServicio(FabricaConexiones fabrica, ILogger<CartaServic
                     THEN 1 ELSE 0 END AS bit)",
             new { usuarioId }, cancellationToken: ct));
 
-    public async Task<CartaVigente> ObtenerAsync(int usuarioId, string rol, CancellationToken ct)
+    public async Task<CartaVigente> ObtenerAsync(int usuarioId, IReadOnlyList<string> roles, CancellationToken ct)
     {
         await using var cn = await fabrica.AbrirAsync(ct);
         var carta = await cn.QuerySingleOrDefaultAsync<CartaVigente>(new CommandDefinition(
             SelectVigente, new { usuarioId }, cancellationToken: ct))
             ?? throw new NoEncontradoException("No hay una carta de confidencialidad vigente.");
-        carta.Aplica = AplicaA(rol);
+        carta.Aplica = AplicaA(roles);
         return carta;
     }
 
@@ -67,7 +70,7 @@ public sealed class CartaServicio(FabricaConexiones fabrica, ILogger<CartaServic
     /// Registra la aceptación de la versión vigente. Exige que <paramref name="cartaId"/> sea la vigente: si se publicó
     /// otra mientras el usuario leía, debe leer la nueva. Aceptar dos veces la misma no es error.
     /// </summary>
-    public async Task<CartaVigente> AceptarAsync(int usuarioId, string rol, int cartaId, string? ip, CancellationToken ct)
+    public async Task<CartaVigente> AceptarAsync(int usuarioId, IReadOnlyList<string> roles, int cartaId, string? ip, CancellationToken ct)
     {
         await using var cn = await fabrica.AbrirAsync(ct);
         var vigente = await cn.QuerySingleOrDefaultAsync<CartaVigente>(new CommandDefinition(
@@ -88,7 +91,7 @@ public sealed class CartaServicio(FabricaConexiones fabrica, ILogger<CartaServic
             log.LogInformation("Carta de confidencialidad v{Version} aceptada por la cuenta {UsuarioId}", vigente.Version, usuarioId);
             vigente = await cn.QuerySingleAsync<CartaVigente>(new CommandDefinition(SelectVigente, new { usuarioId }, cancellationToken: ct));
         }
-        vigente.Aplica = AplicaA(rol);
+        vigente.Aplica = AplicaA(roles);
         return vigente;
     }
 }

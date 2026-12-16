@@ -5,7 +5,7 @@
    y no crea cuentas. Ejecutar UNA vez con un usuario db_owner.
    Despues, opcional: 014_cuenta_aplicacion.sql (rol sbr_aplicacion de
    privilegios minimos) y asociar a el la cuenta de la aplicacion.
-   Es la concatenacion de 002,003,004,005,007,011,012,013,015,016,017,018,019,021,023,024,025,026.
+   Es la concatenacion de 002,003,004,005,007,011,012,013,015,016,017,018,019,021,023,024,025,026,027,028,029.
    GENERADO: no se edita a mano. Al agregar un script numerado hay que
    regenerar este archivo, o una instalacion nueva quedara sin esas
    columnas y la API fallara al dar de alta y al listar reactivos.
@@ -3883,4 +3883,476 @@ SELECT Clave, Nombre FROM dbo.Rol ORDER BY RolId;
 SELECT EstatusReactivoId, Clave, Nombre FROM dbo.CatEstatusReactivo ORDER BY EstatusReactivoId;
 SELECT EtapaExamenId, Nombre, Evaluaciones = (SELECT COUNT(*) FROM dbo.Examen e WHERE e.EtapaExamenId = c.EtapaExamenId)
 FROM dbo.CatEtapaExamen c ORDER BY EtapaExamenId;
+GO
+
+/* ===== 027 ===== */
+/* =====================================================================
+   SISTEMA DE BANCO DE REACTIVOS (SBR)
+   Script   : 027 - Avisos dentro del sistema (v2.9)
+   Origen   : solicitud del area usuaria del 14/12/2026.
+     - Al revisor par: cuando el ADMIN le asigna un reactivo y cuando le
+       cancela una asignacion.
+     - Al elaborador (autor del reactivo): cuando el revisor par lo
+       aprueba (pasa a Revisado) o lo devuelve con observaciones.
+     - Solo avisos dentro del sistema (campana y aviso al entrar); no se
+       envian correos.
+     - Los avisos los crea un trigger de dbo.RevisionPar, en la misma
+       transaccion que la operacion: no hay asignacion ni conclusion sin
+       su aviso.
+     - Confidencialidad: el aviso al elaborador no dice quien reviso y el
+       aviso al revisor no dice quien elaboro.
+     - Se dan por leidos solos: el de asignacion cuando la revision se
+       concluye o se cancela, y el de devolucion cuando el reactivo se
+       vuelve a enviar a revision par.
+     - Al ADMIN (solicitud del 15/12/2026):
+       * Aviso cuando el elaborador corrige un reactivo devuelto (una sola
+         vez por devolucion; lo crea un trigger de dbo.ReactivoVersion).
+         Queda leido solo cuando el reactivo se vuelve a enviar a revision.
+       * Cuantos reactivos faltan por enviar a revision par: se calcula al
+         consultar (dbo.fn_ReactivosPorRevisar), no se guarda como aviso,
+         asi baja solo cuando el ADMIN los asigna.
+   Requiere 026. Idempotente. Ejecutar con: sqlcmd ... -f 65001
+   ===================================================================== */
+USE ReactivosRIMA;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+IF OBJECT_ID(N'dbo.RevisionPar', N'U') IS NULL
+    THROW 50000, N'Falta el script 026_revision_par_etapas.sql: apliquelo antes que este.', 1;
+GO
+
+/* =====================================================================
+   1) Tabla
+   ===================================================================== */
+IF OBJECT_ID(N'dbo.Aviso', N'U') IS NULL
+CREATE TABLE dbo.Aviso (
+    AvisoId        int IDENTITY(1,1) NOT NULL,
+    UsuarioId      int           NOT NULL,
+    Tipo           varchar(30)   NOT NULL,
+    ReactivoId     int           NULL,
+    RevisionParId  int           NULL,
+    Mensaje        nvarchar(300) NOT NULL,
+    FechaCreacion  datetime2(0)  NOT NULL CONSTRAINT DF_Aviso_Fecha DEFAULT (SYSDATETIME()),
+    FechaLectura   datetime2(0)  NULL,
+    CONSTRAINT PK_Aviso PRIMARY KEY (AvisoId),
+    CONSTRAINT FK_Aviso_Usuario     FOREIGN KEY (UsuarioId)     REFERENCES dbo.Usuario (UsuarioId),
+    CONSTRAINT FK_Aviso_Reactivo    FOREIGN KEY (ReactivoId)    REFERENCES dbo.Reactivo (ReactivoId),
+    CONSTRAINT FK_Aviso_RevisionPar FOREIGN KEY (RevisionParId) REFERENCES dbo.RevisionPar (RevisionParId),
+    CONSTRAINT CK_Aviso_Tipo CHECK (Tipo IN ('REVISION_ASIGNADA', 'REVISION_CANCELADA', 'REVISION_APROBADA',
+                                             'REVISION_DEVUELTA', 'REVISION_CORREGIDA'))
+);
+GO
+-- Bases donde ya se aplico la primera version de este script (sin REVISION_CORREGIDA).
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = N'CK_Aviso_Tipo' AND definition LIKE N'%REVISION_CORREGIDA%')
+BEGIN
+    ALTER TABLE dbo.Aviso DROP CONSTRAINT CK_Aviso_Tipo;
+    ALTER TABLE dbo.Aviso ADD CONSTRAINT CK_Aviso_Tipo CHECK (Tipo IN ('REVISION_ASIGNADA', 'REVISION_CANCELADA',
+        'REVISION_APROBADA', 'REVISION_DEVUELTA', 'REVISION_CORREGIDA'));
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Aviso_Usuario')
+    CREATE INDEX IX_Aviso_Usuario ON dbo.Aviso (UsuarioId, AvisoId DESC) INCLUDE (FechaLectura);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Aviso_NoLeidos')
+    CREATE INDEX IX_Aviso_NoLeidos ON dbo.Aviso (UsuarioId, Tipo) WHERE FechaLectura IS NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Aviso_RevisionPar')
+    CREATE INDEX IX_Aviso_RevisionPar ON dbo.Aviso (RevisionParId) WHERE RevisionParId IS NOT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Aviso_Reactivo')
+    CREATE INDEX IX_Aviso_Reactivo ON dbo.Aviso (ReactivoId) WHERE ReactivoId IS NOT NULL;
+GO
+
+/* =====================================================================
+   2) Trigger: crea los avisos de la revision par
+   ===================================================================== */
+CREATE OR ALTER TRIGGER dbo.trg_RevisionPar_Avisos
+ON dbo.RevisionPar AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DECLARE @ahora datetime2(0) = SYSDATETIME();
+
+    -- Asignacion nueva: aviso al revisor.
+    INSERT dbo.Aviso (UsuarioId, Tipo, ReactivoId, RevisionParId, Mensaje)
+    SELECT i.RevisorUsuarioId, 'REVISION_ASIGNADA', i.ReactivoId, i.RevisionParId,
+           CONCAT(N'Se te asignó el reactivo ', r.Clave, N' para revisión par',
+                  CASE WHEN i.FechaLimite IS NOT NULL
+                       THEN CONCAT(N' (fecha límite: ', CONVERT(char(10), i.FechaLimite, 103), N')') END, N'.')
+    FROM inserted i
+    LEFT JOIN deleted d ON d.RevisionParId = i.RevisionParId
+    JOIN dbo.Reactivo r ON r.ReactivoId = i.ReactivoId
+    WHERE d.RevisionParId IS NULL AND i.EstatusRevisionParId = 1;
+
+    -- Nuevo envio a revision: la devolucion anterior del mismo reactivo (y su correccion, avisada al ADMIN) ya se atendio.
+    UPDATE a SET FechaLectura = @ahora
+    FROM dbo.Aviso a
+    JOIN inserted i ON i.ReactivoId = a.ReactivoId
+    LEFT JOIN deleted d ON d.RevisionParId = i.RevisionParId
+    WHERE d.RevisionParId IS NULL AND a.Tipo IN ('REVISION_DEVUELTA', 'REVISION_CORREGIDA') AND a.FechaLectura IS NULL;
+
+    -- Conclusion o cancelacion de una revision pendiente.
+    INSERT dbo.Aviso (UsuarioId, Tipo, ReactivoId, RevisionParId, Mensaje)
+    SELECT CASE WHEN i.EstatusRevisionParId = 4 THEN i.RevisorUsuarioId ELSE r.CreadoPorUsuarioId END,
+           CASE i.EstatusRevisionParId WHEN 2 THEN 'REVISION_APROBADA'
+                                       WHEN 3 THEN 'REVISION_DEVUELTA'
+                                       ELSE 'REVISION_CANCELADA' END,
+           i.ReactivoId, i.RevisionParId,
+           CASE i.EstatusRevisionParId
+                WHEN 2 THEN CONCAT(N'Tu reactivo ', r.Clave, N' se aprobó en la revisión par y pasó a Revisado.')
+                WHEN 3 THEN CONCAT(N'Tu reactivo ', r.Clave, N' tiene observaciones de la revisión par. Revísalas y corrígelo.')
+                ELSE CONCAT(N'Se canceló la revisión par del reactivo ', r.Clave, N'. Ya no necesitas revisarlo.') END
+    FROM inserted i
+    JOIN deleted d ON d.RevisionParId = i.RevisionParId
+    JOIN dbo.Reactivo r ON r.ReactivoId = i.ReactivoId
+    WHERE d.EstatusRevisionParId = 1 AND i.EstatusRevisionParId IN (2, 3, 4);
+
+    -- La revision ya no esta pendiente: su aviso de asignacion queda leido.
+    UPDATE a SET FechaLectura = @ahora
+    FROM dbo.Aviso a
+    JOIN inserted i ON i.RevisionParId = a.RevisionParId
+    JOIN deleted d ON d.RevisionParId = i.RevisionParId
+    WHERE d.EstatusRevisionParId = 1 AND i.EstatusRevisionParId <> 1
+      AND a.Tipo = 'REVISION_ASIGNADA' AND a.FechaLectura IS NULL;
+END;
+GO
+
+/* =====================================================================
+   3) Reactivos por enviar a revision par (para el ADMIN)
+      Registrados, sin revision pendiente, con al menos 2 respuestas y 1
+      correcta (lo que exige usp_AsignarRevisionPar) y que ademas:
+        NUEVO     : nunca han tenido una revision concluida;
+        CORREGIDO : su ultima revision los devolvio y el contenido cambio
+                    despues (version EDICION del linaje, script 025);
+        EDITADO   : su ultima revision los aprobo, pero el ADMIN los edito
+                    y volvieron a Registrado (RN-12).
+      Los devueltos que aun no se corrigen no cuentan: esperan al elaborador.
+   ===================================================================== */
+CREATE OR ALTER FUNCTION dbo.fn_ReactivosPorRevisar ()
+RETURNS TABLE
+AS
+RETURN
+    SELECT r.ReactivoId,
+           Motivo = CASE WHEN u.RevisionParId IS NULL THEN 'NUEVO'
+                         WHEN u.EstatusRevisionParId = 2 THEN 'EDITADO'
+                         ELSE 'CORREGIDO' END
+    FROM dbo.Reactivo r
+    OUTER APPLY (SELECT TOP 1 p.RevisionParId, p.EstatusRevisionParId, p.FechaConclusion
+                 FROM dbo.RevisionPar p
+                 WHERE p.ReactivoId = r.ReactivoId AND p.EstatusRevisionParId IN (2, 3)
+                 ORDER BY p.RevisionParId DESC) u
+    WHERE r.EstatusReactivoId = 1
+      AND NOT EXISTS (SELECT 1 FROM dbo.RevisionPar p WHERE p.ReactivoId = r.ReactivoId AND p.EstatusRevisionParId = 1)
+      AND (SELECT COUNT(*) FROM dbo.ReactivoRespuesta x WHERE x.ReactivoId = r.ReactivoId) >= 2
+      AND EXISTS (SELECT 1 FROM dbo.ReactivoRespuesta x WHERE x.ReactivoId = r.ReactivoId AND x.EsCorrecta = 1)
+      AND (u.RevisionParId IS NULL
+           OR u.EstatusRevisionParId = 2
+           OR EXISTS (SELECT 1 FROM dbo.ReactivoVersion v
+                      WHERE v.ReactivoId = r.ReactivoId AND v.Motivo = 'EDICION' AND v.FechaVersion >= u.FechaConclusion));
+GO
+
+/* =====================================================================
+   4) Trigger: aviso al ADMIN cuando se corrige un reactivo devuelto
+      Una vez por devolucion y por ADMIN activo; no se avisa al ADMIN que
+      hizo la correccion.
+   ===================================================================== */
+CREATE OR ALTER TRIGGER dbo.trg_ReactivoVersion_Avisos
+ON dbo.ReactivoVersion AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH corregidos AS (
+        SELECT DISTINCT i.ReactivoId, r.Clave, u.RevisionParId, Editor = i.UsuarioId
+        FROM inserted i
+        JOIN dbo.Reactivo r ON r.ReactivoId = i.ReactivoId
+        CROSS APPLY (SELECT TOP 1 p.RevisionParId, p.EstatusRevisionParId
+                     FROM dbo.RevisionPar p
+                     WHERE p.ReactivoId = i.ReactivoId AND p.EstatusRevisionParId IN (2, 3)
+                     ORDER BY p.RevisionParId DESC) u
+        WHERE i.Motivo = 'EDICION' AND r.EstatusReactivoId = 1 AND u.EstatusRevisionParId = 3
+          AND NOT EXISTS (SELECT 1 FROM dbo.RevisionPar p WHERE p.ReactivoId = i.ReactivoId AND p.EstatusRevisionParId = 1)
+    ), admins AS (
+        SELECT u.UsuarioId FROM dbo.Usuario u WHERE dbo.fn_UsuarioTieneRol(u.UsuarioId, 'ADMIN') = 1   -- activo, principal o adicional (029)
+    )
+    INSERT dbo.Aviso (UsuarioId, Tipo, ReactivoId, RevisionParId, Mensaje)
+    SELECT a.UsuarioId, 'REVISION_CORREGIDA', c.ReactivoId, c.RevisionParId,
+           CONCAT(N'El reactivo ', c.Clave, N' se corrigió después de la revisión par y está listo para volver a enviarse.')
+    FROM corregidos c
+    CROSS JOIN admins a
+    WHERE a.UsuarioId <> c.Editor
+      AND NOT EXISTS (SELECT 1 FROM dbo.Aviso x
+                      WHERE x.Tipo = 'REVISION_CORREGIDA' AND x.RevisionParId = c.RevisionParId AND x.UsuarioId = a.UsuarioId);
+END;
+GO
+
+/* =====================================================================
+   5) Comprobacion
+   ===================================================================== */
+SELECT Tabla = OBJECT_NAME(object_id), Indice = name FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.Aviso') AND name IS NOT NULL;
+SELECT Trigger_ = name FROM sys.triggers WHERE name IN (N'trg_RevisionPar_Avisos', N'trg_ReactivoVersion_Avisos');
+SELECT Motivo, Reactivos = COUNT(*) FROM dbo.fn_ReactivosPorRevisar() GROUP BY Motivo;
+GO
+
+/* ===== 028 ===== */
+/* =====================================================================
+   SISTEMA DE BANCO DE REACTIVOS (SBR)
+   Script   : 028 - Conflicto de interes del juez (v2.10)
+   Origen   : reunion con el area usuaria del 15/12/2026.
+     - "Los jueces pueden ser tambien elaboradores, pero no pueden juecear
+       instrumentos en los que hayan colaborado."
+     - Colaboro en el instrumento quien elaboro o reviso como par (revision
+       no cancelada) el reactivo o cualquier otro reactivo de la misma
+       evaluacion vigente (no cancelada).
+     - La regla esta en un trigger de dbo.ReactivoAsignacion: cubre la
+       asignacion y la reasignacion (las dos usan usp_AsignarReactivo).
+     - dbo.fn_ColaboradoresInstrumento sirve tambien para consultar quien
+       no puede juecear un reactivo.
+   Requiere 026. Idempotente. Ejecutar con: sqlcmd ... -I -f 65001
+   ===================================================================== */
+USE ReactivosRIMA;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+IF OBJECT_ID(N'dbo.RevisionPar', N'U') IS NULL
+    THROW 50000, N'Falta el script 026 (revision par y etapas).', 1;
+GO
+
+/* Quienes colaboraron en el instrumento del reactivo: el reactivo mismo y
+   los demas reactivos de sus evaluaciones vigentes. */
+CREATE OR ALTER FUNCTION dbo.fn_ColaboradoresInstrumento (@ReactivoId int)
+RETURNS TABLE
+AS
+RETURN
+    WITH Instrumento AS (
+        SELECT @ReactivoId AS ReactivoId
+        UNION
+        SELECT er2.ReactivoId
+        FROM dbo.ExamenReactivo er
+        JOIN dbo.Examen e ON e.ExamenId = er.ExamenId AND e.EstatusExamenId <> 4
+        JOIN dbo.ExamenReactivo er2 ON er2.ExamenId = er.ExamenId
+        WHERE er.ReactivoId = @ReactivoId
+    )
+    SELECT r.CreadoPorUsuarioId AS UsuarioId, i.ReactivoId, CAST('ELABORADOR' AS varchar(12)) AS Papel
+    FROM Instrumento i
+    JOIN dbo.Reactivo r ON r.ReactivoId = i.ReactivoId
+    UNION ALL
+    SELECT rp.RevisorUsuarioId, i.ReactivoId, CAST('REVISOR_PAR' AS varchar(12))
+    FROM Instrumento i
+    JOIN dbo.RevisionPar rp ON rp.ReactivoId = i.ReactivoId
+    WHERE rp.EstatusRevisionParId <> 4;
+GO
+
+/* Asignaciones nuevas o reabiertas (misma deteccion que trg_Asignacion_Reglas). */
+CREATE OR ALTER TRIGGER dbo.trg_Asignacion_ConflictoJuez
+ON dbo.ReactivoAsignacion AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        LEFT JOIN deleted d ON d.AsignacionId = i.AsignacionId
+        CROSS APPLY dbo.fn_ColaboradoresInstrumento(i.ReactivoId) c
+        WHERE (d.AsignacionId IS NULL
+               OR (d.EstatusAsignacionId = 4 AND i.EstatusAsignacionId <> 4)
+               OR d.JuezUsuarioId <> i.JuezUsuarioId)
+          AND i.EstatusAsignacionId <> 4
+          AND c.UsuarioId = i.JuezUsuarioId)
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 50046, N'El juez colaboro en este instrumento (elaboro o reviso como par alguno de sus reactivos) y no puede juecearlo.', 1;
+    END;
+END;
+GO
+
+/* =====================================================================
+   Verificacion
+   ===================================================================== */
+SELECT Objeto = name, Tipo = type_desc FROM sys.objects
+WHERE name IN (N'fn_ColaboradoresInstrumento', N'trg_Asignacion_ConflictoJuez');
+GO
+
+/* ===== 029 ===== */
+/* =====================================================================
+   SISTEMA DE BANCO DE REACTIVOS (SBR)
+   Script   : 029 - Varios roles por usuario (v2.11)
+   Origen   : reunion con el area usuaria del 15/12/2026 y su respuesta
+              del 16/12/2026.
+     - "Es el mismo usuario, pero diferentes roles, dentro de la misma
+       pantalla": un elaborador puede ser tambien revisor par y juez.
+     - Cada usuario conserva su rol principal (dbo.Usuario.RolId, como
+       antes) y puede tener roles adicionales (dbo.UsuarioRolAdicional).
+     - dbo.fn_UsuarioTieneRol revisa los dos, asi que todos los
+       procedimientos y triggers que ya la usan aceptan los roles
+       adicionales sin cambios.
+     - Si el rol principal pasa a ser uno de los adicionales, el
+       adicional se quita (no se repite).
+     - Los cambios de roles adicionales quedan en la bitacora (Entidad
+       Usuario, Campo RolAdicional).
+     - Los conflictos de interes no dependen del rol: el revisor par no
+       revisa sus reactivos (026) y el juez no juecea instrumentos en los
+       que colaboro (028).
+   Requiere 026. Idempotente. Ejecutar con: sqlcmd ... -I -f 65001
+   ===================================================================== */
+USE ReactivosRIMA;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
+/* 1) Roles adicionales */
+IF OBJECT_ID(N'dbo.UsuarioRolAdicional', N'U') IS NULL
+    CREATE TABLE dbo.UsuarioRolAdicional
+    (
+        UsuarioId            int          NOT NULL,
+        RolId                int          NOT NULL,
+        FechaAsignacion      datetime2(0) NOT NULL CONSTRAINT DF_UsuarioRolAdicional_Fecha DEFAULT SYSDATETIME(),
+        AsignadoPorUsuarioId int          NULL,
+        CONSTRAINT PK_UsuarioRolAdicional PRIMARY KEY (UsuarioId, RolId),
+        CONSTRAINT FK_UsuarioRolAdicional_Usuario FOREIGN KEY (UsuarioId) REFERENCES dbo.Usuario (UsuarioId),
+        CONSTRAINT FK_UsuarioRolAdicional_Rol FOREIGN KEY (RolId) REFERENCES dbo.Rol (RolId),
+        CONSTRAINT FK_UsuarioRolAdicional_AsignadoPor FOREIGN KEY (AsignadoPorUsuarioId) REFERENCES dbo.Usuario (UsuarioId)
+    );
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_UsuarioRolAdicional_Rol' AND object_id = OBJECT_ID(N'dbo.UsuarioRolAdicional'))
+    CREATE INDEX IX_UsuarioRolAdicional_Rol ON dbo.UsuarioRolAdicional (RolId) INCLUDE (UsuarioId);
+GO
+
+/* 2) Un rol adicional nunca repite el principal; altas y bajas a la bitacora */
+CREATE OR ALTER TRIGGER dbo.trg_UsuarioRolAdicional_Reglas
+ON dbo.UsuarioRolAdicional AFTER INSERT, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.Usuario u ON u.UsuarioId = i.UsuarioId AND u.RolId = i.RolId)
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 50047, N'El rol adicional ya es el rol principal del usuario.', 1;
+    END;
+
+    DECLARE @u int = TRY_CONVERT(int, SESSION_CONTEXT(N'UsuarioId'));
+    INSERT dbo.Bitacora (UsuarioId, Entidad, EntidadId, ReactivoId, Accion, Campo, ValorAnterior, ValorNuevo)
+    SELECT @u, 'Usuario', i.UsuarioId, NULL, 'UPDATE', N'RolAdicional', NULL, r.Clave
+    FROM inserted i JOIN dbo.Rol r ON r.RolId = i.RolId
+    UNION ALL
+    SELECT @u, 'Usuario', d.UsuarioId, NULL, 'UPDATE', N'RolAdicional', r.Clave, NULL
+    FROM deleted d JOIN dbo.Rol r ON r.RolId = d.RolId;
+END;
+GO
+
+CREATE OR ALTER TRIGGER dbo.trg_Usuario_RolPrincipal
+ON dbo.Usuario AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF NOT UPDATE(RolId) RETURN;
+    DELETE a
+    FROM dbo.UsuarioRolAdicional a
+    JOIN inserted i ON i.UsuarioId = a.UsuarioId AND i.RolId = a.RolId;
+END;
+GO
+
+/* 3) El usuario tiene el rol si es el principal o uno adicional (activos los dos: usuario y rol) */
+CREATE OR ALTER FUNCTION dbo.fn_UsuarioTieneRol (@UsuarioId int, @RolClave varchar(20))
+RETURNS bit
+AS
+BEGIN
+    RETURN CASE WHEN EXISTS (
+        SELECT 1
+        FROM dbo.Usuario u
+        JOIN dbo.Rol r ON r.RolId = u.RolId
+        WHERE u.UsuarioId = @UsuarioId AND u.Activo = 1 AND r.Activo = 1 AND r.Clave = @RolClave)
+      OR EXISTS (
+        SELECT 1
+        FROM dbo.Usuario u
+        JOIN dbo.UsuarioRolAdicional a ON a.UsuarioId = u.UsuarioId
+        JOIN dbo.Rol r ON r.RolId = a.RolId
+        WHERE u.UsuarioId = @UsuarioId AND u.Activo = 1 AND r.Activo = 1 AND r.Clave = @RolClave)
+    THEN 1 ELSE 0 END;
+END;
+GO
+
+/* Todos los roles del usuario: el principal primero. Para la sesion y las pantallas de administracion. */
+CREATE OR ALTER FUNCTION dbo.fn_RolesUsuario (@UsuarioId int)
+RETURNS TABLE
+AS
+RETURN
+    SELECT r.RolId, r.Clave, r.Nombre, r.Activo, CAST(1 AS bit) AS EsPrincipal
+    FROM dbo.Usuario u JOIN dbo.Rol r ON r.RolId = u.RolId
+    WHERE u.UsuarioId = @UsuarioId
+    UNION ALL
+    SELECT r.RolId, r.Clave, r.Nombre, r.Activo, CAST(0 AS bit)
+    FROM dbo.UsuarioRolAdicional a JOIN dbo.Rol r ON r.RolId = a.RolId
+    WHERE a.UsuarioId = @UsuarioId;
+GO
+
+/* 4) Avance de jueces: tambien quien tiene JUEZ como rol adicional */
+CREATE OR ALTER VIEW dbo.vw_Rep_AvanceJuez
+AS
+SELECT u.UsuarioId AS JuezUsuarioId, u.NombreUsuario AS Juez,
+       COUNT(a.AsignacionId) AS Asignados,
+       COUNT(CASE WHEN a.EstatusAsignacionId = 1 THEN 1 END) AS SinIniciar,
+       COUNT(CASE WHEN a.EstatusAsignacionId = 2 THEN 1 END) AS EnProceso,
+       COUNT(CASE WHEN a.EstatusAsignacionId = 3 THEN 1 END) AS Concluidos,
+       COUNT(CASE WHEN a.EstatusAsignacionId = 4 THEN 1 END) AS Cancelados,
+       COUNT(CASE WHEN a.EstatusAsignacionId IN (1, 2)
+                   AND a.FechaLimite < CAST(SYSDATETIME() AS date) THEN 1 END) AS Vencidos
+FROM dbo.Usuario u
+LEFT JOIN dbo.ReactivoAsignacion a ON a.JuezUsuarioId = u.UsuarioId
+WHERE EXISTS (SELECT 1 FROM dbo.Rol ro WHERE ro.RolId = u.RolId AND ro.Clave = 'JUEZ')
+   OR EXISTS (SELECT 1 FROM dbo.UsuarioRolAdicional x JOIN dbo.Rol ro ON ro.RolId = x.RolId
+              WHERE x.UsuarioId = u.UsuarioId AND ro.Clave = 'JUEZ')
+GROUP BY u.UsuarioId, u.NombreUsuario;
+GO
+
+/* 5) Aviso al ADMIN por correccion (027): tambien a quien tiene ADMIN como rol adicional */
+IF OBJECT_ID(N'dbo.trg_ReactivoVersion_Avisos', N'TR') IS NOT NULL
+    EXEC (N'
+ALTER TRIGGER dbo.trg_ReactivoVersion_Avisos
+ON dbo.ReactivoVersion AFTER INSERT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH corregidos AS (
+        SELECT DISTINCT i.ReactivoId, r.Clave, u.RevisionParId, Editor = i.UsuarioId
+        FROM inserted i
+        JOIN dbo.Reactivo r ON r.ReactivoId = i.ReactivoId
+        CROSS APPLY (SELECT TOP 1 p.RevisionParId, p.EstatusRevisionParId
+                     FROM dbo.RevisionPar p
+                     WHERE p.ReactivoId = i.ReactivoId AND p.EstatusRevisionParId IN (2, 3)
+                     ORDER BY p.RevisionParId DESC) u
+        WHERE i.Motivo = ''EDICION'' AND r.EstatusReactivoId = 1 AND u.EstatusRevisionParId = 3
+          AND NOT EXISTS (SELECT 1 FROM dbo.RevisionPar p WHERE p.ReactivoId = i.ReactivoId AND p.EstatusRevisionParId = 1)
+    ), admins AS (
+        SELECT u.UsuarioId FROM dbo.Usuario u WHERE dbo.fn_UsuarioTieneRol(u.UsuarioId, ''ADMIN'') = 1
+    )
+    INSERT dbo.Aviso (UsuarioId, Tipo, ReactivoId, RevisionParId, Mensaje)
+    SELECT a.UsuarioId, ''REVISION_CORREGIDA'', c.ReactivoId, c.RevisionParId,
+           CONCAT(N''El reactivo '', c.Clave, N'' se corrigió después de la revisión par y está listo para volver a enviarse.'')
+    FROM corregidos c
+    CROSS JOIN admins a
+    WHERE a.UsuarioId <> c.Editor
+      AND NOT EXISTS (SELECT 1 FROM dbo.Aviso x
+                      WHERE x.Tipo = ''REVISION_CORREGIDA'' AND x.RevisionParId = c.RevisionParId AND x.UsuarioId = a.UsuarioId);
+END;');
+GO
+
+/* =====================================================================
+   Nombres de roles (reunion 15/12/2026): quien crea reactivos es el Elaborador;
+   el Diseñador crea las evaluaciones (no reactivos).
+   ===================================================================== */
+UPDATE dbo.Rol SET Nombre = N'Diseñador de evaluaciones', Descripcion = N'Crea las evaluaciones y selecciona sus reactivos; no elabora reactivos' WHERE Clave = N'DISEÑADOR';
+UPDATE dbo.Rol SET Nombre = N'Elaborador de reactivos' WHERE Clave = N'ELAB';
+UPDATE dbo.Rol SET Nombre = N'Elaborador de reactivos y revisor par' WHERE Clave = N'CAPT';
+GO
+
+/* =====================================================================
+   Verificacion
+   ===================================================================== */
+SELECT Objeto = name, Tipo = type_desc FROM sys.objects
+WHERE name IN (N'UsuarioRolAdicional', N'trg_UsuarioRolAdicional_Reglas', N'trg_Usuario_RolPrincipal', N'fn_RolesUsuario');
+SELECT RolesAdicionales = COUNT(*) FROM dbo.UsuarioRolAdicional;
 GO

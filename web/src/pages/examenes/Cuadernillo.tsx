@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api } from '../../api'
+import { api, descargar } from '../../api'
 import { fechaCorta } from '../../fechas'
 import type { ExamenDetalle, Imagen, ReactivoDetalle } from '../../tipos'
 
@@ -61,6 +61,20 @@ export default function Cuadernillo() {
   }, [id])
 
   const listo = !!examen && reactivos.length === examen.reactivos.length
+  const [bajando, setBajando] = useState(false)
+
+  async function bajarWord() {
+    if (!examen) return
+    setBajando(true)
+    setError('')
+    try {
+      await descargar(`/api/examenes/${id}/cuadernillo.docx${conClave ? '?clave=true' : ''}`, `Cuadernillo_${examen.clave}.docx`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo descargar el cuadernillo.')
+    } finally {
+      setBajando(false)
+    }
+  }
 
   return (
     <>
@@ -70,6 +84,7 @@ export default function Cuadernillo() {
         <div className="acciones">
           <Link to={`/examenes/${id}`} className="boton secundario">Volver</Link>
           <button type="button" disabled={!listo || reactivos.length === 0} onClick={() => window.print()}>Imprimir o guardar PDF</button>
+          <button type="button" className="secundario" disabled={!listo || reactivos.length === 0 || bajando} onClick={bajarWord}>Descargar en Word</button>
         </div>
       </div>
       <div className="no-imprimir" style={{ display: 'flex', gap: '18px', alignItems: 'center', flexWrap: 'wrap', margin: '0 0 18px' }}>

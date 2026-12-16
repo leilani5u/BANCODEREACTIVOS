@@ -54,7 +54,7 @@ public sealed class ManejadorExcepciones(ILogger<ManejadorExcepciones> log, IHos
         50038 => (404, "No encontrado", e.Message),
         50010 or 50013 or 50021 or 50031 or 50033 or 50034 or 50035 or 50036 or 50037 or 50041 or 50042 or 50044
             => (409, "Conflicto con el estado del recurso", e.Message),
-        50011 or 50012 or 50020 or 50043 or 50045 => (422, "Regla de negocio incumplida", e.Message),
+        50011 or 50012 or 50020 or 50043 or 50045 or 50046 => (422, "Regla de negocio incumplida", e.Message),
         2627 or 2601 => (409, "Registro duplicado", "Ya existe un registro con ese valor único (por ejemplo, la clave)."),
         547 => (422, "Datos inválidos", "Los datos no cumplen las restricciones de integridad."),
         _ => null,

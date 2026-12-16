@@ -20,6 +20,12 @@ public static class Roles
 
     /// <summary>Si el rol revisa como par reactivos de otros: CAPT o REVPAR.</summary>
     public static bool EsRevisorPar(string rol) => rol is Capturista or RevisorPar;
+
+    /// <summary>Si alguno de los roles del usuario elabora reactivos (script 029: un usuario puede tener varios).</summary>
+    public static bool EsElaborador(IUsuarioActual u) => u.Roles.Any(EsElaborador);
+
+    /// <summary>Si alguno de los roles del usuario revisa como par.</summary>
+    public static bool EsRevisorPar(IUsuarioActual u) => u.Roles.Any(EsRevisorPar);
 }
 
 public sealed class SeguridadOptions
@@ -52,6 +58,10 @@ public static class Reclamaciones
     public const string DebeCambiarPassword = "sbr:cp";
     /// <summary>"1" mientras el usuario no acepte la carta de confidencialidad vigente.</summary>
     public const string DebeAceptarCarta = "sbr:carta";
+    /// <summary>Rol principal (el de dbo.Usuario.RolId): decide la pantalla de inicio.</summary>
+    public const string RolPrincipal = "sbr:rol";
+    /// <summary>Todos los roles activos separados por coma, principal primero: la sesión deja de valer si cambian.</summary>
+    public const string RolesFirma = "sbr:roles";
 }
 
 /// <summary>Tipo de apoyo para <c>IPasswordHasher</c> (el hash no depende del usuario).</summary>
@@ -63,7 +73,12 @@ public interface IUsuarioActual
     bool Autenticado { get; }
     int Id { get; }
     string NombreUsuario { get; }
+    /// <summary>Rol principal. Para autorizar use <see cref="TieneRol"/>: el usuario puede tener otros roles.</summary>
     string Rol { get; }
+    /// <summary>Todos los roles activos del usuario (principal primero).</summary>
+    IReadOnlyList<string> Roles { get; }
+    /// <summary>Si el usuario tiene alguno de los roles indicados.</summary>
+    bool TieneRol(params string[] roles) => roles.Any(Roles.Contains);
 }
 
 public sealed class UsuarioActual(IHttpContextAccessor accesor) : IUsuarioActual
@@ -79,6 +94,10 @@ public sealed class UsuarioActual(IHttpContextAccessor accesor) : IUsuarioActual
     public string NombreUsuario => Principal?.FindFirstValue(ClaimTypes.Name)
         ?? throw new InvalidOperationException("No hay un usuario autenticado.");
 
-    public string Rol => Principal?.FindFirstValue(ClaimTypes.Role)
+    public string Rol => Principal?.FindFirstValue(Reclamaciones.RolPrincipal) ?? Principal?.FindFirstValue(ClaimTypes.Role)
         ?? throw new InvalidOperationException("No hay un usuario autenticado.");
+
+    public IReadOnlyList<string> Roles => Autenticado
+        ? Principal!.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList()
+        : throw new InvalidOperationException("No hay un usuario autenticado.");
 }

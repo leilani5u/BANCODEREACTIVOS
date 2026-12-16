@@ -217,7 +217,7 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
     {
         await using var cn = await fabrica.AbrirAsync(ct);
         var r = await CargarAsync(cn, id, ct);
-        var esAdmin = usuario.Rol == Roles.Admin;
+        var esAdmin = usuario.TieneRol(Roles.Admin);
 
         // Jueces del reactivo en el orden en que se les asignó: para el capturista se muestran como "Juez N".
         var jueces = (await cn.QueryAsync<int>(new CommandDefinition(
@@ -345,7 +345,7 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
                 case (_, _, "5"):
                     ev.Tipo = "REVISADO";
                     ev.Titulo = "Aprobado por el revisor par (Revisado)";
-                    ev.Usuario = usuario.Rol == Roles.Admin ? b.Usuario : null;
+                    ev.Usuario = usuario.TieneRol(Roles.Admin) ? b.Usuario : null;
                     break;
                 case (_, _, "6"):
                     ev.Tipo = "PILOTEADO";
@@ -354,12 +354,12 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
                 case (_, _, "3"):
                     ev.Tipo = "DICTAMEN";
                     ev.Titulo = "Validado";
-                    ev.Usuario = usuario.Rol == Roles.Admin ? b.Usuario : null;
+                    ev.Usuario = usuario.TieneRol(Roles.Admin) ? b.Usuario : null;
                     break;
                 case (_, _, "7"):
                     ev.Tipo = "DICTAMEN";
                     ev.Titulo = "No validado";
-                    ev.Usuario = usuario.Rol == Roles.Admin ? b.Usuario : null;
+                    ev.Usuario = usuario.TieneRol(Roles.Admin) ? b.Usuario : null;
                     break;
                 default:
                     ev.Tipo = "REAPERTURA";
@@ -376,11 +376,11 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
               FROM dbo.RevisionPar rp JOIN dbo.Usuario u ON u.UsuarioId = rp.RevisorUsuarioId
               WHERE rp.ReactivoId = @id", new { id }, cancellationToken: ct)))
         {
-            var revisor = usuario.Rol == Roles.Admin ? rp.Revisor : "Revisor par";
+            var revisor = usuario.TieneRol(Roles.Admin) ? rp.Revisor : "Revisor par";
             linaje.Eventos.Add(new EventoLinaje
             {
                 Fecha = rp.FechaAsignacion, Tipo = "REVISION_PAR",
-                Titulo = $"Enviado a revisión par{(usuario.Rol == Roles.Admin ? $" ({rp.Revisor})" : "")}, ciclo {rp.Ciclo}",
+                Titulo = $"Enviado a revisión par{(usuario.TieneRol(Roles.Admin) ? $" ({rp.Revisor})" : "")}, ciclo {rp.Ciclo}",
             });
             if (rp.FechaConclusion is { } finRp && rp.EstatusRevisionParId is 2 or 3)
                 linaje.Eventos.Add(new EventoLinaje
@@ -444,7 +444,7 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
             ?? throw new NoEncontradoException("La versión no existe.");
 
         var quien = v.Nombre;
-        if (v.Motivo == VersionesReactivo.Juez && usuario.Rol != Roles.Admin)
+        if (v.Motivo == VersionesReactivo.Juez && !usuario.TieneRol(Roles.Admin))
         {
             var orden = (await cn.QueryAsync<int>(new CommandDefinition(
                 @"SELECT JuezUsuarioId FROM dbo.ReactivoAsignacion WHERE ReactivoId = @id
@@ -468,7 +468,7 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
     /// <summary>Carga el reactivo y aplica el permiso: ADMIN, o el capturista que lo registró.</summary>
     private async Task<ReactivoBase> CargarAsync(SqlConnection cn, int id, CancellationToken ct)
     {
-        if (usuario.Rol != Roles.Admin && !Roles.EsElaborador(usuario.Rol))
+        if (!usuario.TieneRol(Roles.Admin) && !Roles.EsElaborador(usuario))
             throw new ProhibidoException("Su rol no permite consultar el linaje de los reactivos.");
         var r = await cn.QuerySingleOrDefaultAsync<ReactivoBase>(new CommandDefinition(
             @"SELECT r.ReactivoId, r.Clave, r.CreadoPorUsuarioId, CONCAT(u.Nombre, ' ', u.ApellidoPaterno) AS Creador,
@@ -478,7 +478,7 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
               LEFT JOIN dbo.Reactivo o ON o.ReactivoId = r.ReactivoOrigenId
               WHERE r.ReactivoId = @id", new { id }, cancellationToken: ct))
             ?? throw new NoEncontradoException("El reactivo no existe.");
-        if (usuario.Rol != Roles.Admin && r.CreadoPorUsuarioId != usuario.Id)
+        if (!usuario.TieneRol(Roles.Admin) && r.CreadoPorUsuarioId != usuario.Id)
             throw new ProhibidoException("Solo puede consultar el linaje de los reactivos que usted capturó.");
         return r;
     }
@@ -525,7 +525,7 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
                 {
                     ReactivoId = f.ReactivoId, Clave = f.Clave, Estatus = f.Estatus, ReactivoOrigenId = f.ReactivoOrigenId, Nivel = f.Nivel,
                     EsActual = f.ReactivoId == r.ReactivoId,
-                    PuedeVer = usuario.Rol == Roles.Admin || f.CreadoPor == usuario.Id,
+                    PuedeVer = usuario.TieneRol(Roles.Admin) || f.CreadoPor == usuario.Id,
                 });
                 Agregar(f.ReactivoId);
             }
@@ -536,7 +536,7 @@ internal sealed class LinajeServicio(FabricaConexiones fabrica, IServicioCifrado
             resultado.Add(new MiembroFamilia
             {
                 ReactivoId = raiz.ReactivoId, Clave = raiz.Clave, Estatus = raiz.Estatus, Nivel = 0,
-                EsActual = raiz.ReactivoId == r.ReactivoId, PuedeVer = usuario.Rol == Roles.Admin || raiz.CreadoPor == usuario.Id,
+                EsActual = raiz.ReactivoId == r.ReactivoId, PuedeVer = usuario.TieneRol(Roles.Admin) || raiz.CreadoPor == usuario.Id,
             });
             Agregar(raiz.ReactivoId);
         }

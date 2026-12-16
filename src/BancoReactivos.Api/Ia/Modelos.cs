@@ -48,6 +48,9 @@ public sealed class EstadoIa
 {
     /// <summary>true si este usuario puede pedir sugerencias ahora (rol, encendido y configurado).</summary>
     public bool Disponible { get; set; }
+    /// <summary>true si puede pedir la revisión con IA como juez (necesita además IA_JUEZ_HABILITADA). Con varios roles
+    /// (script 029) un elaborador que también es juez tiene los dos interruptores por separado.</summary>
+    public bool DisponibleJuez { get; set; }
     public bool Habilitada { get; set; }
     public bool Configurada { get; set; }
     public int UsadasHoy { get; set; }

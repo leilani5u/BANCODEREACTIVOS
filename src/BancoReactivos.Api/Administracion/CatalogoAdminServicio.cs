@@ -20,7 +20,8 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
         await using var cn = await fabrica.AbrirAsync(ct);
         var roles = (await cn.QueryAsync<RolResumen>(new CommandDefinition(
             @"SELECT r.RolId, r.Clave, r.Nombre, r.Descripcion, r.Activo,
-                     (SELECT COUNT(*) FROM dbo.Usuario u WHERE u.RolId = r.RolId AND u.Activo = 1) AS NumUsuarios
+                     (SELECT COUNT(*) FROM dbo.Usuario u WHERE u.Activo = 1 AND (u.RolId = r.RolId
+                         OR EXISTS (SELECT 1 FROM dbo.UsuarioRolAdicional a WHERE a.UsuarioId = u.UsuarioId AND a.RolId = r.RolId))) AS NumUsuarios
               FROM dbo.Rol r ORDER BY r.RolId", cancellationToken: ct))).ToList();
         roles.ForEach(r => r.EsDelSistema = RolesDelSistema.Contains(r.Clave));
         return roles;
@@ -215,7 +216,8 @@ internal sealed partial class CatalogoAdminServicio(FabricaConexiones fabrica)
     {
         var r = await cn.QuerySingleOrDefaultAsync<RolResumen>(new CommandDefinition(
             @"SELECT r.RolId, r.Clave, r.Nombre, r.Descripcion, r.Activo,
-                     (SELECT COUNT(*) FROM dbo.Usuario u WHERE u.RolId = r.RolId AND u.Activo = 1) AS NumUsuarios
+                     (SELECT COUNT(*) FROM dbo.Usuario u WHERE u.Activo = 1 AND (u.RolId = r.RolId
+                         OR EXISTS (SELECT 1 FROM dbo.UsuarioRolAdicional a WHERE a.UsuarioId = u.UsuarioId AND a.RolId = r.RolId))) AS NumUsuarios
               FROM dbo.Rol r WHERE r.RolId = @id", new { id }, cancellationToken: ct))
             ?? throw new NoEncontradoException("El rol no existe.");
         r.EsDelSistema = RolesDelSistema.Contains(r.Clave);

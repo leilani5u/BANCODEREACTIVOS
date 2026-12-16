@@ -11,8 +11,10 @@ import { CHIP_ESTATUS, fecha, num, paginasVisibles } from '../formato'
 const TAMANO = 20
 type Destino = 'revision' | 'jueceo'
 
-interface Filtros { clave: string; areaId: string; estatusId: string; usado: string; texto: string }
-const vacios: Filtros = { clave: '', areaId: '', estatusId: '', usado: '', texto: '' }
+/** `revision`: 'porRevisar' muestra solo los que faltan por enviar a revisión par (ADMIN; llega desde los avisos con ?porRevisar=1). */
+interface Filtros { clave: string; areaId: string; estatusId: string; usado: string; texto: string; revision: string }
+const vacios: Filtros = { clave: '', areaId: '', estatusId: '', usado: '', texto: '', revision: '' }
+const POR_REVISAR: Filtros = { ...vacios, revision: 'porRevisar' }
 
 const MAX_EXPORTAR = 5000   // filas por exportación
 
@@ -23,6 +25,7 @@ function consulta(f: Filtros, pagina: number, tamano = TAMANO) {
   if (f.estatusId) p.set('estatusId', f.estatusId)
   if (f.usado) p.set('usado', f.usado)
   if (f.texto.trim()) p.set('texto', f.texto.trim())
+  if (f.revision === 'porRevisar') p.set('porRevisar', 'true')
   return p.toString()
 }
 
@@ -31,10 +34,12 @@ function consulta(f: Filtros, pagina: number, tamano = TAMANO) {
 export default function Reactivos() {
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const { sesion } = useAuth()
-  const esAdmin = sesion?.rol === 'ADMIN'
+  const esAdmin = !!sesion?.roles.includes('ADMIN')
   const [areas, setAreas] = useState<Area[]>([])
-  const [borrador, setBorrador] = useState<Filtros>(vacios)
-  const [aplicados, setAplicados] = useState<Filtros>(vacios)
+  const { state, search } = useLocation() as { state: { reactivos?: [number, string][]; destino?: Destino } | null; search: string }
+  const porRevisarUrl = esAdmin && new URLSearchParams(search).get('porRevisar') === '1'
+  const [borrador, setBorrador] = useState<Filtros>(porRevisarUrl ? POR_REVISAR : vacios)
+  const [aplicados, setAplicados] = useState<Filtros>(porRevisarUrl ? POR_REVISAR : vacios)
   const [pagina, setPagina] = useState(1)
   const [datos, setDatos] = useState<Pagina<ReactivoResumen> | null>(null)
   const [error, setError] = useState('')
@@ -42,11 +47,16 @@ export default function Reactivos() {
   /** Reactivos marcados para enviar a jueces (solo el administrador asigna). Se conservan al cambiar de página. */
   // Puede llegar ya armada desde Asignaciones ("Agregar desde el listado").
   // Desde el 11/12/2026 hay dos destinos: revisión par (Registrados) y jueceo (Piloteados o En jueceo).
-  const { state } = useLocation() as { state: { reactivos?: [number, string][]; destino?: Destino } | null }
   const [seleccion, setSeleccion] = useState<Map<number, string>>(() => new Map(state?.reactivos ?? []))
   const [destino, setDestinoEstado] = useState<Destino>(state?.destino ?? 'revision')
   const elegible = destino === 'revision' ? puedeEnviarARevision : puedeEnviarAJueces
   const rutaDestino = destino === 'revision' ? '/sbr/asignaciones/revision-par' : '/sbr/asignaciones'
+  // Si ya estaba en el listado y abre el aviso de pendientes, la ruta cambia sin volver a montar la pantalla.
+  const [busquedaAnterior, setBusquedaAnterior] = useState(search)
+  if (search !== busquedaAnterior) {
+    setBusquedaAnterior(search)
+    if (porRevisarUrl) { setBorrador(POR_REVISAR); setAplicados(POR_REVISAR); setPagina(1); setDestinoEstado('revision') }
+  }
   function setDestino(d: Destino) {
     if (d === destino) return
     setDestinoEstado(d)
@@ -140,6 +150,7 @@ export default function Reactivos() {
 <label className="sbr-fld">Disciplina<select value={borrador.areaId} onChange={campo('areaId')}><option value="">Todas</option>{areas.map((a) => <option key={a.areaId} value={a.areaId}>{a.nombre}</option>)}</select></label>
 <label className="sbr-fld">Estatus<select value={borrador.estatusId} onChange={campo('estatusId')}><option value="">Todos</option>{estatusReactivo.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
 <label className="sbr-fld">Uso<select value={borrador.usado} onChange={campo('usado')}><option value="">Todos</option><option value="false">No utilizados</option><option value="true">Utilizados</option></select></label>
+{esAdmin && <label className="sbr-fld">Revisión par<select value={borrador.revision} onChange={campo('revision')}><option value="">Todos</option><option value="porRevisar">Por enviar a revisión par</option></select></label>}
 <label className="sbr-fld">Texto del reactivo<input placeholder="Buscar en contenido" type="search" value={borrador.texto} onChange={campo('texto')} /></label>
 <div style={{ display: 'flex', gap: '8px' }}><button className="sbr-btn sbr-btn-p sbr-ico-buscar" style={{ flex: '1 1 0%' }} type="button" onClick={() => { filtrar(); setFiltrosAbiertos(false) }}>Filtrar</button><button className="sbr-btn sbr-btn-g sbr-ico-limpiar" type="button" onClick={limpiar}>Limpiar</button></div>
 </section>
@@ -157,7 +168,7 @@ export default function Reactivos() {
 {datos?.items.map((r) => (
 <tr key={r.reactivoId}>{esAdmin && <td><input aria-label={`Seleccionar ${r.clave}`} style={{ width: '18px', height: '18px' }} type="checkbox" checked={seleccion.has(r.reactivoId)} disabled={!elegible(r)} onChange={(e) => marcar(r, e.target.checked)} /></td>}<td><strong>{r.clave}</strong></td><td>{r.area}</td><td>{r.grado ?? <span style={{ color: 'var(--sbr-suave)' }}>Sin grado</span>}</td><td><span className="sbr-chip" style={CHIP_ESTATUS[r.estatusId]}>{r.estatus}</span>{r.vecesUtilizado > 0 && <>{' '}<span className="sbr-chip" style={{ background: 'var(--sbr-mor-f)', color: 'var(--sbr-mor)' }}>Utilizado</span></>}</td><td>{r.numRespuestas} · {r.numCorrectas} {r.numCorrectas === 1 ? 'correcta' : 'correctas'}</td><td>{r.tieneImagen ? 'Sí' : 'No'}</td><td>{r.vecesUtilizado}</td><td>{r.registro}</td><td>{fecha(r.fechaCreacion)}</td><td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{<Link aria-label={`Ver detalle de ${r.clave}`} className="sbr-act" to={`/reactivos/${r.reactivoId}`}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>Ver</Link>}{r.enExamenVigente
   ? <span className="sbr-act sbr-act-quieto" title="Utilizado en una evaluación vigente"><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><rect height="10" rx="2" width="16" x="4" y="11" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>Solo lectura</span>
-  : sesion && puedeEditar(r, sesion.rol) && <Link aria-label={`Editar ${r.clave}`} className="sbr-act" to={`/sbr/reactivos/${r.reactivoId}/editar`}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>Editar</Link>}{esAdmin && puedeEnviarARevision(r) && <Link aria-label={`Enviar ${r.clave} a revisión par`} className="sbr-act" to="/sbr/asignaciones/revision-par" state={{ reactivos: [[r.reactivoId, r.clave]] }}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>Revisión par</Link>}{esAdmin && puedeEnviarAJueces(r) && <Link aria-label={`Enviar ${r.clave} a jueceo`} className="sbr-act" to="/sbr/asignaciones" state={{ reactivos: [[r.reactivoId, r.clave]] }}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>Jueceo</Link>}</td></tr>
+  : sesion && puedeEditar(r, sesion.roles) && <Link aria-label={`Editar ${r.clave}`} className="sbr-act" to={`/sbr/reactivos/${r.reactivoId}/editar`}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>Editar</Link>}{esAdmin && puedeEnviarARevision(r) && <Link aria-label={`Enviar ${r.clave} a revisión par`} className="sbr-act" to="/sbr/asignaciones/revision-par" state={{ reactivos: [[r.reactivoId, r.clave]] }}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>Revisión par</Link>}{esAdmin && puedeEnviarAJueces(r) && <Link aria-label={`Enviar ${r.clave} a jueceo`} className="sbr-act" to="/sbr/asignaciones" state={{ reactivos: [[r.reactivoId, r.clave]] }}><svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>Jueceo</Link>}</td></tr>
 ))}
 {datos && datos.items.length === 0 && <tr><td colSpan={esAdmin ? 11 : 10} style={{ color: 'var(--sbr-suave)' }}>No hay reactivos con esos filtros.</td></tr>}
 </tbody>

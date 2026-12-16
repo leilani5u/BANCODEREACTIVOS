@@ -73,7 +73,7 @@ export const PASOS_GUIA: Record<Rol, PasoGuia[]> = {
     },
     {
       titulo: '1. Prepare usuarios y catálogos',
-      texto: 'Dé de alta a los usuarios y asígneles su rol: Elaborador y revisor par, solo Elaborador, solo Revisor par, Juez o Diseñador. La contraseña temporal se muestra una sola vez: cópiela.',
+      texto: 'Dé de alta a los usuarios y asígneles su rol principal (Elaborador y revisor par, solo Elaborador, solo Revisor par, Juez o Diseñador de evaluaciones) y, si hace falta, roles adicionales: por ejemplo, un elaborador que también es juez. La contraseña temporal se muestra una sola vez: cópiela.',
       ruta: '/admin/usuarios',
       accion: 'Ir a Administración',
     },
@@ -143,7 +143,7 @@ export const PASOS_GUIA: Record<Rol, PasoGuia[]> = {
   DISEÑADOR: [
     {
       titulo: 'Qué hace el diseñador',
-      texto: 'Usted arma las evaluaciones por etapas. Ensamble 0: el cuadernillo de pilotaje con reactivos Revisados. Ensamble 1: el cuadernillo final, solo con reactivos Validados. El administrador general avanza las etapas.',
+      texto: 'Usted crea las evaluaciones (no elabora reactivos: eso es del Elaborador) y las arma por etapas. Ensamble 0: el cuadernillo de pilotaje con reactivos Revisados. Ensamble 1: el cuadernillo final, solo con reactivos Validados. El administrador general avanza las etapas.',
     },
     {
       titulo: '1. Cree una evaluación',

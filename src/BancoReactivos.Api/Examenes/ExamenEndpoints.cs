@@ -51,6 +51,19 @@ public static class ExamenEndpoints
             return Results.NoContent();
         });
 
+        // ---- Productos finales (reunión 15/12/2026): cuadernillo en Word y tabla de especificaciones en Excel ----
+        g.MapGet("/{id:int}/cuadernillo.docx", async (int id, bool? clave, ExportacionExamenServicio s, CancellationToken ct) =>
+        {
+            var archivo = await s.CuadernilloWordAsync(id, clave == true, ct);
+            return Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
+        });
+
+        g.MapGet("/{id:int}/especificaciones.xlsx", async (int id, ExportacionExamenServicio s, CancellationToken ct) =>
+        {
+            var archivo = await s.EspecificacionesAsync(id, ct);
+            return Results.File(archivo.Contenido, archivo.TipoContenido, archivo.Nombre);
+        });
+
         g.MapPut("/{id:int}/orden", async (int id, OrdenReactivos o, ExamenServicio s, CancellationToken ct) =>
             Results.Ok(await s.OrdenarAsync(id, o, ct)));
 

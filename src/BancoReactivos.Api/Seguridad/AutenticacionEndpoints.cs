@@ -34,7 +34,7 @@ public static class AutenticacionEndpoints
             switch (r.Estado)
             {
                 case EstadoLogin.Exito:
-                    var sesion = r.Usuario! with { DebeAceptarCarta = await carta.DebeAceptarAsync(r.Usuario!.UsuarioId, r.Usuario.Rol, ct) };
+                    var sesion = r.Usuario! with { DebeAceptarCarta = await carta.DebeAceptarAsync(r.Usuario!.UsuarioId, r.Usuario.Roles, ct) };
                     await IniciarSesionCookie(http, sesion);
                     return Results.Ok(Respuesta(sesion));
                 case EstadoLogin.Bloqueado:
@@ -54,7 +54,7 @@ public static class AutenticacionEndpoints
 
         grupo.MapGet("/yo", (IUsuarioActual usuario, HttpContext http) => Results.Ok(new
         {
-            usuarioId = usuario.Id, nombreUsuario = usuario.NombreUsuario, rol = usuario.Rol,
+            usuarioId = usuario.Id, nombreUsuario = usuario.NombreUsuario, rol = usuario.Rol, roles = usuario.Roles,
             debeCambiarPassword = http.User.HasClaim(Reclamaciones.DebeCambiarPassword, "1"),
             debeAceptarCarta = http.User.HasClaim(Reclamaciones.DebeAceptarCarta, "1"),
         })).RequireAuthorization();
@@ -74,7 +74,7 @@ public static class AutenticacionEndpoints
             CartaServicio carta, IMemoryCache cache, HttpContext http, CancellationToken ct) =>
         {
             var sesion = await auth.CambiarPasswordAsync(usuario.Id, s.Actual, s.Nueva, ct);
-            sesion = sesion with { DebeAceptarCarta = await carta.DebeAceptarAsync(sesion.UsuarioId, sesion.Rol, ct) };
+            sesion = sesion with { DebeAceptarCarta = await carta.DebeAceptarAsync(sesion.UsuarioId, sesion.Roles, ct) };
             ValidadorSesion.Invalidar(cache, sesion.UsuarioId);
             await IniciarSesionCookie(http, sesion);        // la sesión actual se renueva con la nueva versión
             return Results.Ok(Respuesta(sesion));
@@ -82,16 +82,16 @@ public static class AutenticacionEndpoints
 
         // Carta de confidencialidad (reunión del 03/12/2026). Permitidas también antes de aceptarla: son la única salida.
         grupo.MapGet("/carta", (IUsuarioActual usuario, CartaServicio carta, CancellationToken ct) =>
-            carta.ObtenerAsync(usuario.Id, usuario.Rol, ct)).RequireAuthorization();
+            carta.ObtenerAsync(usuario.Id, usuario.Roles, ct)).RequireAuthorization();
 
         grupo.MapPost("/carta/aceptar", async (AceptacionCartaSolicitud s, IUsuarioActual usuario, CartaServicio carta,
             HttpContext http, CancellationToken ct) =>
         {
-            var aceptada = await carta.AceptarAsync(usuario.Id, usuario.Rol, s.CartaId,
+            var aceptada = await carta.AceptarAsync(usuario.Id, usuario.Roles, s.CartaId,
                 http.Connection.RemoteIpAddress?.ToString(), ct);
             // La sesión se renueva sin la marca: desde ahora puede usar el resto de la API.
             var sesion = new UsuarioSesion(usuario.Id, usuario.NombreUsuario, http.User.FindFirstValue(ClaimTypes.Name) ?? usuario.NombreUsuario,
-                usuario.Rol, http.User.HasClaim(Reclamaciones.DebeCambiarPassword, "1"),
+                usuario.Roles, http.User.HasClaim(Reclamaciones.DebeCambiarPassword, "1"),
                 int.Parse(http.User.FindFirstValue(Reclamaciones.VersionSesion)!), DebeAceptarCarta: false);
             await IniciarSesionCookie(http, sesion);
             return Results.Ok(aceptada);
@@ -101,7 +101,7 @@ public static class AutenticacionEndpoints
     }
 
     private static object Respuesta(UsuarioSesion u) =>
-        new { u.UsuarioId, u.NombreUsuario, u.Nombre, u.Rol, u.DebeCambiarPassword, u.DebeAceptarCarta };
+        new { u.UsuarioId, u.NombreUsuario, u.Nombre, u.Rol, u.Roles, u.DebeCambiarPassword, u.DebeAceptarCarta };
 
     private static Task IniciarSesionCookie(HttpContext http, UsuarioSesion u)
     {
@@ -109,7 +109,9 @@ public static class AutenticacionEndpoints
         [
             new Claim(ClaimTypes.NameIdentifier, u.UsuarioId.ToString()),
             new Claim(ClaimTypes.Name, u.NombreUsuario),
-            new Claim(ClaimTypes.Role, u.Rol),
+            .. u.Roles.Select(r => new Claim(ClaimTypes.Role, r)),         // un usuario puede tener varios roles (script 029)
+            new Claim(Reclamaciones.RolPrincipal, u.Rol),
+            new Claim(Reclamaciones.RolesFirma, string.Join(',', u.Roles)),
             new Claim(Reclamaciones.VersionSesion, u.VersionSesion.ToString()),
             new Claim(Reclamaciones.DebeCambiarPassword, u.DebeCambiarPassword ? "1" : "0"),
             new Claim(Reclamaciones.DebeAceptarCarta, u.DebeAceptarCarta ? "1" : "0"),

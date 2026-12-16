@@ -23,7 +23,7 @@ function InicioRol() {
 
 function SoloRoles({ roles, children }: { roles: Rol[]; children: React.ReactNode }) {
   const { sesion } = useAuth()
-  return sesion && roles.includes(sesion.rol) ? <>{children}</> : <Navigate to="/" replace />
+  return sesion && roles.some((r) => sesion.roles.includes(r)) ? <>{children}</> : <Navigate to="/" replace />
 }
 
 export default function App() {

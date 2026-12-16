@@ -69,7 +69,9 @@ builder.Services.AddScoped<ReactivoServicio>();
 builder.Services.AddScoped<LinajeServicio>();
 builder.Services.AddScoped<EvaluacionServicio>();
 builder.Services.AddScoped<BancoReactivos.Api.RevisionPar.RevisionParServicio>();
+builder.Services.AddScoped<BancoReactivos.Api.Avisos.AvisoServicio>();
 builder.Services.AddScoped<ExamenServicio>();
+builder.Services.AddScoped<BancoReactivos.Api.Examenes.ExportacionExamenServicio>();
 builder.Services.AddScoped<BitacoraServicio>();
 builder.Services.AddScoped<ReporteServicio>();
 builder.Services.AddScoped<UsuarioAdminServicio>();
@@ -94,6 +96,10 @@ var app = builder.Build();
 // Las llaves en archivo son solo para desarrollo: producción debe usar el almacén de llaves.
 if (!app.Environment.IsDevelopment() && app.Configuration["Cifrado:Proveedor"] is null or "Local")
     throw new InvalidOperationException("Cifrado:Proveedor debe ser 'AzureKeyVault' fuera de Desarrollo.");
+
+// Desarrollo con llaves locales: no generar llaves nuevas sobre una base que ya tiene contenido cifrado.
+if (app.Environment.IsDevelopment() && app.Configuration["Cifrado:Proveedor"] is null or "Local")
+    await VerificacionLlavesLocales.ExigirAsync(app.Configuration, app.Logger);
 
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Desarrollo:SembrarUsuarios"))
     await DatosDesarrollo.SembrarAsync(app.Services, app.Configuration, app.Logger);
@@ -174,6 +180,7 @@ app.MapAutenticacion();
 app.MapReactivos();
 app.MapEvaluacion();
 BancoReactivos.Api.RevisionPar.RevisionParEndpoints.MapRevisionPar(app);
+BancoReactivos.Api.Avisos.AvisoEndpoints.MapAvisos(app);
 app.MapExamenes();
 app.MapAuditoria();
 app.MapAdministracion();

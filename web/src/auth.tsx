@@ -5,7 +5,10 @@ import type { Rol } from './roles'
 export interface Sesion {
   usuarioId: number
   nombreUsuario: string
+  /** Rol principal: decide la pantalla de inicio. */
   rol: Rol
+  /** Todos los roles del usuario, el principal primero (script 029). Los permisos y el menú usan todos. */
+  roles: Rol[]
   debeCambiarPassword: boolean
   /** Carta de confidencialidad vigente aún sin aceptar (reunión del 03/12/2026). */
   debeAceptarCarta: boolean
@@ -31,6 +34,11 @@ interface ContextoAuth {
 
 const Auth = createContext<ContextoAuth | null>(null)
 
+/** Una respuesta sin `roles` (servidor anterior) se toma como de un solo rol. */
+function normalizar<T extends Sesion>(s: T): T {
+  return { ...s, roles: s.roles?.length ? s.roles : [s.rol] }
+}
+
 export function ProveedorAuth({ children }: { children: ReactNode }) {
   const [sesion, setSesion] = useState<Sesion | null | undefined>(undefined)
   const [sesionExpirada, setSesionExpirada] = useState(false)
@@ -44,7 +52,7 @@ export function ProveedorAuth({ children }: { children: ReactNode }) {
   useEffect(() => {
     api
       .get<Sesion>('/api/auth/yo')
-      .then(setSesion)
+      .then((s) => setSesion(normalizar(s)))
       .catch(() => setSesion(null))
   }, [])
 
@@ -63,12 +71,12 @@ export function ProveedorAuth({ children }: { children: ReactNode }) {
   const iniciarSesion = useCallback(async (usuario: string, password: string) => {
     const r = await api.post<RespuestaLogin>('/api/auth/login', { usuario, password })
     setSesionExpirada(false)
-    setSesion(r)
+    setSesion(normalizar(r))
   }, [])
 
   const cambiarPassword = useCallback(async (actual: string, nueva: string) => {
     const r = await api.post<RespuestaLogin>('/api/auth/cambiar-password', { actual, nueva })
-    setSesion(r)
+    setSesion(normalizar(r))
   }, [])
 
   const aceptarCarta = useCallback(async (cartaId: number) => {

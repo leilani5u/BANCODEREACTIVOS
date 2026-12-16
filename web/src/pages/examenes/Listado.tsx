@@ -64,7 +64,7 @@ export default function Listado() {
     <section>
       <div className="encabezado">
         <h1>Evaluaciones</h1>
-        {sesion?.rol === 'DISEÑADOR' && <Link to="nueva" className="boton">Nueva evaluación</Link>}
+        {sesion?.roles.includes('DISEÑADOR') && <Link to="nueva" className="boton">Nueva evaluación</Link>}
       </div>
 
       <Plegable>

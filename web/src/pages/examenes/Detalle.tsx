@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api } from '../../api'
+import { api, descargar } from '../../api'
 import { useAuth } from '../../auth'
 import { fechaCorta } from '../../fechas'
 import { estatusReactivo, ETAPA, etapasExamen, EXAMEN, type ExamenDetalle } from '../../tipos'
@@ -42,6 +42,19 @@ export default function Detalle() {
     }
   }
 
+  /** Descarga un producto final (Word o Excel). Queda registrado en la bitácora. */
+  async function bajar(archivo: string, nombre: string) {
+    setOcupado(true)
+    setError('')
+    try {
+      await descargar(`/api/examenes/${id}/${archivo}`, nombre)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo descargar el archivo.')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   const cambiarEstatus = (estatusId: number) => ejecutar(() => api.post(`/api/examenes/${id}/estatus`, { estatusId }))
 
   function avanzarEtapa() {
@@ -78,12 +91,12 @@ export default function Detalle() {
   if (error && !examen) return <p className="error" role="alert">{error}</p>
   if (!examen || !sesion) return <p className="suave">Cargando…</p>
 
-  const esDiseñador = sesion.rol === 'DISEÑADOR'
+  const esDiseñador = sesion.roles.includes('DISEÑADOR')
   const abierta = examen.estatusExamenId === EXAMEN.BORRADOR || examen.estatusExamenId === EXAMEN.PROGRAMADO
   const etapa = examen.etapaExamenId
   const ensamble = etapa === ETAPA.ENSAMBLE_0 || etapa === ETAPA.ENSAMBLE_1
   const puedeModificar = esDiseñador && abierta && ensamble
-  const puedeAvanzar = sesion.rol === 'ADMIN' && examen.estatusExamenId === EXAMEN.BORRADOR && etapa < ETAPA.ENSAMBLE_1
+  const puedeAvanzar = sesion.roles.includes('ADMIN') && examen.estatusExamenId === EXAMEN.BORRADOR && etapa < ETAPA.ENSAMBLE_1
 
   return (
     <section>
@@ -91,7 +104,13 @@ export default function Detalle() {
         <h1>{examen.clave} · {examen.nombre}</h1>
         <div className="acciones">
           <button type="button" className="secundario" onClick={() => navegar('/examenes')}>Volver</button>
-          {examen.reactivos.length > 0 && <Link to="cuadernillo" className="boton">Generar cuadernillo</Link>}
+          {examen.reactivos.length > 0 && (
+            <>
+              <Link to="cuadernillo" className="boton">Cuadernillo (imprimir o PDF)</Link>
+              <button type="button" className="secundario" disabled={ocupado} onClick={() => bajar('cuadernillo.docx', `Cuadernillo_${examen.clave}.docx`)}>Cuadernillo en Word</button>
+              <button type="button" className="secundario" disabled={ocupado} onClick={() => bajar('especificaciones.xlsx', `Tabla_especificaciones_${examen.clave}.xlsx`)}>Tabla de especificaciones (Excel)</button>
+            </>
+          )}
           {puedeModificar && <Link to="editar" className="boton">Editar</Link>}
           {puedeAvanzar && <button type="button" disabled={ocupado} onClick={avanzarEtapa}>Avanzar a {etapasExamen.find((e) => e.id === etapa + 1)?.nombre}</button>}
           {esDiseñador && abierta && <button type="button" className="peligro" disabled={ocupado} onClick={cancelar}>Cancelar evaluación</button>}
